@@ -310,16 +310,36 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     });
   }
 
-  // ---------------------------------------------------------------- 10. Four ways to be seen (live demo)
+  // ---------------------------------------------------------------- 10. Same moment, three ways (real frames)
+  {
+    const s = pres.addSlide({ masterName: 'CONTENT' });
+    header(s, 'See it', 'Same moment, three ways: camera, Anamnesis, AV1');
+    card(s, 0.6, 1.65, 12.15, 5.1);
+    const iw = 11.2, ih = iw * 511 / 1581, ix = 1.075, iy = 1.85, pw = iw * 511 / 1581, gp = iw * 24 / 1581;
+    s.addImage({ path: 'assets/compare_3way.jpg', x: ix, y: iy, w: iw, h: ih });
+    const labels = [
+      ['The camera, at the sender', 'never sent', C.ink],
+      ['Anamnesis: 8.0 kb/s', 'all-in, voice included; redrawn from the 40.9 kB .anam file', C.good],
+      ['AV1, asked for 5.8 kb/s', 'used 21.4 kb/s, 2.7x our bits, and still breaks into blocks', C.crit],
+    ];
+    labels.forEach(([t, d, col], i) => {
+      s.addText([{ text: t, options: { bold: true, color: col, breakLine: true } }, { text: d, options: { color: C.muted, fontSize: 12 } }],
+        { x: ix + i * (pw + gp), y: iy + ih + 0.12, w: pw, h: 0.72, fontFace: BODY, fontSize: 15, margin: 0, valign: 'top', isTextBox: true });
+    });
+    s.addText('The same frame (14.0 s) of our 41 s talking clip. Anamnesis is redrawn by the GenAI decoder (rendered offline); AV1 runs in its real-time call mode.',
+      { x: ix, y: 6.38, w: iw, h: 0.3, fontFace: BODY, fontSize: 11, italic: true, color: C.muted, margin: 0, isTextBox: true });
+  }
+
+  // ---------------------------------------------------------------- 11. Four ways to be seen (live demo)
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'Live demo', 'Four ways to be seen, chosen by the caller');
     card(s, 0.6, 1.7, 6.0, 2.5);
-    s.addImage({ path: 'assets/toon_frames.jpg', x: 0.75, y: 1.85, w: 5.7, h: 1.425 });
-    s.addText([{ text: 'Film-style cartoon of you  ', options: { bold: true, color: C.warn } }, { text: 'made on your device; it moves with your real expressions', options: { color: C.ink } }], { x: 0.75, y: 3.35, w: 5.7, h: 0.75, fontFace: BODY, fontSize: 12.5, margin: 0, valign: 'middle', isTextBox: true });
+    s.addImage({ path: 'assets/toon_pairs.jpg', x: 0.75, y: 1.85, w: 5.7, h: 5.7 * 480 / 1968 });
+    s.addText([{ text: 'Camera, then film-style cartoon  ', options: { bold: true, color: C.warn } }, { text: 'two moments of our 12 s clip: same motion, same voice; the real face is not sent', options: { color: C.ink } }], { x: 0.75, y: 3.35, w: 5.7, h: 0.75, fontFace: BODY, fontSize: 12.5, margin: 0, valign: 'middle', isTextBox: true });
     card(s, 0.6, 4.35, 6.0, 2.4);
-    s.addImage({ path: 'assets/avatars_clay.jpg', x: 1.13, y: 4.5, w: 4.94, h: 1.6 });
-    s.addText([{ text: '3D cartoon avatar  ', options: { bold: true, color: C.good } }, { text: 'built from 14 bytes measured from your face', options: { color: C.ink } }], { x: 0.75, y: 6.15, w: 5.7, h: 0.5, fontFace: BODY, fontSize: 12.5, margin: 0, valign: 'middle', isTextBox: true });
+    s.addImage({ path: 'assets/toon_expressions.jpg', x: 0.75, y: 4.5, w: 5.7, h: 5.7 * 480 / 1968 });
+    s.addText([{ text: 'The cartoon keeps your expressions  ', options: { bold: true, color: C.good } }, { text: 'brows, mouth and gaze follow the real motion, frame by frame', options: { color: C.ink } }], { x: 0.75, y: 6.0, w: 5.7, h: 0.65, fontFace: BODY, fontSize: 12.5, margin: 0, valign: 'middle', isTextBox: true });
     const ways = [
       ['Your real face', 'one photo, then only motion: about 4 kb/s', C.primary, I.video],
       ['Film-style cartoon', 'the real face never leaves the sender', C.warn, I.smile],
@@ -338,7 +358,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     });
   }
 
-  // ---------------------------------------------------------------- 11. Privacy and safety (concentric rings)
+  // ---------------------------------------------------------------- 12. Privacy and safety (concentric rings)
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'Privacy and safety by design', 'What stays on your device stays on your device');
@@ -365,7 +385,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     });
   }
 
-  // ---------------------------------------------------------------- 12. Novelty (vertical snake)
+  // ---------------------------------------------------------------- 13. Novelty (vertical snake)
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'What is new', 'Eight things Anamnesis adds to prior work');
@@ -392,7 +412,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     });
   }
 
-  // ---------------------------------------------------------------- 13. Where we lose
+  // ---------------------------------------------------------------- 14. Where we lose
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'Honest limits', 'Where we lose, said before you find it');
@@ -413,7 +433,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     });
   }
 
-  // ---------------------------------------------------------------- 14. Impact and next steps (step row)
+  // ---------------------------------------------------------------- 15. Impact and next steps (step row)
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'Impact and next steps', 'Who it helps, and what we build next');
@@ -441,7 +461,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     s.addText('Built at zero cost: open models, free Kaggle GPUs, a laptop with no NVIDIA GPU.', { x: 0.85, y: 6.2, w: 11.6, h: 0.4, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
   }
 
-  // ---------------------------------------------------------------- 15. Thank you
+  // ---------------------------------------------------------------- 16. Thank you
   {
     const s = pres.addSlide({ masterName: 'DARK' });
     const cx = 10.0, cy = 3.75;

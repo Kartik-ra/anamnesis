@@ -13,7 +13,7 @@ Design & Prototype
 |---|---|
 | **Demo film** (2 min 41 s, narrated) | [demo/anamnesis_film.mp4](demo/anamnesis_film.mp4) · every demo in [demo/](demo/README.md) |
 | **Report** (22 pages) | [report/REPORT.pdf](report/REPORT.pdf) · [Markdown version](report/REPORT.md) |
-| **Slides** (15 slides) | [presentation/Anamnesis_Sacred_coders.pptx](presentation/Anamnesis_Sacred_coders.pptx) |
+| **Slides** (16 slides) | [presentation/Anamnesis_Sacred_coders.pptx](presentation/Anamnesis_Sacred_coders.pptx) |
 | **Results** (all measured numbers) | [results/](results/README.md) |
 | **Live prototype** (runs in a browser) | [live/](live/README.md) |
 | **GenAI pipeline** (encoder, `.anam` file, decoder) | [genai/](genai/README.md) |
