@@ -30,8 +30,6 @@ ordinary call collapses. The village, clinic and hospital are dramatised, AI-gen
 screen; every frame of the codec working is a real recording, and every number comes from `results/`, including the one
 AV1 wins. Screenplay, models, hardware and upscaling: [demo/film2/](demo/film2/PRODUCTION_REPORT.md).
 
-[![The live call at 4 kb/s: the ordinary call breaks up, Anamnesis keeps the face](demo/screens/2_link_4kbps.jpg)](demo/anamnesis_film.mp4)
-
 [demo/anamnesis_film.mp4](demo/anamnesis_film.mp4) opens on a field engineer at a remote wind farm (dramatised, AI-generated
 scenes, labelled on screen), then shows the real thing: what the `.anam` file carries, the photoreal GenAI decoder, the
 film-style cartoon, the benchmark, the ladder and the live call: start, a 4 kb/s link,
@@ -39,6 +37,24 @@ film-style cartoon, the benchmark, the ladder and the live call: start, a 4 kb/s
 what held us back: no NVIDIA GPU on our laptop. The
 [demo folder](demo/README.md) also has the photoreal GenAI decoder, the three ladder rungs, the voice comparison and
 the real 40.9 kB `.anam` file.
+
+## What it looks like
+
+**The same moment, three ways.** At 8.0 kb/s with the voice included, Anamnesis keeps the face. AV1 was asked for
+5.8 kb/s, could not go that low, used 21.4 kb/s for the picture alone, and still breaks into blocks.
+
+[![The camera, Anamnesis at 8.0 kb/s, AV1 at 21.4 kb/s](demo/screens/compare_camera_anamnesis_av1.jpg)](demo/anamnesis_demo.mp4)
+
+**The same motion numbers can drive a cartoon.** The film-style cartoon is repainted from the key photo by a 4.4 M-parameter
+network we distilled from SD-Turbo. It follows the speaker's mouth, eyes and brows, and the real face never leaves the sender.
+
+![Camera frames beside the film-style cartoon](presentation/assets/toon_pairs.jpg)
+![The cartoon's expressions](presentation/assets/toon_expressions.jpg)
+
+**The live call in a browser, on a 4 kb/s link.** Our own prototype, no GPU and no server. Each mode shows the sender,
+the Anamnesis receiver and an ordinary VP8 call over the same link (VP8 cannot stay inside 4 kb/s; its real rate is shown).
+
+[![Live call modes: 40 % packet loss, background blur, film-style cartoon, 3D avatar](demo/screens/live_modes.jpg)](demo/how_it_works.mp4)
 
 ## Results at a glance
 
