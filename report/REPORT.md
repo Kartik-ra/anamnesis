@@ -2,7 +2,7 @@
 
 **Team Sacred_coders** · Samsung Innovation Campus GenAI Hackathon · Problem Statement 3, *Semantic Media Codec*
 
-K Khushi (1DS23EI028) · I Inchara Swamy (1DS23EI022) · K Kartik Mishra (1DS24EI026)
+Khushi (1DS23EI028) · Inchara Swamy (1DS23EI022) · Kartik Mishra (1DS24EI026)
 
 > *"You are not trying to reproduce the original video. You are trying to reproduce the experience."* (problem statement, section 22)
 

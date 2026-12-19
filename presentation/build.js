@@ -85,7 +85,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     s.addText('A generative video-call codec: one photo, 69 numbers per frame, the voice and the words. 3.8 kb/s video on a public benchmark, 4.5× below AV1\'s floor.', { x: 0.7, y: 3.85, w: 5.9, h: 0.9, fontFace: BODY, fontSize: 15, color: 'D6E2DC', margin: 0, isTextBox: true });
     s.addText([
       { text: 'Team Sacred_coders', options: { bold: true, color: C.white, breakLine: true } },
-      { text: 'K Khushi  ·  I Inchara Swamy  ·  K Kartik Mishra', options: { color: 'D6E2DC', breakLine: true } },
+      { text: 'Khushi  ·  Inchara Swamy  ·  Kartik Mishra', options: { color: 'D6E2DC', breakLine: true } },
       { text: 'Dayananda Sagar College of Engineering, Bengaluru', options: { color: 'B9CCC3' } },
     ], { x: 0.7, y: 5.55, w: 6.5, h: 1.1, fontFace: BODY, fontSize: 15, margin: 0, paraSpaceAfter: 3, isTextBox: true });
   }
@@ -95,9 +95,9 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'The team', 'Team Sacred_coders');
     const people = [
-      ['KK', 'K Khushi', '1DS23EI028'],
-      ['IS', 'I Inchara Swamy', '1DS23EI022'],
-      ['KM', 'K Kartik Mishra', '1DS24EI026'],
+      ['KH', 'Khushi', '1DS23EI028'],
+      ['IS', 'Inchara Swamy', '1DS23EI022'],
+      ['KM', 'Kartik Mishra', '1DS24EI026'],
     ];
     const xs = [2.85, 6.67, 10.49], yc = 3.55, D = 2.3;
     // wave connecting the three
@@ -452,9 +452,9 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     s.addText('Questions welcome. The live demo is running.', { x: 0.7, y: 3.15, w: 6.5, h: 0.5, fontFace: HEAD, fontSize: 22, italic: true, color: 'F5E7D2', margin: 0, isTextBox: true });
     s.addText([
       { text: 'Team Sacred_coders', options: { bold: true, color: C.white, breakLine: true } },
-      { text: 'K Khushi  ·  1DS23EI028', options: { color: 'D6E2DC', breakLine: true } },
-      { text: 'I Inchara Swamy  ·  1DS23EI022', options: { color: 'D6E2DC', breakLine: true } },
-      { text: 'K Kartik Mishra  ·  1DS24EI026', options: { color: 'D6E2DC' } },
+      { text: 'Khushi  ·  1DS23EI028', options: { color: 'D6E2DC', breakLine: true } },
+      { text: 'Inchara Swamy  ·  1DS23EI022', options: { color: 'D6E2DC', breakLine: true } },
+      { text: 'Kartik Mishra  ·  1DS24EI026', options: { color: 'D6E2DC' } },
     ], { x: 0.7, y: 4.4, w: 6.5, h: 1.6, fontFace: BODY, fontSize: 16, margin: 0, paraSpaceAfter: 4, isTextBox: true });
   }
 
