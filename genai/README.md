@@ -58,7 +58,7 @@ For the app, report and Kaggle:
     $P make_blind.py runs/<name> <start> <len> …      # clips for the app's blind test
     $P make_voice.py runs/<name> [start] [len]        # blind voice rating clips for the app
     $P publish_ladder.py runs/<name>                  # ladder videos + their rates for the app
-    $P make_demo.py runs/<name>                       # ../report/anamnesis_demo.mp4
+    $P make_demo.py runs/<name>                       # ../demo/anamnesis_demo.mp4
     python make_kaggle.py runs/<name>/clip.anam       # ../kaggle/anamnesis_gpu_decode.ipynb (decoder + GPU benchmark)
     sh scripts/finish_talk.sh / scripts/finish_talk2.sh             # the exact sequence used for the talking test clip
 

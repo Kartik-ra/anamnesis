@@ -4,7 +4,7 @@ from a result file, so the video cannot disagree with the report.
   title -> the clip in numbers -> comparison (original | Anamnesis | AV1, with voice) -> what the file says
   -> the semantic ladder (three rungs) -> measured results -> honest limits -> what is next
 
-usage (audio venv): python make_demo.py runs/talk   -> ../report/anamnesis_demo.mp4
+usage (audio venv): python make_demo.py runs/talk   -> ../demo/anamnesis_demo.mp4
 """
 import json
 import os
@@ -179,7 +179,7 @@ def main():
 
         lst = os.path.join(tmp, 'list.txt')
         open(lst, 'w').write(''.join(f"file '{p}'\n".replace('\\', '/') for p in segs))
-        out = os.path.join(HERE, '..', 'report', 'anamnesis_demo.mp4')
+        out = os.path.join(HERE, '..', 'demo', 'anamnesis_demo.mp4')
         run(['-f', 'concat', '-safe', '0', '-i', lst, *VIDEO, *AUDIO, '-movflags', '+faststart', out])
     print('wrote', os.path.normpath(out))
 

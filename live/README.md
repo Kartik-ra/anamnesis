@@ -40,8 +40,8 @@ Tests: `npm test` (9 codec tests).
 caller uncovers once, in spare bandwidth.
 
 Recorded panels further down: the blind "which one is real?" test, the voice listening test (Original, Anamnesis
-2.2 kb/s, Opus 6 kb/s), the GenAI decoder side by side with AV1, and the semantic ladder. Their media files are kept
-out of the public repository because they show team members.
+2.2 kb/s, Opus 6 kb/s), the GenAI decoder side by side with AV1, and the semantic ladder. The same videos are
+in [`demo/`](../demo/README.md).
 
 ## Demo moves
 

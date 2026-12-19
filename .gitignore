@@ -1,16 +1,11 @@
-# Personal data: recordings, faces, voices and transcripts of the team never go to the repository
+# Raw recordings and voice-clone material stay on the laptop.
+# The demo videos (demo/, live/public/) show a team member with consent.
 genai/runs/
 *.wav
-*.m4a
-*.mp4
-*.mov
 **/clone/
-live/public/test/
-live/public/demo/
-live/public/blind/
-live/public/voice/
-live/public/ladder/
-kaggle/anamnesis_gpu_decode.ipynb
+live/public/test/_orig/
+live/public/test/screenrec.mp4
+live/public/test/view.html
 prep/
 
 # Downloaded or generated (rebuilt by the setup steps in the READMEs)

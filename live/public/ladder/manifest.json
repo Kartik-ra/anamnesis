@@ -1,0 +1,45 @@
+{
+ "clip": "talk",
+ "seconds": 40.96,
+ "chunk_bytes": {
+  "META": 457,
+  "PHOT": 13067,
+  "MOTN": 14396,
+  "VOIC": 11272,
+  "WORD": 1262,
+  "EVNT": 462
+ },
+ "rungs": [
+  {
+   "rung": "full",
+   "label": "Everything: photo, motion, voice, words",
+   "kbps": 7.99,
+   "sends": "key photo (13.1 kB once) + 69 motion numbers per frame + voice tokens + words + events",
+   "makes": "the face painted from the real motion; the voice from its tokens",
+   "kbps_without_photo": 5.44,
+   "once": "the one-time photo",
+   "file": "full.mp4"
+  },
+  {
+   "rung": "voice",
+   "label": "No motion: photo, voice, words",
+   "kbps": 5.18,
+   "sends": "key photo (13.1 kB once) + voice tokens + words + events",
+   "makes": "the face motion, invented from the voice (Ditto); the voice from its tokens",
+   "kbps_without_photo": 2.63,
+   "once": "the one-time photo",
+   "file": "voice.mp4"
+  },
+  {
+   "rung": "words",
+   "label": "Words only: photo, transcript, AI-cloned voice (watermarked)",
+   "kbps": 3.41,
+   "once_bytes": 2200,
+   "sends": "key photo (13.1 kB once) + 8 s voice sample (2.2 kB once) + words with their times + events",
+   "makes": "the voice, spoken from the words in a clone of the speaker's voice (Chatterbox, watermarked); the face motion, invented from that speech",
+   "kbps_without_photo": 0.43,
+   "once": "the one-time photo and voice sample",
+   "file": "words.mp4"
+  }
+ ]
+}

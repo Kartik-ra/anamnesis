@@ -11,12 +11,22 @@ Design & Prototype
 
 | | |
 |---|---|
+| **Demo video** (3 min 36 s, narrated) | [demo/how_it_works.mp4](demo/how_it_works.mp4) · every demo in [demo/](demo/README.md) |
 | **Report** (22 pages) | [report/REPORT.pdf](report/REPORT.pdf) · [Markdown version](report/REPORT.md) |
 | **Slides** (15 slides) | [presentation/Anamnesis_Sacred_coders.pptx](presentation/Anamnesis_Sacred_coders.pptx) |
 | **Results** (all measured numbers) | [results/](results/README.md) |
 | **Live prototype** (runs in a browser) | [live/](live/README.md) |
 | **GenAI pipeline** (encoder, `.anam` file, decoder) | [genai/](genai/README.md) |
 | **Training notebooks** (Kaggle) | [kaggle/](kaggle/) · [colab/](colab/) |
+
+## Watch it work
+
+[![The live call at 4 kb/s: the ordinary call breaks up, Anamnesis keeps the face](demo/screens/2_link_4kbps.jpg)](demo/how_it_works.mp4)
+
+[demo/how_it_works.mp4](demo/how_it_works.mp4) walks through the idea and then the live call: start, a 4 kb/s link,
+40 % packet loss, background blur, the film-style cartoon, the 3D avatar and end call. The
+[demo folder](demo/README.md) also has the photoreal GenAI decoder, the three ladder rungs, the voice comparison and
+the real 40.9 kB `.anam` file.
 
 ## Results at a glance
 
@@ -83,6 +93,7 @@ The offline GenAI pipeline (Python 3.12, about 3 GB of models downloaded on firs
 
 | Folder | What is in it |
 |---|---|
+| `demo/` | demo videos, the live-call walkthrough, ladder rungs, voice samples, the `.anam` file |
 | `report/` | technical report (Markdown and PDF), `make_pdf.py` to rebuild the PDF |
 | `presentation/` | the slides and `build.js` that generates them (`npm install`, `node build.js`) |
 | `results/` | measured numbers: public benchmark, trained models, talking clip, hard clips, compute |
@@ -94,7 +105,8 @@ The offline GenAI pipeline (Python 3.12, about 3 GB of models downloaded on firs
 
 - The voice clone runs only on the sender's own machine, needs a consent file, uses only the clip's own voice sample
   and refuses to write audio unless its watermark is detected.
-- Recordings, faces and voices of the team are not in this repository.
+- The demo videos show a team member, with consent. Raw camera recordings and voice-clone material stay on the
+  laptop.
 - The photoreal decoder is not real time on our laptop (2.7 s per frame; 7.9 frames/s on a T4). Large head turns
   smear, hands are softer than the face, and in our first blind test the viewer spotted the reconstruction every time.
   The report's section 13 lists every known failure.

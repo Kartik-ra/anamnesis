@@ -1,0 +1,47 @@
+[
+ {
+  "id": "talk_9",
+  "real": "talk_9_real.mp4",
+  "anam": "talk_9_anam.mp4",
+  "seconds": 5.0,
+  "anam_kbps": 7.99,
+  "sound": true
+ },
+ {
+  "id": "talk_26",
+  "real": "talk_26_real.mp4",
+  "anam": "talk_26_anam.mp4",
+  "seconds": 5.0,
+  "anam_kbps": 7.99,
+  "sound": true
+ },
+ {
+  "id": "talk_35",
+  "real": "talk_35_real.mp4",
+  "anam": "talk_35_anam.mp4",
+  "seconds": 5.0,
+  "anam_kbps": 7.99,
+  "sound": true
+ },
+ {
+  "id": "me_1",
+  "real": "me_1_real.mp4",
+  "anam": "me_1_anam.mp4",
+  "seconds": 5.0,
+  "anam_kbps": 9.34
+ },
+ {
+  "id": "me2_5",
+  "real": "me2_5_real.mp4",
+  "anam": "me2_5_anam.mp4",
+  "seconds": 5.0,
+  "anam_kbps": 4.3
+ },
+ {
+  "id": "me2_22",
+  "real": "me2_22_real.mp4",
+  "anam": "me2_22_anam.mp4",
+  "seconds": 5.0,
+  "anam_kbps": 4.3
+ }
+]
