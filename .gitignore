@@ -28,5 +28,6 @@ Thumbs.db
 
 # Office lock files
 ~$*
-# 18 Mb/s film master (252 MB, over GitHub's 100 MB limit); the repo has the web encode
+# Full-bitrate film master (over GitHub's 100 MB limit); the repo has the web encode
 demo/*_master.mp4
+make_submission.py
