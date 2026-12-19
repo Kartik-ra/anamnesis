@@ -1,12 +1,15 @@
 # Demo: see Anamnesis working
 
-Start with **[how_it_works.mp4](how_it_works.mp4)** (3 min 36 s, narrated). It explains the idea from the slides and
-then shows the live prototype recorded in the browser, one feature after another. The person in the videos is a
+Start with **[anamnesis_film.mp4](anamnesis_film.mp4)** (2 min 41 s, narrated). A field engineer at a remote wind farm
+needs the control room, and the network is thin. The wind farm and control-room scenes are dramatised: generated with
+the open LTX-Video model on a free Colab GPU and labelled "AI-generated" on screen. Every shot of the codec working
+is a real recording, and every number comes from `results/`. How it was made: [film/PRODUCTION_PLAN.md](film/PRODUCTION_PLAN.md). The person in the videos is a
 team member, recorded with consent.
 
 | Watch | Length | What it shows |
 |---|---|---|
-| [how_it_works.mp4](how_it_works.mp4) | 3:36 | The idea, the `.anam` file, the architecture, the ladder, the benchmark, then the live call: start, 4 kb/s link, 40 % packet loss, background blur, film-style cartoon, 3D cartoon avatar, 3D head, end call |
+| [anamnesis_film.mp4](anamnesis_film.mp4) | 2:41 | Dramatised wind-farm story; what the `.anam` file carries; the photoreal decoder against AV1; the film-style cartoon; the live call (4 kb/s, 40 % loss, blur, cartoon, 3D avatar, 3D head); the benchmark (AV1 wins LPIPS and PSNR, shown); the ladder; our GPU limit |
+| [how_it_works.mp4](how_it_works.mp4) | 3:36 | Earlier walkthrough with a synthetic voice. The idea, the `.anam` file, the architecture, the ladder, the benchmark, then the live call: start, 4 kb/s link, 40 % packet loss, background blur, film-style cartoon, 3D cartoon avatar, 3D head, end call |
 | [anamnesis_demo.mp4](anamnesis_demo.mp4) | 2:17 | The GenAI decoder: original camera against the photoreal reconstruction from the 40.9 kB file, with the voice regenerated from tokens, then the semantic ladder |
 
 ## The live call, step by step
@@ -38,7 +41,7 @@ The same `.anam` file played with fewer layers each time:
 |---|---|---|
 | [semantic_ladder/1_full_8.0kbps.mp4](semantic_ladder/1_full_8.0kbps.mp4) | 8.0 kb/s | photo, motion, voice, words |
 | [semantic_ladder/2_voice_only_5.2kbps.mp4](semantic_ladder/2_voice_only_5.2kbps.mp4) | 5.2 kb/s | photo and voice; the face motion is generated from the voice (Ditto) |
-| [semantic_ladder/3_words_only_0.43kbps.mp4](semantic_ladder/3_words_only_0.43kbps.mp4) | 0.43 kb/s | words only, spoken in the speaker's own voice (consent file, offline, watermarked) |
+| [semantic_ladder/3_words_only_0.43kbps.mp4](semantic_ladder/3_words_only_0.43kbps.mp4) | 0.43 kb/s (3.41 kb/s with the one-time photo and 8 s voice sample) | words only, spoken in the speaker's own voice (consent file, offline, watermarked) |
 
 ## The voice
 

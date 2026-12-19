@@ -11,7 +11,7 @@ Design & Prototype
 
 | | |
 |---|---|
-| **Demo video** (3 min 36 s, narrated) | [demo/how_it_works.mp4](demo/how_it_works.mp4) · every demo in [demo/](demo/README.md) |
+| **Demo film** (2 min 41 s, narrated) | [demo/anamnesis_film.mp4](demo/anamnesis_film.mp4) · every demo in [demo/](demo/README.md) |
 | **Report** (22 pages) | [report/REPORT.pdf](report/REPORT.pdf) · [Markdown version](report/REPORT.md) |
 | **Slides** (15 slides) | [presentation/Anamnesis_Sacred_coders.pptx](presentation/Anamnesis_Sacred_coders.pptx) |
 | **Results** (all measured numbers) | [results/](results/README.md) |
@@ -21,10 +21,13 @@ Design & Prototype
 
 ## Watch it work
 
-[![The live call at 4 kb/s: the ordinary call breaks up, Anamnesis keeps the face](demo/screens/2_link_4kbps.jpg)](demo/how_it_works.mp4)
+[![The live call at 4 kb/s: the ordinary call breaks up, Anamnesis keeps the face](demo/screens/2_link_4kbps.jpg)](demo/anamnesis_film.mp4)
 
-[demo/how_it_works.mp4](demo/how_it_works.mp4) walks through the idea and then the live call: start, a 4 kb/s link,
-40 % packet loss, background blur, the film-style cartoon, the 3D avatar and end call. The
+[demo/anamnesis_film.mp4](demo/anamnesis_film.mp4) opens on a field engineer at a remote wind farm (dramatised, AI-generated
+scenes, labelled on screen), then shows the real thing: what the `.anam` file carries, the photoreal GenAI decoder, the
+film-style cartoon, the benchmark, the ladder and the live call: start, a 4 kb/s link,
+40 % packet loss, background blur, the cartoon from our trained network, the 3D avatar and end call. It closes on
+what held us back: no NVIDIA GPU on our laptop. The
 [demo folder](demo/README.md) also has the photoreal GenAI decoder, the three ladder rungs, the voice comparison and
 the real 40.9 kB `.anam` file.
 
@@ -35,7 +38,7 @@ the real 40.9 kB `.anam` file.
 | 41 s talking clip, voice included | 92.9 MB camera file → **40.9 kB** `.anam` file (**8.0 kb/s**) |
 | Public benchmark, 4 unseen speakers | **3.8 kb/s**, against 17.2 kb/s, the lowest AV1 could reach; identity 0.93 vs 0.91; DISTS 0.061 vs 0.103 |
 | Where AV1 still wins | LPIPS 0.115 vs our 0.149; PSNR 32 vs 17.6 dB (a generator redraws, it does not copy pixels) |
-| Lowest rung of the same file | the words alone, **0.43 kb/s**, spoken in the speaker's own voice (consent, offline, watermarked) |
+| Lowest rung of the same file | the words alone, **0.43 kb/s** once a key photo and an 8 s voice sample have arrived (3.41 kb/s over the 41 s clip with them), spoken in the speaker's own voice (consent, offline, watermarked) |
 | Live browser call | about 4 kb/s for the real face, 1–4 kb/s for the cartoon modes, no GPU, no server |
 
 ![Rate against quality on the public benchmark](results/public_benchmark/bench_public.png)
@@ -58,7 +61,7 @@ words ────────────────────────�
 ```
 
 One file plays at three levels (the semantic ladder): everything at 8.0 kb/s; voice only at 5.2 kb/s, with the face
-animated from the voice; words only at 0.43 kb/s. Aletheia borrows analysis by synthesis from speech coding: the
+animated from the voice; words only at 0.43 kb/s after a one-time photo and voice sample. Aletheia borrows analysis by synthesis from speech coding: the
 encoder runs the decoder and sends a new key photo only when the viewer would see drift (12 key photos → 3 on our
 hardest clip).
 
