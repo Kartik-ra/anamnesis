@@ -11,7 +11,8 @@ Design & Prototype
 
 | | |
 |---|---|
-| **Demo film** (2 min 41 s, narrated) | [demo/anamnesis_film.mp4](demo/anamnesis_film.mp4) · every demo in [demo/](demo/README.md) |
+| **Cinematic film** (1 min 54 s) | [demo/anamnesis_cinematic_film.mp4](demo/anamnesis_cinematic_film.mp4) · how it was made: [demo/film2/](demo/film2/PRODUCTION_REPORT.md) |
+| **Demo film** (2 min 41 s, narrated walkthrough) | [demo/anamnesis_film.mp4](demo/anamnesis_film.mp4) · every demo in [demo/](demo/README.md) |
 | **Report** (22 pages) | [report/REPORT.pdf](report/REPORT.pdf) · [Markdown version](report/REPORT.md) |
 | **Slides** (16 slides) | [presentation/Anamnesis_Sacred_coders.pptx](presentation/Anamnesis_Sacred_coders.pptx) |
 | **Results** (all measured numbers) | [results/](results/README.md) |
@@ -20,6 +21,14 @@ Design & Prototype
 | **Training notebooks** (Kaggle) | [kaggle/](kaggle/) · [colab/](colab/) |
 
 ## Watch it work
+
+[![Anamnesis: when connection is everything](demo/film2/assets/poster.png)](demo/anamnesis_cinematic_film.mp4)
+
+[demo/anamnesis_cinematic_film.mp4](demo/anamnesis_cinematic_film.mp4) (1 min 54 s, Hindi dialogue with English
+subtitles, English narration): during a monsoon, a health worker in a remote village calls a district doctor and the
+ordinary call collapses. The village, clinic and hospital are dramatised, AI-generated scenes, letterboxed and labelled on
+screen; every frame of the codec working is a real recording, and every number comes from `results/`, including the one
+AV1 wins. Screenplay, models, hardware and upscaling: [demo/film2/](demo/film2/PRODUCTION_REPORT.md).
 
 [![The live call at 4 kb/s: the ordinary call breaks up, Anamnesis keeps the face](demo/screens/2_link_4kbps.jpg)](demo/anamnesis_film.mp4)
 
