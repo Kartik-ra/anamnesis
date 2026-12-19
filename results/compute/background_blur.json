@@ -1,0 +1,71 @@
+{
+ "talk.mp4": {
+  "frames": 500,
+  "seconds": 20.0,
+  "person_area_pct": 29.8,
+  "key_photo_bytes": {
+   "sharp": 33623,
+   "blurred": 22088,
+   "saving_pct": 34.3
+  },
+  "h264_crf30_kbps": {
+   "sharp": 99.0,
+   "blurred": 79.5,
+   "saving_pct": 19.7
+  },
+  "h264_120k_person_psnr_db": {
+   "sharp": 33.76,
+   "blurred": 34.58,
+   "kbps": [
+    111.0,
+    110.8
+   ]
+  }
+ },
+ "me.mp4": {
+  "frames": 601,
+  "seconds": 20.0,
+  "person_area_pct": 25.7,
+  "key_photo_bytes": {
+   "sharp": 16791,
+   "blurred": 13358,
+   "saving_pct": 20.4
+  },
+  "h264_crf30_kbps": {
+   "sharp": 164.5,
+   "blurred": 153.0,
+   "saving_pct": 7.0
+  },
+  "h264_120k_person_psnr_db": {
+   "sharp": 31.58,
+   "blurred": 31.92,
+   "kbps": [
+    120.5,
+    122.1
+   ]
+  }
+ },
+ "me2.mp4": {
+  "frames": 600,
+  "seconds": 20.0,
+  "person_area_pct": 20.6,
+  "key_photo_bytes": {
+   "sharp": 25593,
+   "blurred": 15199,
+   "saving_pct": 40.6
+  },
+  "h264_crf30_kbps": {
+   "sharp": 82.3,
+   "blurred": 65.6,
+   "saving_pct": 20.2
+  },
+  "h264_120k_person_psnr_db": {
+   "sharp": 33.96,
+   "blurred": 35.03,
+   "kbps": [
+    111.1,
+    116.1
+   ]
+  }
+ }
+}

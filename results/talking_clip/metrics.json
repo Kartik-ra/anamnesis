@@ -1,0 +1,24 @@
+{
+ "clip_seconds": 40.96,
+ "anam_bytes": 35278,
+ "anam_kbps": 6.890234375,
+ "key_photos": 1,
+ "identity_similarity_mean": 0.8523447495235974,
+ "identity_similarity_min": 0.6044364302099154,
+ "identity_glitch_frames_pct": 0.0,
+ "pose_error_deg_median": [
+  0.33759045600891113,
+  0.5563804507255554,
+  0.21378988027572632
+ ],
+ "expression_correlation": 0.9717052091877089,
+ "yaw_correlation": 0.996528242099396,
+ "pitch_correlation": 0.9652137674926007,
+ "flicker_ratio": 0.8309221267700195,
+ "jump_frames": 0,
+ "jump_times_s": [],
+ "lipsync_offset_ms": 40.0,
+ "lipsync_correlation": 0.06932773422137287,
+ "lipsync_correlation_original": 0.11417059053857205,
+ "speech_word_error": 0.26262626262626265
+}

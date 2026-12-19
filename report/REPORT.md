@@ -1,0 +1,872 @@
+# Anamnesis: a semantic codec for talking-person video
+
+**Team Sacred_coders** · Samsung Innovation Campus GenAI Hackathon · Problem Statement 3, *Semantic Media Codec*
+
+K Khushi (1DS23EI028) · I Inchara Swamy (1DS23EI022) · K Kartik Mishra (1DS24EI026)
+
+> *"You are not trying to reproduce the original video. You are trying to reproduce the experience."* (problem statement, section 22)
+
+**In one line:** a 40-second talking clip that a phone records at about 18 Mb/s becomes a file of about 40.9 kB
+(8.0 kb/s, about 2,271× smaller). The file holds photos, motion numbers, voice tokens, words and events.
+A generative decoder that sees only that file rebuilds the person, their face movements and their voice.
+
+---
+
+## 1. Problem definition and motivation
+
+**Problem.** A video call sends pixels: every frame, every hair, every patch of wall. Even modern codecs (H.264, VP8, AV1)
+need about 300–700 kb/s for a watchable face. Below about 30 kb/s they freeze or turn into blocks. Yet much of the
+world's mobile time is spent on links that cannot hold that: rural 2G/EDGE, crowded cells, trains, disaster zones, and
+satellite messaging at a few kb/s.
+
+**Observation.** In a conversation, the viewer cares about **who** is speaking, **what** they say, **how** they say it
+(tone and expression) and **when** things happen (nods, glances, turns). Almost none of that is in the pixels that
+change from frame to frame. It sits in a few dozen numbers.
+
+**Goal.** Send the meaning and let the receiver regenerate the experience:
+
+| Kept (sent) | Discarded (regenerated or dropped) |
+|---|---|
+| Identity: one to three key photos for a whole clip | Every other frame's pixels |
+| Head pose, position, scale, 63 expression values per frame | Hair strands, wall texture, camera noise |
+| Voice as neural codec tokens (timbre, prosody, words) | The waveform itself |
+| Transcript with word times; events (nods, glances, turns) | n/a: these are extra, for search and captions |
+
+**Scope.** As the problem statement allows (section 9), we pick one constrained domain: **one person talking to a
+camera** (calls, interviews, video messages, lectures). It is the most common video on phones and the one where a weak
+link hurts most.
+
+**Two decoders, one representation.** The same idea runs in two places:
+
+1. **Anamnesis Live** (`live/`): a real-time call in the browser at about 7 kb/s, with no GPU and no server. The face
+   is drawn from real face samples bent by the motion stream, or, for privacy, as a cartoon avatar built from 14 bytes
+   measured from the caller's face (section 6.4) or a 3D head.
+2. **Anamnesis GenAI** (`genai/`): the photoreal generative codec described in most of this report. It runs offline on
+   our laptop; live use needs an RTX 3060-class GPU (a free T4 reaches 7.9 frames/s, section 12.3). Its file can be
+   decoded at three rungs, from everything down to the words alone (section 6.1).
+
+## 2. Related concepts and existing approaches
+
+| Area | Work | What we take, and what we do differently |
+|---|---|---|
+| Pixel codecs | H.264, VP8, AV1 (AOMedia, 2018) | Baseline. We use AV1 still-picture coding for key photos (4.9 kB at 41 dB vs JPEG 25.8 kB). |
+| Model-based coding | MPEG-4 Part 2 Face Animation Parameters (ISO/IEC 14496-2, 1999) | The same idea 25 years ago: send face parameters, not pixels. It failed for lack of a renderer that looked real. Neural generators now fill that gap. |
+| Neural talking-head codecs | Wang, Mallya, Liu, *One-shot free-view neural talking-head synthesis for video conferencing*, CVPR 2021 (basis of NVIDIA Maxine) | Same family. Ours is open (MIT models), its representation is readable, it has a verifier that sends a new key photo on drift, and it includes voice. |
+| Portrait animation | Guo et al., *LivePortrait*, 2024 | Our generator: implicit 3D keypoints, warping, SPADE decoder. Used as ONNX, unmodified apart from an operator rewrite. |
+| Neural speech codecs | SoundStream (2021), EnCodec (2022), **Mimi** (Kyutai, *Moshi*, 2024) | Voice layer. Mimi's first codebook is distilled from WavLM, so it is semantic. The rest add timbre. |
+| Speech recognition | Whisper (Radford et al., 2022) | Transcript layer, with word timestamps. |
+| Analysis by synthesis | CELP speech coding (Schroeder and Atal, 1985) | **Aletheia**: the encoder runs the decoder and only sends what the decoder would get wrong. CELP does this for speech; we do it for key-photo choice. |
+| Companding | ITU-T G.711 μ-law (1972) | Analysed for expression values in section 11 (future work, section 14). |
+| Facial action coding | FACS (Ekman and Friesen, 1978) | The live codec writes the face as expression units. |
+| Optical flow | DIS flow (Kroeger et al., ECCV 2016) | Morph between key photos without ghosting (section 7). |
+| Semantic communication | Shannon and Weaver's three levels (1949) | Level B, "does the meaning arrive?", is what we evaluate, not level A (bits). |
+| Generative face video coding (GFVC) | FOMM, FV2V, CFTE, DAC; JVET ad-hoc group on GFVC and its SEI message (Chen et al., arXiv 2311.02649, 2410.15105; survey 2506.07369) | The closest family, now being standardised. Its benchmarks work below ~10 kb/s and beat VVC there, but are **video only** and one fixed mode. Our numbers include the voice, and one file decodes at several levels (section 6.1). We score our public benchmark (section 10.4) with the same measures (LPIPS, DISTS). |
+| Text-driven video calls | **Txt2Vid** (Tandon et al., Stanford, arXiv 2106.14014, 2021; patented) | Sends only the transcript (~100 b/s); a cloned voice and a lip-sync model rebuild the call; 242 viewers rated it equal in experience. **This is our words rung, five years earlier.** We add the levels above it (the real person's voice, then their real motion) in the same file, with fallback between them, and safety locks on the clone. |
+| Audio-visual generative codecs | AVCC (arXiv 2512.15262, Dec 2025); audio-visual talking-head codec (ICMR 2025, arXiv 2506.13419) | Joint coding of voice and face with a large diffusion model, 8–22 % fewer bits than VVC. Confirms that voice and face share information; our ladder uses the same fact with off-the-shelf parts, and a light learned version is future work. |
+| Neural upsampling for calls | Gemino (MIT + Microsoft, NSDI 2024) | Works from ~15 kb/s up and survives big motions; points out that keypoint codecs fail with occlusions. Our **repair layer** (section 6.2) answers exactly that failure, sending pixels only where the generator cannot draw. |
+| Scalable generative coding | Pleno-Generation (arXiv 2502.17085) | Extends GFVC from <10 kb/s up to 10–50 kb/s with "bandwidth intelligence". Our ladder goes the other way, down to words only. |
+| Learned discrete tokens | SoundStream / Mimi residual vector quantisation | We apply the same idea to facial motion: **face tokens** (section 6.3), trained by us on public data. |
+
+**Where Anamnesis sits.** Each work above covers one point or one band of the range. Anamnesis covers the whole range in
+one file, from words alone (~0.4 kb/s after one-time items) through the real voice to the real motion (8 kb/s). It
+falls back between levels, has a repair layer for what the generator cannot draw, and adds a learned token layer, a
+public benchmark and safeguards against misuse of the cloned voice.
+
+## 3. System architecture
+
+```
+                         SENDER (Mneme, the encoder)                           RECEIVER (Eikon, the decoder)
+ camera clip ──► face crop ──► LivePortrait motion extractor ──► 69 numbers/frame ─┐
+            │                                                                       │
+            ├──► Aletheia: renders 1 frame in 10 with the decoder,  ──► key photos ─┤      .anam file
+            │    compares with the camera, sends a new photo on drift    (AV1 still)├──►  (only this    ──► LivePortrait generator ──► frames ─┐
+            │                                                                       │     crosses the      + optical-flow morph                  ├─► mp4 with
+            ├──► Mimi neural codec ──────────────────────────────► voice tokens ────┤     link)          ──► Mimi decoder ──────────► voice ───┤   captions
+            ├──► Whisper (gated by a voice detector) ──────────────► words + times ──┤                    ──► subtitle track ──────────────────┘
+            └──► event finder (pose + words) ──────────────────────► events ────────┘
+```
+
+- **Mneme (encoder)**: `extract.py`, `audio.py`, `aletheia.py`, `encode.py`.
+- **Aletheia (verifier)**: `aletheia.py`. It is the decoder running inside the encoder.
+- **Eikon (decoder)**: `decode.py`. It opens only the `.anam` file and the public model weights.
+- **The representation is readable on its own**: `python anam.py inspect clip.anam` (section 4).
+- **The same motion representation feeds two different reconstruction methods** (problem statement, section 20, last
+  question): the photoreal generator here, and the browser's mesh and 3D-avatar renderers in `live/`.
+
+### 3.1 Where the generative AI is
+
+A semantic codec is GenAI by construction: the receiver never gets the pixels or the waveform, so a generative model
+must create them from a description. Every model below runs on the receiver except the encoder-side ones (marked).
+
+| What is generated | Model | From what (sent) | Ours or off the shelf |
+|---|---|---|---|
+| Every video frame | LivePortrait (warping + SPADE decoder) | one key photo + 69 motion numbers per frame | off the shelf, ONNX, operator rewrite |
+| The voice waveform | Mimi neural codec decoder | 16 codebooks of speech tokens (2.2 kb/s) | off the shelf |
+| Motion when only voice arrives | Ditto (audio → face motion diffusion) | the voice | off the shelf |
+| The voice when only words arrive | Chatterbox (zero-shot voice clone, watermarked) | transcript + one 8 s voice sample | off the shelf, our safety locks |
+| A learned vocabulary of facial motion | **face tokens**: residual-VQ tokenizer + causal transformer prior | 8 tokens × 10 bits per 160 ms | **trained by us** on public data (RAVDESS, actors 1–20) |
+| Lost packets (tested) | the same transformer prior predicts the missing tokens | past tokens | **trained by us**; lost to holding the last frame (section 6.3) |
+| Encoder side: what to send | Whisper (words), MediaPipe (hands), Aletheia (analysis by synthesis) | the camera | off the shelf + our control logic |
+
+**What an "AI track" version would lack.** A classifier or detector only labels what it sees. Here the AI *makes*
+the media the viewer watches and hears, and the bit rate is set by how little it needs to be told.
+
+## 4. Semantic representation design
+
+A `.anam` file is a magic number and version, then chunks of `tag (4 bytes) · length (4 bytes) · payload`.
+
+| Chunk | Meaning | Encoding | Typical rate |
+|---|---|---|---|
+| `META` | Frame rate, frame count, key-photo times, codec names, quantiser ranges, decoder names | JSON | ~0.4 kB once |
+| `PHOT` | Who and where: 1–3 key photos | AV1 still picture, 512×512, CRF 28 | 4–9 kB each |
+| `MOTN` | How the face moves: per frame, pitch/yaw/roll, x/y, scale, 63 expression offsets | 8-bit quantiser, dead band, changed channels only, DTX, refresh every 3 s, lzma | 2–5 kb/s |
+| `VOIC` | What is said and how it sounds | Mimi tokens, 11 bits each, 12.5 frames/s × 16 codebooks (4–32 possible) | 2.2 kb/s (0.55–4.4) |
+| `WORD` | The words with start and end times | Whisper output, zlib JSON | ~0.1 kb/s |
+| `EVNT` | "looks left 15.0–15.9 s", "raises eyebrows", "smiles", "nods", "says: …" | Derived from motion, face blendshapes and words, zlib JSON | ~0.1 kb/s |
+
+**Motion packet** (`anam.py`): a 4-byte header `[gap since last packet][kind][sequence][count]`, then either all 69
+values (kind 0, refresh), (channel, value) pairs (kind 1), or a 9-byte bitmask plus values (kind 2), whichever is
+smaller. A channel is re-sent only if it moved by at least the dead band (1 step for pose and position, 2 for
+expression). If nothing moved, nothing is sent (DTX).
+
+**Inspecting a file** (real output for test clip 2):
+
+```
+runs/me2/clip.anam: 17,199 bytes for 32.0 s  ->  4.30 kb/s including the photo
+  PHOT    8,844 B   2.21 kb/s
+  MOTN    7,852 B   1.96 kb/s
+  EVNT       82 B   0.02 kb/s
+  key photos at 0.0 s (8,835 B)
+  EVNT
+     17.56- 18.08 s  looks right
+     21.76- 23.08 s  looks right
+     24.16- 25.12 s  looks left
+```
+
+**The talking clip** (`python anam.py inspect talk.anam`, 41 s; long lines shortened here, the file itself is `live/public/demo/talk.anam`):
+
+```text
+talk.anam: 40,921 bytes for 41.0 s  ->  7.99 kb/s including the photo
+  PHOT   13,059 B   2.55 kb/s
+  MOTN   14,388 B   2.81 kb/s
+  VOIC   11,264 B   2.20 kb/s
+  WORD    1,254 B   0.24 kb/s
+  EVNT      454 B   0.09 kb/s
+  key photos at 0.0 s (13,050 B)
+  META  {"fps": 25, "frames": 1024, "size": 512, "key_frames": [21], "photo_codec": "av1-still", "motion": {"codec": " …}
+  WORD  "Hi, I am calling you from a video call that uses almost no internet at all. Right now my camera isn't sending a video, sending a…
+  EVNT
+      2.57-  8.55 s  says: Hi, I am calling you from a video call that uses almost no internet at all.
+      9.19- 14.49 s  says: Right now my camera isn't sending a video, sending a description of me where my head is turning
+     15.04- 15.92 s  looks left
+     16.99- 23.87 s  says: when i smile and when i raise my eyebrows and what i'm saying on your side ai reveals my face
+     19.44- 20.04 s  raises eyebrows
+     24.09- 32.13 s  says: and my voice from that description the whole call fits in about 5 kilobits per second that's less than a singl…
+     32.13- 39.93 s  says: weak nuji signal uh in a village or on a train we can still see each other pretty cool right bye
+     38.68- 39.36 s  smiles
+     39.80- 40.92 s  smiles
+```
+
+## 5. Encoder methodology (Mneme)
+
+1. **Face crop** (`extract.py`): YuNet finds the face. A square crop about the head and shoulders is fixed for the
+   clip and smoothed, then resampled to 25 fps.
+2. **Motion** (`lp.py`): LivePortrait's motion extractor gives, per frame, head pitch/yaw/roll, translation, scale
+   and 21 implicit 3D keypoint offsets (63 expression values).
+3. **Voice** (`audio.py`): mono 24 kHz audio goes into Mimi, giving N codebooks of 11-bit tokens at 12.5 Hz. The audio
+   is padded to the video's first frame (our test clip's sound starts 0.19 s after its picture).
+4. **Words** (`audio.py`): an energy voice detector (−42 dB floor, 0.4 s hang) cuts silence away before Whisper,
+   because Whisper invents sentences on silence. On one clip it produced "Thank you" 30 times before we added the
+   detector. Speech spans less than 2 s apart are grouped into windows of up to 28 s, because Whisper pads every input
+   to 30 s: transcribing 10 short spans one by one cost 10 full windows, grouping them costs 2.
+   Against a hand-typed reference of the talking clip (101 words), **Whisper large-v3-turbo makes 5.0 % word errors
+   and Whisper-small 7.9 %**. Turbo is the default for recorded clips; it takes 9.5 min on the laptop CPU with word
+   timings, so a live call would use Whisper-small or a streaming recogniser. What still goes wrong: "rebuilds" heard
+   as "reveals", and "2G" as "nuji".
+5. **Key photos, Aletheia** (`aletheia.py`): see section 7. A calm clip keeps one photo; a clip with hair flips and
+   hands got three.
+6. **Expression events** (`expressions.py`): MediaPipe's face blendshapes give smile, raised brows, closed eyes and
+   open mouth per frame; runs of at least 0.3 s become "smiles" and "raises eyebrows" events (FACS action units 12
+   and 1+2).
+7. **Events** (`anam.py derive_events`): runs of yaw beyond ±12° become "looks left/right", pitch dips become nods,
+   expression runs from step 6 become "smiles" / "raises eyebrows", and the words become "says: …", split at
+   sentence ends and pauses over 0.7 s. Back-to-back events are merged.
+8. **Write** (`encode.py`): chunks are packed, and the motion bitstream is entropy-coded with lzma.
+
+## 6. Decoder / reconstruction methodology (Eikon)
+
+1. Read the `.anam`. For each key photo, decode the AV1 still and compute LivePortrait's appearance features and
+   source keypoints once.
+2. For each frame: dequantise the 69 values, hold each channel until its next update, and build driving keypoints.
+   The stitching network keeps the face inside the photo's head outline, and the warping and SPADE generator paints
+   the 512×512 frame.
+3. When a new key photo starts, morph from the old render into the new one over 0.5 s (section 7).
+4. Decode the voice tokens with Mimi, write the words as a subtitle track, and mux to H.264 + AAC + captions.
+
+The decoder never opens the camera clip. A check mode (`decode.py --check N`) re-renders random frames and confirms
+they are identical to the stored output (mean pixel difference 0.0).
+
+### 6.1 One representation, three decoders (the semantic ladder)
+
+The problem statement asks whether one semantic representation can support different reconstruction methods. In
+Anamnesis it can, because the layers are independent and every decoder works in the same space: LivePortrait's
+69-number motion space.
+
+| Rung | Layers used | Size on the test clip | How the receiver rebuilds the face | How it rebuilds the voice |
+|---|---|---|---|---|
+| Everything | PHOT + MOTN + VOIC + WORD + EVNT | 7.99 kb/s | Paints the sent motion (section 6) | Mimi from voice tokens |
+| Voice | PHOT + VOIC + WORD + EVNT | 5.18 kb/s | **Generates** motion from the voice with Ditto (Ant Group, Apache-2.0), a diffusion transformer that outputs LivePortrait motion from HuBERT speech features | Mimi from voice tokens |
+| Words | PHOT + WORD + EVNT + one 8 s voice sample | 3.41 kb/s (0.43 after the one-time photo and sample) | Generates motion from the cloned speech with Ditto | **Clones the speaker's voice** (Chatterbox, Resemble AI, MIT) from the sample and speaks the transcript, each phrase placed and time-fitted to when it was said |
+
+Ditto's motion is mixed with the key photo's own pose and expression (its "relative" mode), so the face stays the person
+in the photo and only the movement is invented. Its generated motion has realistic statistics (head-pose spread
+2.5°, 2.4°, 0.5° vs 2.1°, 5.7°, 1.3° in the real clip) but, as expected, does not match the real movement
+(lip-channel correlation with the sent motion: median 0.05). The lower rungs therefore keep **who** and **what**,
+and lose **how this person really moved and sounded**. This is the honest boundary of semantic compression, and it
+is measured, not assumed.
+
+**The words rung still sounds like the speaker.** The receiver gets one 8 s **voice sample** (8 s of the speaker's
+Mimi tokens, 2.2 kB, sent once like the key photo) and clones the voice from it with Chatterbox, a 0.5B zero-shot
+text-to-speech model. We scored three voices only on audio after the sample (10.4 s onward), so the clone is never
+judged on what it heard (`genai/eval_clone.py`, raw numbers kept on the laptop because they include the speaker's words):
+
+| Voice in the words rung | Speaker similarity (WavLM, 0.86 = same person) | Word error vs what was said | Speech/silence rhythm match |
+|---|---|---|---|
+| Mimi at 2.2 kb/s (the full rung, for reference) | 0.99 | 11.9 % | 100 % |
+| Windows built-in voice (first version) | 0.51: a different person | 11.9 % | 74 % |
+| **Cloned voice, from the 8 s sample** | **0.88: the same person** | **6.9 %** | 79 % |
+
+Its remaining word errors are the transcript's own ("reveals" for "rebuilds", "nuji" for "2G"): the clone says the
+words it is given. It runs on the laptop CPU at about 9 s per second of speech. Every cloned phrase carries
+Resemble's inaudible Perth watermark: its detector reads 1.0 on the cloned track and 0.0 on the real microphone, so
+synthetic speech can always be told apart, an important safeguard for a codec that can make anyone say anything
+that is typed.
+
+A rung can be chosen per call, or a receiver can fall to a lower rung when a layer stops arriving: if the motion
+stream is lost, the picture keeps talking from the voice; if the voice is lost, the words still arrive.
+`genai/ladder.py` renders any rung; the live app has a slider that switches rungs while the clip plays.
+
+### 6.2 Repair layer: pixels only where the generator cannot draw (`PTCH`)
+
+LivePortrait knows faces, not hands. In test clip 1, hands cover the face for 13.1 of 33.0 s, and
+in the generated video they simply vanish: a hand detector (MediaPipe) finds hands in 56 % of the
+real frames and in 1.5 % of the generated ones.
+
+The repair layer (`genai/repair.py`, chunk `PTCH`):
+1. **Sender.** MediaPipe marks the stretches with hands. For each one, only the region the hands move through is sent:
+   a small AV1 video (256 px on the long side, 12.5 frames/s, 20 kb/s while hands are visible). No hands, no bits.
+2. **Receiver.** It upsamples the patch and pastes only the pixels that differ from the generated frame
+   (difference-gated, feathered at the edges). The sharp generated face stays and the real hands appear on top; when the
+   hands cover most of the region, the whole region is real, so two heads never mix. The mask costs no bits.
+
+| On the hand frames of test clip 1 | Generated only | With repair layer | Real camera |
+|---|---|---|---|
+| LPIPS to the real frame (lower is better) | 0.375 | **0.264** | 0 |
+| Frames where a hand detector finds hands | 1.5 % | **37.9 %** | 56.1 % |
+| Added bit rate, averaged over the clip | 0 | 10.5 kb/s | n/a |
+
+The cost is honest: hands are on screen 40 % of this clip, so the layer adds 10.5 kb/s on average; on the
+talking clip it adds nothing. Remaining flaws: at 256 px the hands are softer than the face, and fast motion shows a
+pale edge where the hair moved. The decoder reproduces the repair exactly from the file (0.0 mean pixel difference).
+
+### 6.3 Face tokens: a motion vocabulary we trained (`face_tokens.py`)
+
+The motion stream of section 5 is 69 numbers per frame, quantised and compressed (about 2 kb/s). Speech codecs went
+further by *learning* a vocabulary: Mimi and SoundStream turn audio into a few discrete tokens with residual vector
+quantisation (RVQ). We did the same for faces.
+
+- **Tokenizer.** A 1-D convolutional encoder turns 4 frames (160 ms) of LivePortrait motion into one vector, and an RVQ
+  with up to 8 levels of 1,024 entries turns that into 1–8 tokens of 10 bits. A matching decoder turns tokens back into
+  motion. The receiver keeps using the same LivePortrait generator.
+- **Prior.** A small causal transformer predicts the next token from the past ones. It is used to price tokens (entropy
+  coding) and to guess tokens of lost packets.
+- **Data and training.** Public data only: RAVDESS actors 1–20 for training; actors 21–24 (240 clips, 22,735 frames,
+  15.2 min) only for testing. Trained on a free Kaggle T4 (32,000 steps in all). No team recording was used.
+
+**Results on the four unseen speakers** (motion stream only, before the key photo):
+
+| Motion code | Bit rate | Expression correlation | Pose error (yaw, pitch, roll) |
+|---|---|---|---|
+| Anamnesis motion (69 numbers, section 5) | 2.09 kb/s | **0.943** | **0.09°** |
+| Face tokens, 1 level | **0.06 kb/s** | 0.571 | 3.8°, 3.7°, 1.7° |
+| Face tokens, 2 levels | 0.13 kb/s | 0.638 | 3.3°, 3.5°, 1.5° |
+| Face tokens, 4 levels | 0.25 kb/s | 0.681 | 3.2°, 3.3°, 1.5° |
+| Face tokens, 8 levels | 0.50 kb/s | 0.697 | 3.1°, 3.2°, 1.5° |
+
+**What this shows, honestly.** Tokens cut the motion stream 8–35×, and the trained model works on people it has never
+seen. But it is a **lower rung, not a replacement**: expression accuracy stops near 0.70 however many levels are sent,
+so the limit is the tokenizer's size and training data (20 actors, about 1.2 h of video), not the bit budget. Rendered, the face is
+still recognisably the same person (identity 0.88 vs 0.93, section 10.4). Two more findings:
+
+- **The prior does not save bits yet.** Its measured cost is *higher* than the raw 10 bits per token (for 4 levels,
+  0.56 kb/s against 0.25), so we send tokens raw. On this little data the prior overfits.
+- **Packet-loss concealment lost to the simple baseline.** With 10 % and 20 % of packets dropped, guessing the
+  missing tokens with the prior scored *worse* than holding the last received frame (expression correlation 0.641 vs
+  0.669 at 10 %; 0.603 vs 0.656 at 20 %). The codec therefore conceals loss by holding the last frame.
+
+Next steps that follow from this: more training data (VoxCeleb-scale), a larger tokenizer, and training the prior on
+token *sequences* from many speakers before using it for concealment.
+
+**Face tokens v2 (19 Dec, `kaggle/face_tokens_v2/`).** v1's weak spots were expressions and head angle, so v2 sent
+head pose through our classic codec, coded expressions relative to the key photo, and used a bigger model (40,000
+steps, 4.5 h on a Kaggle T4, same 20 training and 4 unseen test speakers). Results (`results/training/face_tokens_v2_eval.json`):
+
+| | Motion kb/s | Head angle error | Expression correlation |
+|---|---|---|---|
+| Hand-made codec (in use) | 2.09 | 0.09° | 0.94 |
+| Face tokens v1 | 0.12–0.5 | about 3° | 0.68 |
+| Face tokens v2, 1–8 tokens | 0.95–1.32 (pose 0.86 + tokens) | 0.09° | 0.45–0.48 |
+
+Head angle is fixed, but expressions got **worse** than v1, and they stay flat whether 1 or 8 tokens are sent, while
+the training error fell almost to zero. That pattern points to a mismatch between training (2.5 s windows, a key
+photo from the same clip) and the test (each test call joins 60 separate clips, keyed to the first one). We did not
+have time to find and fix it before 20 December, so v2 is not used; the hand-made codec stays in the app and v1
+stays the low-bandwidth rung.
+
+### 6.4 Live app: a 3D cartoon avatar from 14 bytes (`live/src/render/clay.js`)
+
+For callers who do not want their face sent at all, the live app can show a 3D cartoon avatar in an animated-film
+style instead. It is built from the caller's own face without sending a picture:
+
+1. **On the sender, once per call**, from one still, frontal frame: skin, hair, eye and top colours (after a
+   grey-world white balance, so room light cannot give green skin), hair length (hair-coloured pixels beside the
+   ears and the neck, using the person mask), a beard measure (jaw darker than the cheeks and closer to the hair
+   colour), the face's width-to-height ratio, and a **male/female look estimate** from a small age/gender network
+   (face-api, MIT licence, 420 kB, run in the browser) nudged by beard and hair length.
+2. These are packed into **14 bytes** (`capture/faceLook.js`): four RGB colours, one byte of flags, one byte of face
+   shape. They are sent three times for safety (42 bytes per call), then never again.
+3. **The receiver builds a 3D character** from those bytes alone (three.js, in the browser): a sculpted head, button
+   nose, glossy eyes with real eyelids, clay-like hair locks in one of four cuts, an optional beard and moustache,
+   shoulders in the caller's top colour, lit by a key, rim and fill light with soft shadows. It is animated with the
+   same 51 expression values and head pose as the photo-real head: the chin drops and the lips part as the jaw
+   opens, mouth corners lift and the cheeks rise in a smile, the lower lids rise ("smiling eyes"), the eyelids
+   blink and wink, the brows lift and knit, the eyes look around and the head turns.
+4. **Expressions are scaled up for a cartoon.** Real speech barely moves the jaw value (on our talking clip it peaked
+   at 0.16 out of 1), so the avatar divides the jaw by this speaker's recent peak: ordinary talking then clearly opens
+   and closes the cartoon mouth. Smile, brows and eye widening get a fixed 1.35× gain.
+
+The picture used for the measurement never leaves the sender, and the estimate is never stored. It is shown with
+its confidence ("looks male, 100 % sure; an estimate") and the receiver's menu (Auto / Male / Female) overrides it.
+In our test clip it read the caller as male with medium dark hair, a beard and a green top. It first read a dark hood
+beside the neck as long hair; a check now caps the guess at medium when the clothes at the shoulders are
+hair-coloured. Honest limit: this is a real-time 3D character built from simple shapes, closer to a clay toy than to a film render;
+flowing, strand-level hair like an offline Pixar render is beyond a 10 ms-per-frame budget on a laptop GPU. Drawing
+one frame takes about 10 ms in the browser on our laptop (Iris Xe).
+
+### 6.5 Film-style cartoon: an image model repaints the key photo (`genai/toon.py`, `genai/toon_video.py`)
+
+The 3D cartoon of 6.4 is drawn from simple shapes, so it cannot look like an animated-film character. For that we
+use generative AI in a way that fits the codec without changing it: **the cartoon replaces the key photo, and
+nothing else changes.**
+
+1. **On the sender, once per call**, the person is cut out of the key photo (MediaPipe selfie segmenter) and put on a
+   plain backdrop, then a local image model (SD-Turbo, image-to-image, 4 steps, strength 0.62, on the laptop CPU)
+   repaints it as a 3D animated-film character. A few words from the measured look (male/female, beard) go into the
+   prompt. Strength 0.62 keeps the face's layout, so eyes, nose and mouth stay roughly where they were.
+2. **Only the cartoon is sent** (about 15 kB, once); the real photo never leaves the sender.
+3. **Motion is unchanged.** Offline, LivePortrait animates the cartoon with the same motion numbers the `.anam` file
+   carries for the real face, applied relative to the real key frame (a cartoon face has its own rest shape). In the
+   live app, the receiver finds the cartoon's own face points in the picture it received (no extra bytes) and builds
+   its mesh on them. The stream already carries head pose plus how far each key point moved from its rest place, in
+   eye-distance units, so the same numbers move the cartoon's bigger eyes and smaller mouth from their own places.
+   (A first version kept the real face's mesh and only took the texture from the cartoon; the nose and mouth were
+   stretched.)
+
+| | Offline (LivePortrait) | Live app (browser mesh) |
+|---|---|---|
+| Making the cartoon | about 60 s once, on the laptop CPU | 9–11 s once, at call start (2 steps, tiny TAESD decoder) |
+| Animating | 2.8 s per frame (not real time) | real time |
+| Expressions | full: lips, jaw, blinks, brows, head | lips, jaw, brows, head; teeth are approximate |
+| Bit rate after the picture | same as the real-face mode | 1.3–2.5 kb/s measured |
+
+The live helper uses SD-Turbo with a tiny picture decoder (TAESD, 10 MB): one cartoon in about 9 s instead of
+35 s with the full decoder, with almost the same look. If the ideal first picture (still, facing the camera, mouth
+closed) does not come, the app accepts a looser one after 3 s and any face after 6 s, and the receiver shows
+"making your cartoon" with a timer instead of a black screen.
+
+Honest limits: the image model needs a 2.6 GB download and about 3 GB of memory on the sender, and its result varies
+with the random seed; the hair and clothes are repainted, so they are the model's idea of the caller, not an exact
+copy. The model is SD-Turbo (Stability AI Community Licence: fine for research and a prototype, not free for
+large-scale commercial use).
+
+**The trained cartoon network (19 Dec, `kaggle/toon_student/`, `live/src/render/toonNet.js`).** To drop the 9 s wait
+and the helper window, we distilled SD-Turbo into a small network of our own. SD-Turbo cartoonised 10,000 public
+faces (FFHQ, 256 px) on a Kaggle T4; a 4.4 M-parameter U-Net then learned to copy it in one pass (L1 + LPIPS, inputs
+degraded like webcam frames, 120 min). On 300 held-out faces its cartoons look very close to SD-Turbo's
+(`results/training/cartoon_network_student_vs_teacher.jpg`), and open mouths, smiles with teeth and head turns survive.
+It runs in the browser with onnxruntime-web on the laptop's graphics chip (WebGPU): the whole cartoon of the key
+photo takes about 2.6 s including warm-up, against 9 s plus a Python helper before; 165 ms per 256 px frame on the
+CPU. Live test on the talking clip: cartoon on the receiver after the first picture (25 kB), then 1.2–3.9 kb/s,
+following the caller's mouth and smile. The helper stays as a fallback when the network file is missing.
+
+What did not work: we planned to restyle every face sample too, so the receiver would learn cartoon mouths. It does
+arrive, but each frame's cartoon differs a little (hair, shading), so pasted samples left visible seams. Cartoon
+calls therefore send only the cartoon key photo and the motion. Limits of the student itself: it smooths beards away
+and tends to give blue eyes, both habits of the teacher on this prompt.
+
+### 6.6 Live call: when the caller moves away from the key photo
+
+In the live call a caller who leans or sits back far from where the key photo was taken showed two faults: the part
+of the room they had hidden appeared as an invented, smeared patch (brown and skin-coloured), and the warped face
+looked wrong. Two fixes, both borrowed from video coding:
+
+1. **Uncovered background** (like the long-term reference frames of H.264/H.265). The sender keeps a 64×48 map of
+   which parts of the room the receiver has really seen. About every 0.7 s it segments the current frame; room that
+   is visible now but was hidden in the key photo is cut out, JPEG-coded and sent **once**, in spare bandwidth, with a
+   bit mask of its cells. The receiver paints it into its background. On our test clips: one or two pieces of
+   3–6 kB each, then nothing. The invented fill is also grown further from the person's edge, so less skin colour
+   leaks into it.
+2. **Live Aletheia.** If the head stays far from its key-photo position (more than half an eye-distance sideways,
+   0.45 up or down, or 20 % nearer or further) for 1.5 s, a new key photo is taken automatically the next time the
+   caller is still, facing the camera and not talking, at most once every 8 s (15–30 kB each). With lowered limits
+   it fired twice on a test clip; at the normal limits our calm test clips never moved far enough to need it.
+
+These run only for the real-face view. The cartoon view keeps its own plain backdrop.
+
+## 7. Temporal consistency approach
+
+| Glitch (section 14) | What we do | Measured by |
+|---|---|---|
+| Identity change | One identity source per stretch. A new key photo is allowed only if it is sharp, has no hands, no skin outside the head and a similar background to the first photo. | SFace similarity per frame vs the camera |
+| Jumps at key-photo changes | **Optical-flow morph**: dense DIS flow pulls the old render onto the new one before the blend. A plain cross-fade gave a visible double face (ghosting). | Jump count; frame-to-frame change |
+| Flicker | The generator is deterministic and the motion is held between updates (no noise injection). | Flicker ratio (generated vs camera frame change) |
+| Drift (hair moves, light changes) | **Aletheia, analysis by synthesis.** The encoder renders 1 frame in 10 and compares the blurred head region with the camera. If the error stays above 25 for 1 s while the face is clearly seen, the best candidate in the next 3 s becomes a key photo. Keys are at least 4 s apart and never in the last 2 s. | Error trace in `keys.json` |
+| Motion discontinuity | The dead band never lets a channel lag more than one just-noticeable step. A full refresh every 3 s bounds error after loss. | Pose and expression error re-read from the output |
+
+**Why analysis by synthesis.** Our first verifier compared aligned photos directly and chose 12 key photos for a 33 s
+clip. Comparing what the decoder would actually paint against the camera cut that to 3. Only drift the viewer would see
+now triggers a key. This is how CELP chooses its excitation: try the decoder, keep what sounds closest.
+
+## 8. Audio–video synchronisation approach
+
+- **One clock.** Frame *i* is at *i*/25 s and voice token frame *j* is at *j*/12.5 s, both counted from the first
+  video frame. The file stores no timestamps per packet; position is time.
+- **Start alignment.** Phone recordings often start sound and picture at different times (ours: 0.19 s). The encoder
+  resamples the sound onto the picture's clock (`aresample=async=1:first_pts=0`) before tokenising.
+- **Measurement.** `metrics.py` reads mouth opening from the generated frames (LivePortrait lip keypoints, re-extracted
+  from the output) and cross-correlates it with the loudness envelope of the decoded voice. The lag at peak
+  correlation is the A/V offset.
+
+**Result on the talking clip.** The decoded mouth leads the decoded voice by **+40 ms (one frame)**. That is inside
+the range viewers do not notice (ITU-R BT.1359: about 45 ms sound-early to 125 ms sound-late). The correlation itself
+is weak (0.07), but it is also weak on the camera recording (0.11): mouth opening explains only part of loudness
+for this speaker (beard, small jaw movement, consonants made with the tongue). We report the offset, not a lip-reading
+score; a SyncNet-style learned measure is future work.
+
+## 9. Experimental setup
+
+**Hardware**: HP Envy x360 laptop, Intel Core i5-1335U (10 cores, 12 threads), 16 GB RAM, Intel Iris Xe integrated
+graphics. No NVIDIA GPU; zero budget.
+**Software**: Python 3.12, onnxruntime-directml 1.x (GPU through DirectML), PyTorch 2.x CPU, transformers, OpenCV,
+MediaPipe, FFmpeg (libaom AV1, libopus, libx264).
+
+**Test set** (team members, recorded on the laptop webcam, consent given; location metadata removed from every copy):
+
+| Clip | Length | What happens | Why it is in the set |
+|---|---|---|---|
+| `talk` | 41.0 s | Talks to camera, explaining the project; smiles, raised eyebrows, head turns, nods | Main case: a video message or call |
+| `me2` | 32 s | Silent; talks and looks around, calm | Easy case, one key photo |
+| `me` | 33 s | Hands over face, hair flips, arms up, head down | Stress test: what breaks |
+
+**Baseline**: AV1 (libaom, real-time mode) at the same total bytes as the `.anam` file, and Opus at 6 kb/s for voice
+(the codec used by WhatsApp and Zoom at low rates).
+
+## 10. Quality and perceptual evaluation
+
+### 10.1 Objective measures (`metrics.py`)
+
+| Measure | `talk` | `me2` (calm) | `me` (stress) |
+|---|---|---|---|
+| Size | 7.99 kb/s | 4.30 kb/s | 9.34 kb/s |
+| Key photos | 1 | 1 | 3 |
+| Identity similarity (SFace cosine, mean / min) | 0.85 / 0.60 | 0.92 / 0.81 | 0.68 / 0.23 |
+| Frames below same-person threshold (0.363) | 0.0 % | 0.0 % | 3.7 % |
+| Head-pose error, median (pitch, yaw, roll) | 0.3°, 0.6°, 0.2° | 1.0°, 0.3°, 0.2° | 0.9°, 0.7°, 0.9° |
+| Expression correlation (re-read from output) | 0.97 | 0.96 | 0.80 |
+| Yaw / pitch correlation | 0.997 / 0.97 | 0.999 / 0.95 | 0.96 / 0.94 |
+| Flicker ratio (1 = as steady as the camera) | 0.83 | 0.99 | 0.56 |
+| Sudden jumps | 0 | 0 | 0 |
+| Lip-sync offset / correlation | +40 ms (one frame) / 0.07 (camera itself: 0.11) | no sound | unclear speech |
+| Word error of decoded voice (Whisper) | 14.9 % (original microphone: 7.9 %) | no sound | unclear speech |
+
+### 10.2 Blind human evaluation
+
+The demo app has a **"Which one is real?"** test: two players, one with the camera recording and its own sound, the
+other with the Anamnesis reconstruction decoded from the `.anam` file alone. Sides are randomised per round. The viewer
+answers "A is real", "B is real" or "can't tell", and only then sees the bitrate. Votes stay in the browser.
+
+**Protocol.** Six 5-second rounds: three from the talking clip (with sound: 9–14 s, 26–31 s, 35.5–40.5 s) and three
+from the earlier clips. Segments were chosen before anyone watched them, avoiding only moments where a hand covers the
+face, because hands are a known failure (section 13) and would give the answer away rather than measure quality. Each
+viewer also rates the three voices (original, Anamnesis 2.2 kb/s, Opus 6 kb/s) from 1 (bad) to 5 (excellent) for
+naturalness, the ITU-T P.800 absolute category rating. The voices appear as "Sample 1–3" in a random order, and their
+names and bit rates are shown only after the listener has rated all three.
+"Download results" exports every answer (no names) as `anamnesis_human_eval.json`.
+
+**Reading the result.** If viewers cannot tell, the "picked the real one" rate sits near 50 %. A rate near 100 % means
+the reconstruction is easy to spot. We report the rate with its 95 % binomial confidence interval, because with a few
+dozen answers the interval is wide.
+
+**Result so far (pilot, 18 Dec).** One exported session: **10 answers**, given within 102 s (all six rounds, then
+four of them again), so most likely one viewer who had seen the clips before. The viewer picked the real camera
+**10 times out of 10**: **0 % fooled or unsure** (95 % Wilson interval 0–28 %). No voice ratings were given.
+
+| Round | Answers | Picked the real one |
+|---|---|---|
+| Talking clip 9–14 s | 2 | 2 |
+| Talking clip 26–31 s | 2 | 2 |
+| Talking clip 35.5–40.5 s | 2 | 2 |
+| Clip 1, from 1 s | 2 | 2 |
+| Clip 2, from 5 s | 1 | 1 |
+| Clip 2, from 22 s | 1 | 1 |
+
+**What it means.** Side by side, the reconstruction is **easy to spot** for this viewer. We do not claim it passes
+for the camera. Two cautions: a single viewer who knows the clips is the hardest possible judge, and ten answers are
+too few to say how often a stranger would be fooled (the interval runs up to 28 %). What viewers noticed should be
+asked next; our own guess is the softer hair and background, the 512×512 crop, and the decoded voice. This does not
+change the objective results (section 10.1): identity, expression, sync and speech are measured, not voted. A proper
+study needs 10 or more viewers who have not seen the clips, and the voice ratings.
+
+### 10.3 Voice
+
+Mimi has 32 codebooks; using the first N trades bits for clarity. We swept N on the talking clip and scored each
+decoded voice three ways: **words** (Whisper-small word error rate against what was really said, typed by hand),
+**speaker** (WavLM speaker-verification cosine with the original recording) and **spectrum** (log-spectral distance).
+
+| Codebooks | kb/s | Word error | Same speaker (cosine) | Log-spectral distance |
+|---|---|---|---|---|
+| 4 | 0.55 | 54.5 % | 0.907 | 14.4 dB |
+| 8 | 1.10 | 20.8 % | 0.974 | 13.3 dB |
+| 12 | 1.65 | 20.8 % | 0.990 | 12.8 dB |
+| 16 | 2.20 | 10.9 % | 0.992 | 12.5 dB |
+| 24 | 3.30 | 9.9 % | 0.997 | 12.3 dB |
+| 32 | 4.40 | 11.9 % | 0.997 | 12.1 dB |
+
+For reference, the same Whisper on the **original** microphone recording makes 7.9 % word errors. At 16 codebooks
+(2.2 kb/s) the decoded voice makes 10.9 % in the sweep and 14.9 % in the final file, i.e. 3 to 7 points worse than the
+original, and the speaker check scores 0.992. The two numbers differ because Mimi's *encoder* is not bit-exact on a
+CPU: encoding the same recording twice chose the same token for 82 % of positions, and the rest are near-equal
+alternatives. The *decoder* is exact (the same file always gives the same waveform, maximum difference 0.0), so a
+`.anam` file always plays back identically. On 101 words, ±4 words is within this run-to-run spread.
+Below 16 codebooks, consonants go first: at 8 codebooks "turning" is heard as "still burning". Above 16, words
+barely improve. We use **16 codebooks**. Opus, the codec in WhatsApp, Zoom and WebRTC, cannot go below 6 kb/s
+(2.7× the bits); the app's voice panel plays all three for listening.
+
+### 10.4 Public benchmark against H.264, H.265 and AV1 (RAVDESS)
+
+So that others can repeat it, this test uses only public data and public code. **Data:** RAVDESS speech videos of
+actors 21–24, never seen in training, each joined into one call (4 calls, 28–31 s each, 512×512, 25 frames/s, face
+crop). **Standard codecs:** ffmpeg libx264, libx265 and libaom-av1, two-pass, asked for 5, 10, 20, 40 and 80 kb/s.
+**Ours:** the key photo plus motion, decoded by LivePortrait. **Scores:** LPIPS and DISTS (perceptual, lower is
+better), PSNR, and SFace identity similarity (higher is better), averaged over the four calls. Video only; voice
+is not counted for any method. Notebooks: `kaggle/anamnesis_train_face_tokens.ipynb` and
+`colab/anamnesis_benchmark_standard.ipynb` (both run on a free Kaggle T4).
+
+![Rate and quality on the public benchmark](bench_public.png)
+
+| Method | Bit rate (video) | LPIPS ↓ | DISTS ↓ | PSNR ↑ | Identity ↑ |
+|---|---|---|---|---|---|
+| **Anamnesis** (key photo + 69 motion numbers) | **3.78 kb/s** | 0.149 | **0.061** | 17.6 dB | **0.932** |
+| Face tokens, 4 levels (trained) | 1.90 kb/s | 0.204 | 0.076 | 15.1 dB | 0.888 |
+| Face tokens, 2 levels (trained) | **1.77 kb/s** | 0.211 | 0.078 | 14.9 dB | 0.884 |
+| AV1, asked for 5 kb/s | 17.19 kb/s | 0.115 | 0.103 | 31.7 dB | 0.914 |
+| AV1, asked for 20 kb/s | 21.77 kb/s | 0.094 | 0.081 | 32.7 dB | 0.941 |
+| AV1, asked for 40 kb/s | 41.04 kb/s | 0.065 | 0.056 | 34.4 dB | 0.971 |
+| H.265, asked for 5 kb/s | 24.76 kb/s | 0.180 | 0.157 | 28.6 dB | 0.737 |
+| H.265, asked for 20 kb/s | 23.44 kb/s | 0.131 | 0.121 | 30.4 dB | 0.836 |
+| H.264, asked for 5 kb/s | 8.52 kb/s | 0.599 | 0.526 | 13.1 dB | 0.488 |
+| H.264, asked for 20 kb/s | 23.03 kb/s | 0.144 | 0.163 | 28.9 dB | 0.766 |
+
+**Reading the table honestly.**
+
+- **No standard codec can reach our rate.** Asked for 5 kb/s, AV1 used 17 kb/s and H.265 used 25 kb/s; H.264 got to
+  8.5 kb/s only by breaking the picture (identity 0.49).
+- **At 4.5× fewer bits than AV1's floor, we keep the person better** (identity 0.932 vs 0.914) and score better on
+  DISTS, the texture-tolerant measure (0.061 vs 0.103; AV1 needs about 40 kb/s to match it).
+- **AV1 still wins on LPIPS at 17 kb/s** (0.115 vs 0.149), and every standard codec wins on PSNR by about 14 dB.
+  This is expected: a generator redraws the face, so pixels are not in exactly the same place, which PSNR punishes.
+  We do not claim pixel fidelity; we claim the person, the expression and the timing (section 1).
+- The trained face tokens halve the total again (1.8 kb/s, now mostly the key photo), at a visible cost in expression
+  (section 6.3).
+
+## 11. Representation and compression analysis
+
+### 11.1 Where the bytes go (talking clip, 41.0 s)
+
+| Chunk | Holds | Bytes | kb/s | Share |
+|---|---|---|---|---|
+| `PHOT` | one key photo (AV1 still, 512×512) | 13,067 | 2.55 | 32 % |
+| `MOTN` | 69 motion numbers per frame, 25 frames/s, lzma | 14,396 | 2.81 | 35 % |
+| `VOIC` | Mimi voice tokens, 16 codebooks | 11,272 | 2.20 | 28 % |
+| `WORD` | transcript with word times, zlib | 1,262 | 0.25 | 3 % |
+| `EVNT` | events ("smiles 38.7–39.4 s"), zlib | 462 | 0.09 | 1 % |
+| `META` | clip facts, model names, codec settings | 457 | 0.09 | 1 % |
+| **Total** | (5-byte file header included) | **40,921** | **7.99** | 100 % |
+
+The key photo is a one-time cost. The streaming layers (motion, voice, words, events) take 5.35 kb/s, so a
+5-minute call that needs no extra key photo would average about **5.7 kb/s**, photo included.
+
+The camera recorded the same 41 s as 1920×1080 H.264 at **18.1 Mb/s (92.9 MB)**. The `.anam` file is
+**40.9 kB**, about **2,271× smaller**. Most of the gain is not compression in the usual
+sense: the file does not describe pixels at all.
+
+### 11.2 Rate vs quality vs compute: the motion stream
+
+`genai/tradeoff.py` re-codes the same motion at several settings and measures what the decoder would receive
+(clip `me2`, 32 s). The dead band is in quantiser steps for (pose, position, expression): a channel is re-sent only
+when it moves more than that many steps.
+
+| Setting | Dead band | Update rate | Motion kb/s | Pose error, median / 95th pct | Expression RMS error |
+|---|---|---|---|---|---|
+| lossless 8-bit | (0, 0, 0) | 25 Hz | 2.77 | 0.09° / 0.17° | 0.0007 |
+| fine | (1, 1, 1) | 25 Hz | 3.76 | 0.09° / 0.17° | 0.0007 |
+| default | (1, 1, 2) | 25 Hz | 1.96 | 0.09° / 0.17° | 0.0011 |
+| coarse | (2, 2, 4) | 25 Hz | 0.94 | 0.15° / 0.47° | 0.0020 |
+| very coarse | (3, 3, 6) | 25 Hz | 0.61 | 0.23° / 0.77° | 0.0026 |
+| default @12.5 Hz | (1, 1, 2) | 12.5 Hz | 1.46 | 0.09° / 0.23° | 0.0011 |
+| default @6.25 Hz | (1, 1, 2) | 6.25 Hz | 0.98 | 0.11° / 0.54° | 0.0013 |
+
+Lessons:
+- **Our default (1, 1, 2) at 25 Hz** costs 1.96 kb/s with pose error under 0.1° (median) and 0.17° (95th percentile),
+  far below what anyone can see.
+- **Sending every value (lossless 8-bit) is smaller than the "fine" dead band** (2.77 vs 3.76 kb/s), because lzma
+  compresses complete, regular rows better than sparse updates. The dead band only pays once it is large enough.
+- **Halving the frame rate** (12.5 Hz, the decoder holds each value for two frames) saves 25 % for almost no pose
+  error; quartering it starts to show at the 95th percentile (0.54°), i.e. in fast turns.
+- The **expression error floor** is about 0.0007, set by the 8-bit quantiser step (0.0019). On calm clips the
+  expression channels barely exceed one step, which is why μ-law companding is our first planned improvement
+  (section 14).
+- Encoding cost is negligible at every setting (30–70 ms for the whole 32 s clip).
+
+### 11.3 Rate vs quality: the voice
+
+See section 10.3: 16 codebooks (2.2 kb/s) is where word errors flatten out.
+
+### 11.4 Against a standard codec at the same bytes
+
+`genai/compose.py --anam` gives AV1 (libaom, real-time call mode, constant bit rate, keyframe every 3 s) every
+byte the `.anam` spends on the picture: photos, motion, words and events. In this mode AV1 cannot go that low: asked for 5.8 kb/s, it used
+**21.4 kb/s**, 3.7× the picture budget and
+2.7× the whole `.anam` (voice included). We kept it, since the extra bits only help
+AV1, and scored its frames with exactly the same metrics (`metrics.py runs/talk runs/talk/av1_frames`):
+
+| Measure (same metric code for both) | Anamnesis, 8.0 kb/s all-in | AV1 real-time, 21.4 kb/s video only |
+|---|---|---|
+| Identity similarity, mean / min (SFace) | 0.85 / 0.60 | 0.63 / 0.45 |
+| Head-pose error, median (pitch, yaw, roll) | 0.3°, 0.6°, 0.2° | 1.1°, 2.1°, 0.9° |
+| Expression correlation | 0.97 | 0.88 |
+| Yaw / pitch correlation | 0.997 / 0.97 | 0.975 / 0.85 |
+| Flicker ratio (1 = as steady as the camera) | 0.83 | 0.69 |
+| Sudden jumps | 0 | 4 (at 6, 18, 24, 30 s: keyframes) |
+
+AV1 keeps the rough shape of the scene but blurs the face into blocks; its expression and pose are read less
+reliably even by a machine, and every few seconds a keyframe makes the picture jump. Anamnesis is better on every
+measure here while using fewer bits. AV1 *does* win on anything that is not a face (hands, objects, a new person
+walking in), which Anamnesis does not model (section 13).
+
+### 11.5 Does blurring the background help? (`genai/blur_bench.py`, live app option)
+
+The live app has a **Blur background** switch: the sender separates the person from the room (MediaPipe selfie
+segmenter, the same model the receiver already runs) and blurs the room before anything is encoded. We measured it
+on the first 20 s of our three clips (person 21–30 % of the frame):
+
+| Measure | talk | clip 1 | clip 2 |
+|---|---|---|---|
+| Key photo (JPEG q80), smaller by | 34 % | 20 % | 41 % |
+| H.264 at constant quality (CRF 30), fewer bits by | 20 % | 7 % | 20 % |
+| H.264 at a fixed 120 kb/s: person quality (PSNR, core of the person) | +0.8 dB | +0.3 dB | +1.1 dB |
+
+In the live app the first picture of the talking clip went from 33.4 kB to 21.9 kB.
+
+**What it means for Anamnesis.** Blur helps where pixels are sent: the **key photo** (about a third of our talking
+file, section 11.1) and the ordinary-call comparison, where the bits saved on the room go to the face. It does **not**
+change the motion, voice or word streams, which never describe the background. If the key photos shrink like the
+JPEG above, the talking file would fall from about 8.0 to about 7.1 kb/s (an estimate; we have not re-encoded the
+`.anam`). The cost: hair edges can show a soft halo where the mask is unsure, and the receiver sees a blurred room,
+which is also a privacy gain.
+
+## 12. Compute and memory analysis
+
+### 12.1 Where the work is
+
+The encoder is light: it reads the camera once, runs small models (motion extractor 113 MB, face detector 0.2 MB,
+MediaPipe 4–8 MB, Mimi 367 MB, Whisper) and writes a few kilobytes per second. The decoder is heavy: the
+warping + SPADE generator (421 MB) paints every 512×512 frame. Everything below was measured, not estimated.
+
+| Model | Role | Size on disk | Licence |
+|---|---|---|---|
+| LivePortrait appearance extractor | decoder, once per key photo | 3.4 MB | MIT |
+| LivePortrait motion extractor | encoder, every frame | 113 MB | MIT |
+| LivePortrait warping + SPADE generator | decoder, every frame | 421 MB | MIT |
+| LivePortrait stitching | decoder, every frame | 0.2 MB | MIT |
+| Mimi (Kyutai) | voice tokens, both sides | 367 MB | CC-BY 4.0 |
+| Whisper small / large-v3-turbo | words, encoder only | 0.9 / 1.6 GB | MIT |
+| YuNet + SFace (OpenCV zoo) | face box; identity metric | 0.2 + 39 MB | MIT / Apache-2.0 |
+| MediaPipe face + hand landmarkers | events; Aletheia hand check | 3.8 + 7.8 MB | Apache-2.0 |
+| Ditto LMDM + HuBERT (optional rung) | motion from voice | 191 MB + 1.46 GB | Apache-2.0 |
+| Chatterbox (words rung) | cloned voice from words | 3.0 GB | MIT |
+
+### 12.2 Laptop (the team's only machine)
+
+HP Envy x360, Intel Core i5-1335U, 16 GB RAM, Intel Iris Xe integrated graphics, no NVIDIA GPU.
+
+Every stage ran as its own process on a 4 s piece of the talking clip (100 frames), monitored by
+`genai/profile_run.py`: wall time, resident memory of the whole process tree (peak and average), CPU use in cores, and
+the integrated GPU's 3D-engine use from Windows performance counters (`genai/scripts/profile_all.sh`, raw numbers in
+`results/compute/compute_profile.json`).
+
+| Stage | Side | Wall time (4 s clip) | Peak memory | Average memory | CPU cores busy | GPU average / peak |
+|---|---|---|---|---|---|---|
+| face crop + motion (extract) | encoder | 10.4 s | 2.07 GB | 1.60 GB | 2.9 of 12 | 58 % / 77 % |
+| voice tokens + words (audio) | encoder | 489.3 s | 5.26 GB | 3.74 GB | 5.6 of 12 | 0 % / 0 % |
+| expression events | encoder | 5.7 s | 0.13 GB | 0.09 GB | 0.7 of 12 | 0 % / 0 % |
+| key photos (Aletheia) | encoder | 26.9 s | 3.04 GB | 2.41 GB | 3.7 of 12 | 49 % / 91 % |
+| pack .anam (encode) | encoder | 1.6 s | 0.08 GB | 0.05 GB | 0.9 of 12 | 0 % / 0 % |
+| picture + voice (decode) | decoder | 317.4 s | 3.72 GB | 2.94 GB | 3.4 of 12 | 66 % / 100 % |
+
+Reading it:
+- **The decoder** takes 317 s for 100 frames, **3.2 s per frame** including model loading and the
+  voice: about 79× slower than real time. It keeps the Iris Xe busy (average 66 %, peaks at
+  100 %) and needs 3.7 GB of memory. On the whole 41 s clip it ran at 2.9 s per frame.
+- **The encoder's cost is speech recognition.** Whisper pads every input to a 30 s window, so its cost is per window,
+  not per second: about 4 min per window on this CPU with word times (large-v3-turbo), once for the transcript and once
+  to check the decoded voice. Everything else in the encoder (face crop and motion, expressions, key photos, packing)
+  takes 45 s for 4 s of video, about 11× slower than real time on this laptop, and most of that is loading models
+  and Aletheia's self-check, which runs the generator on 1 frame in 10. The motion extractor itself runs at about
+  0.1 s per frame. A live sender would use Whisper-small or a streaming recogniser and skip the self-check; the
+  live browser app does its sender side in real time with MediaPipe.
+- **Energy** was not measured with a meter. As an estimate, the i5-1335U is rated 15 W base power, so the decoder's
+  317 s cost on the order of 15 W × 317 s ≈ 1.3 Wh for 4 s of video. On a T4 (70 W) at
+  0.13 s per frame the same 100 frames would cost about 0.25 Wh.
+- **Model sizes**: see 12.1. Everything on the receiver fits in about 0.9 GB of weights (generator 421 MB, Mimi 367 MB,
+  the rest small).
+
+### 12.3 Free cloud GPU (Kaggle, NVIDIA Tesla T4)
+
+To answer "would a real GPU make it real time?", the same decoder ran in a free Kaggle notebook
+(`kaggle/anamnesis_gpu_decode.ipynb`) on an NVIDIA Tesla T4 (16 GB). The raw numbers are in
+`results/compute/gpu_kaggle_t4.json`.
+
+| Generator run | Time per 512×512 frame | Frames per second |
+|---|---|---|
+| ONNX Runtime, CUDA, fp32 (our exported model) | 325 ms | 3.1 |
+| Full `decode.py` (generator + stitching + morph + encode) | 360 ms | 2.8 |
+| PyTorch, fp32 (official weights) | 364 ms | 2.8 |
+| **PyTorch, fp16 (autocast)** | **127 ms** | **7.9** |
+| PyTorch, fp16, batches of 4 / 8 / 16 | 118 / 121 / 125 ms | 8.5 / 8.2 / 8.0 |
+| Two T4s in parallel (estimated from one) | 127 ms | ~16 |
+
+Batching does not help: the T4 is already saturated by one 512×512 frame (peak GPU memory 1.1 GB at batch 1, 7.4 GB
+at batch 16). For comparison, the LivePortrait paper reports 12.8 ms per frame on an RTX 4090.
+
+**Honest reading.** The free T4 is about 21× faster than the laptop's integrated GPU, but it is still about 3× short of
+real-time 25 frames/s. Real time needs a consumer NVIDIA card of the RTX 3060 class or better, or a 12.5 frames/s
+render with frames interpolated in between (a T4 pair reaches about 16 frames/s). We therefore report the photoreal
+decoder as **offline** on our hardware, as the problem statement allows when documented. The live app's lightweight
+avatar decoder is the real-time path (section 6).
+
+### 12.4 Encoder vs decoder asymmetry
+
+This is the opposite of a classic video codec, where the encoder does the hard search and the decoder is cheap.
+Here the sender only measures (a few numbers per frame), and the receiver imagines the picture. That suits a phone
+sending over a bad link to a stronger receiver, or archives that are rendered on demand.
+
+
+## 13. Failure cases and limitations
+
+| Case | What happens | Why | Mitigation now / later |
+|---|---|---|---|
+| Hands in front of the face | Without repair, hands are not drawn; the face shows through. | The generator only knows the face; the motion has no channel for hands. | Aletheia never picks a key photo with hands. The repair layer (6.2) sends the hand region as pixels: detector finds hands in 38 % of frames instead of 1.5 %, for 10.5 kb/s on this clip. Hands are softer than the face. |
+| Head turned beyond ~45° | The face smears or flattens. | LivePortrait is trained on mostly frontal faces. | Aletheia sends a new key photo when error rises. |
+| Hair flips, objects, lighting change | Lag until the next key photo. | The background and hair come from the photo. | Analysis by synthesis catches it within about 1–4 s. |
+| Body | Moves only as the head drags it. | The generator warps around the face. | Live app draws shoulders separately. |
+| Low voice bit rate | Words become wrong (e.g. "turning" heard as "still burning"). | Too few codebooks keep timbre but lose consonants. | Use 16 codebooks (section 10.3). |
+| Whisper on silence | Invents sentences. | Known Whisper behaviour. | Voice-activity gate before Whisper. |
+| Speed | 2.7 s per frame on Iris Xe; 11.5 s on CPU; 0.13 s on a free Kaggle T4. | 421 MB generator; a T4 is compute-bound at ~120 ms per 512×512 frame. | Offline here, allowed if documented (section 12). Real time needs an RTX 3060-class GPU or better (section 12.3). |
+| Words rung: misuse | Anyone who has a key photo and an 8 s voice sample could type words the person never said. | The words rung is, by design, a talking-head generator driven by text. | Four locks in `clone_words.py`: (1) it refuses to run without the speaker's consent file for that clip; (2) it refuses any voice sample other than the clip's own; (3) it runs with the network switched off, so the sample, model and output never leave the machine (no cloud voice service); (4) it writes nothing unless the inaudible Perth watermark is detected in the output (1.0 on the clone, 0.0 on the real voice). The player labels the rung "AI-cloned voice". The GPU notebook carries only photo and motion, no voice. Later: sign files with the sender's key. |
+| Words rung: timing | Cloned speech follows its own pace; speech/silence rhythm matches 79 %. | Text-to-speech chooses its own durations. | Each phrase is time-fitted 0.8–1.3× to its word times. Later: per-word duration control. |
+| Cartoon avatar: wrong look | The male/female estimate or hair length can be wrong (a dark hood was first read as long hair). | A 420 kB network and simple colour rules see one frame. | The estimate is shown with its confidence, never stored, and the receiver's menu overrides it; a hood beside the neck now limits the guess to medium hair. |
+| One person, frontal | Other scenes are out of scope. | Constrained domain (section 9 of the problem statement). | n/a |
+
+## 14. Future improvements
+
+1. **Real-time photoreal decoding** on an NVIDIA GPU (LivePortrait reports about 12.8 ms per frame on an RTX 4090).
+   The live app's transport already carries the same kind of motion stream.
+2. **μ-law companding of expression values.** On calm clips, half the expression channels stay within ±0.007 of a
+   ±0.24 range, so the uniform 8-bit step is coarser than their natural movement. A fixed G.711-style curve would give
+   fine steps near zero at no extra side information (section 11).
+3. **Adaptive voice rate**: fewer codebooks for silence and steady vowels, more for consonants.
+5. **Hands as motion, not pixels**: the repair layer (6.2) sends hand pixels; MediaPipe hand landmarks as a second motion stream would cost far less once a generator can draw hands.
+6. **Learned key-photo policy** and per-person fine-tuning (a small LoRA) for better turns.
+
+7. **Lip-reading as a check, not a channel.** Visual speech recognition maps mouth shapes (visemes) to words; it is
+   hard because several sounds share one viseme (p/b/m look the same). The viral claim that "GPT-6.3 Astra reads
+   lips" is weaker than it sounds: in the one reported test (Alex Volkov, 16 Dec 2026, a 53 s silent clip of 184
+   words) the model **alone got 15 words right (8.2 %)**, and **71.7 %** came only after adding four specialist
+   lip-reading models and cloud GPUs. These are the experimenter's own numbers, not a benchmark, and The Verge's own
+   short tests found poor results. So we do not use lip reading to carry speech: Anamnesis already has the real words
+   and voice at the sender and sends them (`WORD`, `VOIC`) for under 2.5 kb/s, which is better than any guess from
+   silent video. Where it is useful is as a **check on the decoder**: run an open lip reader (for example AV-HuBERT,
+   ICLR 2022) on the original and on the reconstruction; if it reads about as many words from both, the generated
+   mouth carries the speech. Together with the sync offset we already measure (+40 ms, section 8) this would test
+   that the mouth says the right words, not just that it moves at the right time. Any such output must be labelled
+   an estimate, and never used to claim what a person said.
+8. **Weight-space methods** (MIT CSAIL, Nov 2026: a language model reads and edits the weights of small networks). We
+   studied it for this codec. It does not improve rate or quality here; it could later make the face-token
+   prior's behaviour inspectable. Not used.
+
+### 14.1 Which parts could be trained next
+
+We went through every stage of the pipeline and asked whether training a model of our own would help.
+
+| Part | Now | Could be trained | Worth it? |
+|---|---|---|---|
+| Face motion code | face tokens, **trained by us** (6.3) | bigger model, more speakers | yes, after the event; today it trails our hand-made code |
+| Lips from voice (`lips.py`) | ridge regression, **fitted per speaker** in seconds | a small network on many speakers | maybe; the ridge model already works per call |
+| Lost-packet guessing | **trained** prior, lost to "hold the last frame" (6.3) | — | no, the simple method won |
+| Film-style cartoon | **trained by us** (19 Dec): 4.4 M network distilled from SD-Turbo, 2.6 s in the browser (6.5) | — | done; per-frame restyling still left seams |
+| Live cartoon mouth | warped texture, teeth approximate | a small mouth-inpainting network | still open; restyled samples did not solve it (6.5) |
+| Face generator (LivePortrait) | pretrained | fine-tuning on the caller | no on a laptop; too slow and needs consent per person |
+| Speech recognition, voice tokens, voice clone | pretrained Whisper, Mimi, Chatterbox | — | no; these are large and already better than we could train |
+
+On 19 December we trained two of them on Kaggle: the cartoon network (done, in the app) and a bigger face-token model (v2, see 6.3), which fixed head angle but lost on expressions and is not used. The rest are future work.
+
+## 15. Conclusion
+
+Anamnesis sends **what happens**, not pixels: who the person is (a key photo), how they move (69 numbers per frame),
+what they say and how it sounds (speech tokens), the words, and named events. A generative decoder rebuilds the video
+from that alone. On a 41 s talking clip the whole file is **40.9 kB (8.0 kb/s, voice included)**,
+about 2,271× smaller than the camera's recording, and the rebuilt clip keeps:
+
+- **identity**: no frame falls below the same-person threshold (SFace, mean 0.85);
+- **expression and pose**: expression correlation 0.97, yaw 0.997, pose error under 0.6°;
+- **continuity**: zero sudden jumps; ghost-free key-photo changes (optical-flow morph);
+- **sync**: mouth and voice within one frame (+40 ms);
+- **speech**: decoded-voice word error 14.9 %, against 7.9 % for the original microphone.
+
+On a **public benchmark** (RAVDESS, four speakers never seen in training, section 10.4) the video costs **3.8 kb/s**,
+4.5× less than the lowest rate AV1 could reach (17 kb/s), with better identity (0.93 vs 0.91) and texture (DISTS),
+though AV1 still scores better on LPIPS and PSNR. A motion vocabulary we trained ourselves (face tokens) brings the
+video to 1.8 kb/s at lower expression accuracy (section 6.3).
+
+The same file supports three decoders (the semantic ladder, section 6.1), so a receiver can trade fidelity for bits
+down to the words alone, and every rung is measured. The honest limits are compute and scope: the photoreal decoder
+runs offline on our laptop (2.7 s per frame) and at 7.9 frames/s on a free T4, so real time needs an RTX 3060-class
+GPU; the face is modelled, hands are sent as small pixel patches (section 6.2), and large turns still smear. In a
+first blind test the one viewer spotted the reconstruction every time (10 of 10, section 10.2), so side by side it
+does not yet pass for the camera. The live browser app shows the same idea running in real
+time with a lighter decoder.
+
+The ideas were borrowed across fields: analysis by synthesis from speech coding (CELP), discontinuous transmission
+and companding from telephony (DTX, G.711), dead reckoning from multiplayer games, FACS from psychology, optical flow
+from computer vision, and Shannon and Weaver's separation of the semantic and technical levels of communication.
+
+---
+
+### Reproduce
+
+See `genai/README.md` (offline GenAI codec) and `README.md` (live app). All models are free and open:
+LivePortrait (MIT), Mimi (CC-BY 4.0), Whisper (MIT), YuNet and SFace (OpenCV zoo), MediaPipe (Apache 2.0),
+WavLM-plus-sv (MIT, used only for the speaker-similarity metric), Ditto (Apache 2.0, the voice and words rungs), Chatterbox (MIT, the cloned voice of the words rung).
+The exact command sequence for the talking clip is in `genai/scripts/finish_talk.sh`, `finish_talk2.sh` and `finish_talk3.sh`;
+the compute profile in `genai/scripts/profile_all.sh`; the GPU numbers in `results/compute/gpu_kaggle_t4.json` (its notebook is left out of the submission zip because it embeds a team member's photo; `genai/make_kaggle.py` rebuilds it); the public benchmark in `kaggle/anamnesis_train_face_tokens.ipynb` and `colab/anamnesis_benchmark_standard.ipynb`, raw results in `results/`.

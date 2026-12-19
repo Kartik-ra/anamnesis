@@ -1,0 +1,244 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Anamnesis Live: send the story, not the pixels</title>
+    <link rel="stylesheet" href="/src/style.css" />
+  </head>
+  <body>
+    <header class="top">
+      <div class="brand">
+        <div class="logo">ἀ</div>
+        <div>
+          <h1>Anamnesis <span>Live</span></h1>
+          <p>A video call that sends the story, not the pixels.</p>
+        </div>
+      </div>
+      <div class="start">
+        <label>Sender
+          <select id="sourceSelect">
+            <option value="camera">Webcam</option>
+            <option value="file">Video file…</option>
+            <option value="synthetic">Synthetic talker (no camera)</option>
+            <option value="clip:me.mp4">Test clip 1 (me.mp4)</option>
+            <option value="clip:me2.mp4">Test clip 2 (me2.mp4)</option>
+            <option value="clip:talk.mp4">Test clip 3 (talking, with sound)</option>
+          </select>
+        </label>
+        <label>Receiver shows
+          <select id="look">
+            <option value="photo">Your real face</option>
+            <option value="toon">Film-style cartoon (AI, made on your device)</option>
+            <option value="cartoon">3D cartoon avatar (from your face)</option>
+            <option value="avatar">3D head (privacy)</option>
+          </select>
+        </label>
+        <label id="styleLabel" hidden>Avatar look
+          <select id="avatarStyle">
+            <option value="auto">Auto (from the face)</option>
+            <option value="masculine">Male</option>
+            <option value="feminine">Female</option>
+          </select>
+        </label>
+        <label class="check" title="Blurs the room behind you before anything is encoded"><input type="checkbox" id="blurBg" /> Blur background</label>
+        <input type="file" id="fileInput" accept="video/*" hidden />
+        <span class="callstate" id="callState" hidden></span>
+        <button id="startBtn" class="primary">Start call</button>
+      </div>
+    </header>
+
+    <main class="stages">
+      <section class="panel">
+        <h2>Sender <small>what the camera sees · stays on the device</small></h2>
+        <div class="stage mirrored">
+          <video id="srcVideo" playsinline muted loop></video>
+          <canvas id="srcOverlay"></canvas>
+          <div class="placeholder" id="srcPlaceholder">Press <b>Start call</b></div>
+          <span class="tag">ORIGINAL</span>
+        </div>
+        <div class="readout"><h3>Expression read on the sender <small>(≈ FACS action units) · tracking <span id="trackMs">–</span></small></h3><div id="auList" class="aus"></div></div>
+      </section>
+
+      <section class="panel hero">
+        <h2>Anamnesis receiver <small>one photo, then only motion + words</small></h2>
+        <div class="stage mirrored-canvas">
+          <canvas id="photoCanvas"></canvas>
+          <canvas id="avatarCanvas" hidden></canvas>
+          <canvas id="cartoonCanvas" hidden></canvas>
+          <button id="retakeBtn" class="mini" hidden>Retake photo</button>
+          <span class="tag ai">AI-REGENERATED</span>
+          <span class="rate" id="anamRate">0 kb/s</span>
+          <div class="linkstate" id="anamState"></div>
+          <div class="caption" id="caption"></div>
+        </div>
+        <div class="readout"><p class="identity" id="identityNote"></p><h3>Last packet <small id="pktMeta"></small></h3><code id="pktHex" class="hex"></code><div id="pktHuman" class="human"></div></div>
+      </section>
+
+      <section class="panel">
+        <h2>Ordinary video call <small>VP8 pixels · same link</small></h2>
+        <div class="stage mirrored-canvas">
+          <canvas id="pixelCanvas" width="320" height="240"></canvas>
+          <span class="tag px">PIXELS</span>
+          <span class="rate" id="pixelRate">0 kb/s</span>
+          <div class="linkstate" id="pixelState"></div>
+        </div>
+        <div class="readout"><h3>Why it breaks</h3><p class="note">Pixel codecs send every frame. When the link is too thin, frames queue and drop, and one lost frame breaks the picture until the next keyframe arrives.</p></div>
+      </section>
+    </main>
+    <section class="panel features" id="features">
+      <h2>What Anamnesis does <span>every feature on this page, in one place</span></h2>
+      <div class="feature-grid">
+        <div class="feature"><h3>Sends the story, not the pixels</h3><p>One key photo, then only head motion, expressions, voice tokens and words: <b>4–8 kb/s</b> for a recognisable talking face, where H.264, H.265 and AV1 cannot go below 17 kb/s.</p></div>
+        <div class="feature"><h3>Four ways to be seen</h3><p>Your real face, a <b>film-style cartoon</b> made by AI on your device, a 3D cartoon built from <b>14 bytes</b>, or a plain 3D head. The receiver never needs your real photo for the last three.</p></div>
+        <div class="feature"><h3>A voice that stays yours</h3><p>A neural speech codec sends your voice as tokens at about 1–2 kb/s; a words-only mode speaks the transcript when even that is too much. Voice cloning runs only on your own machine.</p></div>
+        <div class="feature"><h3>Survives a bad link</h3><p>Lost packets cost a moment of stillness, not a frozen or broken picture. Compare the ordinary call beside it on the same link.</p></div>
+        <div class="feature"><h3>Learns as the call goes on</h3><p>Real face samples (smiles, open mouth, closed eyes) are sent in spare bandwidth; room that was hidden behind you is sent once when you move; a new key photo is taken by itself if you move far.</p></div>
+        <div class="feature"><h3>Privacy built in</h3><p>Background blur before anything is encoded (key photo 20–41 % smaller); the male/female guess for avatars runs locally and is never stored.</p></div>
+        <div class="feature"><h3>One file, three decoders</h3><p>The same <code>.anam</code> file plays as photoreal video, as a face animated from the voice alone, or from the words alone (the semantic ladder).</p></div>
+        <div class="feature"><h3>Captions and events</h3><p>Words and expression events (smile, raised brows) travel with the motion, so the receiver can show captions and react, even with no picture at all.</p></div>
+      </div>
+    </section>
+    <section class="panel blind" id="blind">
+      <h2>Blind test: which one is the real camera? <span id="blindRound"></span></h2>
+      <p class="identity">One side is the original recording with its real sound. The other was regenerated from a
+        <code>.anam</code> file alone: one photo, motion numbers and voice tokens, a few kilobits per second.
+        Play both (with sound), then choose.</p>
+      <div class="blind-pair">
+        <figure><figcaption>A</figcaption><video id="blindA" controls playsinline preload="auto"></video></figure>
+        <figure><figcaption>B</figcaption><video id="blindB" controls playsinline preload="auto"></video></figure>
+      </div>
+      <div class="blind-actions">
+        <button data-pick="0">A is real</button><button data-pick="1">B is real</button>
+        <button data-pick="unsure">Can't tell</button><button id="blindNext" class="primary" hidden>Next round</button>
+      </div>
+      <p id="blindResult" class="blind-result"></p>
+      <p id="blindTally" class="note"></p>
+    </section>
+    <section class="panel voice" id="voice" hidden>
+      <h2>The voice <span>regenerated by a neural speech codec, not compressed audio</span></h2>
+      <div class="voice-row" id="voiceRow"></div>
+      <p class="identity">Anamnesis sends 12.5 groups of speech tokens per second. The first token in each group carries
+        <i>what</i> is said, the rest carry <i>who</i> says it and <i>how</i>. The receiver's decoder (Mimi) regenerates a natural voice
+        with the original timing, so the lips stay in sync. Opus is the codec inside WhatsApp, Zoom and WebRTC calls,
+        here at 6 kb/s, the lowest it can go.</p>
+    </section>
+    <section class="panel genai" id="genai">
+      <h2>GenAI decoder <span>photoreal reconstruction from a semantic file · recorded</span></h2>
+      <div class="genai-tabs">
+        <button type="button" class="on" data-src="/demo/genai_talk.mp4" data-muted="0" data-note="talk">Talking, with voice (41 s)</button>
+        <button type="button" data-src="/demo/genai_clip2.mp4" data-muted="1" data-note="clip2">Silent, looking around (32 s)</button>
+        <button type="button" data-src="/demo/repair_hands.mp4" data-muted="1" data-note="hands">Hands: the repair layer</button>
+        <button type="button" data-src="/demo/toon_talk.mp4" data-muted="0" data-note="toon">Film-style cartoon of you (12 s)</button>
+      </div>
+      <video id="genaiVideo" src="/demo/genai_talk.mp4" controls loop playsinline preload="metadata"></video>
+      <p class="identity" data-for="talk">Left: the original camera (never sent). Middle: Anamnesis. The receiver has only the <code>.anam</code>
+        file: one key photo, 69 motion numbers per frame, voice tokens, words and events, <b>8.0 kb/s for everything, voice
+        included</b>. A generative model (LivePortrait) paints every frame and a neural codec (Mimi) speaks the voice.
+        Right: AV1, today's best video codec, asked for the same bytes as our picture in real-time call mode. It cannot go that low
+        and used 21 kb/s, and still smears the face.</p>
+      <details class="anam-file" data-for="talk" id="anamFile">
+        <summary>Open the file the receiver got (40.9 kB): this is the whole video</summary>
+        <pre id="anamText">loading…</pre>
+        <a href="/demo/talk.anam" download>Download talk.anam</a> · read it with <code>python genai/anam.py inspect talk.anam</code>
+      </details>
+      <p class="identity" data-for="clip2" hidden>A silent clip with large head turns. One photo and 69 numbers per frame at 3.5 kb/s
+        against AV1 with the same total bytes.</p>
+      <p class="identity" data-for="hands" hidden>The face generator cannot draw hands, so in the middle they vanish. The repair
+        layer sends real pixels only for the region the hands move through, only while they are there
+        (20 kb/s then, 10.5 kb/s averaged over this clip), and pastes only what differs from the generated face.
+        A hand detector finds hands in 1.5 % of generated frames, 38 % with repair (56 % in the real video).</p>
+      <p class="identity" data-for="toon" hidden>Left: the original camera. Right: the caller as an animated-film character.
+        A local image model (SD-Turbo) repainted the key photo as a cartoon on the sender, once; the same motion numbers
+        and voice that drive the photoreal face then drive the cartoon, so it blinks, talks and turns exactly as the caller did.
+        Only the cartoon picture is ever sent, never the real face. Recorded at 2.8 s per frame on this laptop; the live call
+        has a lighter version (Receiver shows → Film-style cartoon).</p>
+      <p class="identity">This decoder needs an NVIDIA GPU for live use. Measured: 2.7 s per frame on this laptop (Intel Iris Xe),
+        0.13 s on a free Kaggle T4 (7.9 frames/s); real time needs an RTX 3060-class card. So it is shown recorded.</p>
+    </section>
+    <section class="panel ladder" id="ladder" hidden>
+      <h2>The semantic ladder <span>one file, three decoders · drag while it plays · recorded</span></h2>
+      <div class="ladder-wrap">
+        <div class="ladder-stage" id="ladderStage"></div>
+        <div class="ladder-side">
+          <div class="ladder-rate" id="ladderRate"></div>
+          <div class="ladder-photo" id="ladderPhoto"></div>
+          <div class="ladder-name" id="ladderName"></div>
+          <label>Rung <input type="range" id="ladderRung" min="0" max="2" step="1" value="0" /></label>
+          <div class="ladder-ticks"><span>everything</span><span>voice</span><span>words</span></div>
+          <button id="ladderPlay" type="button">Play</button>
+          <dl>
+            <dt>Sent</dt><dd id="ladderSends"></dd>
+            <dt>The receiver makes</dt><dd id="ladderMakes"></dd>
+          </dl>
+        </div>
+      </div>
+      <p class="identity">The problem statement asks whether the same semantic representation can support different reconstruction
+        methods. Here it does: when motion stops arriving, the receiver generates the face motion from the voice (Ditto, a
+        diffusion model trained in the same motion space); when only words arrive, it speaks them and animates the face from
+        that speech. The person, room and timing stay; what is lost is how they really moved and sounded.</p>
+    </section>
+
+    <section class="panel controls">
+      <div class="group">
+        <h3>The link <small>(both calls share these conditions)</small></h3>
+        <label>Bandwidth <output id="capOut"></output><input type="range" id="cap" min="0" max="100" value="33" /></label>
+        <label>Packet loss <output id="lossOut"></output><input type="range" id="loss" min="0" max="60" value="0" /></label>
+        <label>Latency <output id="latOut"></output><input type="range" id="lat" min="0" max="600" value="60" /></label>
+        <label class="row"><input type="checkbox" id="bursty" /> Bursty loss (Gilbert–Elliott, like real wireless)</label>
+        <label>Headers <select id="headers"></select></label>
+      </div>
+      <div class="group">
+        <h3>The codec</h3>
+        <label>Prediction
+          <select id="mode">
+            <option value="1">Dead reckoning (game netcode)</option>
+            <option value="0">Hold last value (ordinary)</option>
+          </select>
+        </label>
+        <label>Detail <output id="detailOut"></output><input type="range" id="detail" min="-70" max="180" value="0" /></label>
+        <label class="row"><input type="checkbox" id="autoRate" checked /> Auto rate (PI controller) · target <output id="targetOut"></output></label>
+        <input type="range" id="target" min="0" max="100" value="45" />
+        <label>Send rate <output id="hzOut"></output><input type="range" id="hz" min="4" max="30" value="15" /></label>
+      </div>
+      <div class="group">
+        <h3>Words</h3>
+        <label>Speaker language
+          <select id="speechLang">
+            <option value="en-IN">English (India)</option>
+            <option value="hi-IN">Hindi</option>
+            <option value="kn-IN">Kannada</option>
+          </select>
+        </label>
+        <button id="captionBtn">Start captions</button>
+        <label>Show captions in
+          <select id="targetLang">
+            <option value="same">Same language</option>
+            <option value="hi">Hindi</option>
+            <option value="kn">Kannada</option>
+            <option value="ta">Tamil</option>
+            <option value="te">Telugu</option>
+            <option value="mr">Marathi</option>
+            <option value="bn">Bengali</option>
+            <option value="en">English</option>
+          </select>
+        </label>
+        <p class="note" id="captionNote"></p>
+      </div>
+    </section>
+
+    <section class="panel stats">
+      <div class="cards">
+        <div class="card accent"><span>Anamnesis on the wire</span><b id="sA">–</b><small id="sA2"></small></div>
+        <div class="card"><span>Ordinary call on the wire</span><b id="sP">–</b><small id="sP2"></small></div>
+        <div class="card"><span>Less data than a typical 500 kb/s video call</span><b id="sX">–</b><small>measured live</small></div>
+        <div class="card"><span>Motion packets</span><b id="sN">–</b><small id="sN2"></small></div>
+      </div>
+      <canvas id="chart"></canvas>
+      <div class="legend"><span class="la">Anamnesis</span><span class="lp">Ordinary call (VP8)</span><span class="lc">Link capacity</span></div>
+    </section>
+
+    <footer>Anamnesis · Team Sacred_coders · SIC GenAI Hackathon, Problem 3 · every frame on the right is AI-regenerated</footer>
+    <script type="module" src="/src/main.js"></script>
+  </body>
+</html>

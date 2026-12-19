@@ -1,0 +1,32 @@
+# Personal data: recordings, faces, voices and transcripts of the team never go to the repository
+genai/runs/
+*.wav
+*.m4a
+*.mp4
+*.mov
+**/clone/
+live/public/test/
+live/public/demo/
+live/public/blind/
+live/public/voice/
+live/public/ladder/
+kaggle/anamnesis_gpu_decode.ipynb
+prep/
+
+# Downloaded or generated (rebuilt by the setup steps in the READMEs)
+genai/.venv*/
+genai/models/
+third_party/
+live/node_modules/
+live/dist/
+live/public/ort-wasm/
+presentation/node_modules/
+report/REPORT.html
+*.zip
+
+# Tools
+__pycache__/
+*.pyc
+.vscode/
+.DS_Store
+Thumbs.db

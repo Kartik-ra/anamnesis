@@ -1,0 +1,74 @@
+[
+ {
+  "label": "encoder: face crop + motion (extract)",
+  "command": "Semantic Media Codec\\genai\\.venv-audio\\Scripts\\python.exe extract.py Camera Roll/WIN_20261216_21_23_05_Pro.mp4 runs/prof 4",
+  "exit_code": 0,
+  "wall_s": 10.43,
+  "peak_mem_mb": 2116.7,
+  "avg_mem_mb": 1635.9,
+  "avg_cpu_cores": 2.88,
+  "logical_cores": 12,
+  "avg_gpu_3d_pct": 57.6,
+  "peak_gpu_3d_pct": 77.2
+ },
+ {
+  "label": "encoder: voice tokens + words (audio)",
+  "command": "Semantic Media Codec\\genai\\.venv-audio\\Scripts\\python.exe audio.py Camera Roll/WIN_20261216_21_23_05_Pro.mp4 runs/prof 16",
+  "exit_code": 0,
+  "wall_s": 489.33,
+  "peak_mem_mb": 5382.3,
+  "avg_mem_mb": 3826.4,
+  "avg_cpu_cores": 5.62,
+  "logical_cores": 12,
+  "avg_gpu_3d_pct": 0.0,
+  "peak_gpu_3d_pct": 0.0
+ },
+ {
+  "label": "encoder: expression events",
+  "command": "python.exe expressions.py runs/prof",
+  "exit_code": 0,
+  "wall_s": 5.66,
+  "peak_mem_mb": 137.5,
+  "avg_mem_mb": 92.3,
+  "avg_cpu_cores": 0.68,
+  "logical_cores": 12,
+  "avg_gpu_3d_pct": 0.0,
+  "peak_gpu_3d_pct": 0.0
+ },
+ {
+  "label": "encoder: key photos (Aletheia)",
+  "command": "python.exe aletheia.py runs/prof",
+  "exit_code": 0,
+  "wall_s": 26.88,
+  "peak_mem_mb": 3115.8,
+  "avg_mem_mb": 2464.5,
+  "avg_cpu_cores": 3.74,
+  "logical_cores": 12,
+  "avg_gpu_3d_pct": 48.7,
+  "peak_gpu_3d_pct": 90.8
+ },
+ {
+  "label": "encoder: pack .anam (encode)",
+  "command": "python.exe encode.py runs/prof",
+  "exit_code": 0,
+  "wall_s": 1.57,
+  "peak_mem_mb": 83.5,
+  "avg_mem_mb": 50.6,
+  "avg_cpu_cores": 0.9,
+  "logical_cores": 12,
+  "avg_gpu_3d_pct": 0.0,
+  "peak_gpu_3d_pct": 0.0
+ },
+ {
+  "label": "decoder: picture + voice (decode)",
+  "command": "python.exe decode.py runs/prof/clip.anam",
+  "exit_code": 0,
+  "wall_s": 317.45,
+  "peak_mem_mb": 3812.6,
+  "avg_mem_mb": 3007.9,
+  "avg_cpu_cores": 3.44,
+  "logical_cores": 12,
+  "avg_gpu_3d_pct": 65.5,
+  "peak_gpu_3d_pct": 99.9
+ }
+]

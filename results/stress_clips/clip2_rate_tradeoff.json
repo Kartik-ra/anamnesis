@@ -1,0 +1,107 @@
+[
+ {
+  "point": "lossless 8-bit",
+  "dead_band": [
+   0,
+   0,
+   0
+  ],
+  "stride": 1,
+  "bytes": 11088,
+  "bps": 2772.0,
+  "pose_err_deg_median": 0.08862936496734619,
+  "pose_err_deg_p95": 0.16808778047561646,
+  "expr_rms": 0.0007288354681804776,
+  "code_ms_total": 69.42319869995117
+ },
+ {
+  "point": "fine",
+  "dead_band": [
+   1,
+   1,
+   1
+  ],
+  "stride": 1,
+  "bytes": 15052,
+  "bps": 3763.0,
+  "pose_err_deg_median": 0.08862936496734619,
+  "pose_err_deg_p95": 0.16808778047561646,
+  "expr_rms": 0.0007288354681804776,
+  "code_ms_total": 59.339284896850586
+ },
+ {
+  "point": "default",
+  "dead_band": [
+   1,
+   1,
+   2
+  ],
+  "stride": 1,
+  "bytes": 7852,
+  "bps": 1963.0,
+  "pose_err_deg_median": 0.08862936496734619,
+  "pose_err_deg_p95": 0.16808778047561646,
+  "expr_rms": 0.001129596377722919,
+  "code_ms_total": 55.356740951538086
+ },
+ {
+  "point": "coarse",
+  "dead_band": [
+   2,
+   2,
+   4
+  ],
+  "stride": 1,
+  "bytes": 3760,
+  "bps": 940.0,
+  "pose_err_deg_median": 0.15323328971862793,
+  "pose_err_deg_p95": 0.46838492155075073,
+  "expr_rms": 0.001972237369045615,
+  "code_ms_total": 44.545888900756836
+ },
+ {
+  "point": "very coarse",
+  "dead_band": [
+   3,
+   3,
+   6
+  ],
+  "stride": 1,
+  "bytes": 2460,
+  "bps": 615.0,
+  "pose_err_deg_median": 0.23349875211715698,
+  "pose_err_deg_p95": 0.7676103711128235,
+  "expr_rms": 0.002591600874438882,
+  "code_ms_total": 37.11819648742676
+ },
+ {
+  "point": "default @12.5 Hz",
+  "dead_band": [
+   1,
+   1,
+   2
+  ],
+  "stride": 2,
+  "bytes": 5852,
+  "bps": 1463.0,
+  "pose_err_deg_median": 0.08589577674865723,
+  "pose_err_deg_p95": 0.23473483324050903,
+  "expr_rms": 0.0011293776333332062,
+  "code_ms_total": 42.1907901763916
+ },
+ {
+  "point": "default @6.25 Hz",
+  "dead_band": [
+   1,
+   1,
+   2
+  ],
+  "stride": 4,
+  "bytes": 3916,
+  "bps": 979.0,
+  "pose_err_deg_median": 0.10566013306379318,
+  "pose_err_deg_p95": 0.5405837893486023,
+  "expr_rms": 0.001258527161553502,
+  "code_ms_total": 30.32970428466797
+ }
+]

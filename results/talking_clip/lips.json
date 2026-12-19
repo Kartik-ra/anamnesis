@@ -1,0 +1,15 @@
+{
+ "train_s": 24.56,
+ "test_s": 16.4,
+ "ridge_lambda": 10000.0,
+ "r2_lip_channels_weighted": -0.05847318173772958,
+ "r2_all_expression_weighted": -0.1864557296228055,
+ "corr_lip_channels_median": 0.22482683052809965,
+ "motion_bps_plain": 3006.829268292683,
+ "motion_bps_with_voice_prediction": 2876.09756097561,
+ "saving_pct": 4.347826086956519,
+ "expr_rms_plain": 0.0011843842221423984,
+ "expr_rms_with_prediction": 0.0011867154389619827,
+ "expr_rms_voice_only_no_motion_sent": 0.003863617918704186,
+ "expr_rms_neutral_face": 0.003892962820827961
+}

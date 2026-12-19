@@ -1,0 +1,139 @@
+{
+ "episodes": [
+  {
+   "start": 204,
+   "end": 281,
+   "box": [
+    0,
+    96,
+    512,
+    512
+   ],
+   "bytes": 9777,
+   "size": [
+    256,
+    208
+   ]
+  },
+  {
+   "start": 286,
+   "end": 327,
+   "box": [
+    0,
+    32,
+    512,
+    512
+   ],
+   "bytes": 5855,
+   "size": [
+    256,
+    240
+   ]
+  },
+  {
+   "start": 350,
+   "end": 407,
+   "box": [
+    0,
+    16,
+    512,
+    512
+   ],
+   "bytes": 7508,
+   "size": [
+    256,
+    248
+   ]
+  },
+  {
+   "start": 456,
+   "end": 487,
+   "box": [
+    0,
+    256,
+    208,
+    432
+   ],
+   "bytes": 3586,
+   "size": [
+    256,
+    216
+   ]
+  },
+  {
+   "start": 560,
+   "end": 605,
+   "box": [
+    0,
+    32,
+    512,
+    512
+   ],
+   "bytes": 6080,
+   "size": [
+    256,
+    240
+   ]
+  },
+  {
+   "start": 614,
+   "end": 633,
+   "box": [
+    0,
+    0,
+    512,
+    432
+   ],
+   "bytes": 2928,
+   "size": [
+    256,
+    216
+   ]
+  },
+  {
+   "start": 652,
+   "end": 667,
+   "box": [
+    0,
+    80,
+    160,
+    480
+   ],
+   "bytes": 1601,
+   "size": [
+    102,
+    256
+   ]
+  },
+  {
+   "start": 726,
+   "end": 769,
+   "box": [
+    48,
+    0,
+    512,
+    512
+   ],
+   "bytes": 6107,
+   "size": [
+    232,
+    256
+   ]
+  }
+ ],
+ "patch_bytes": 43452,
+ "added_kbps_avg": 10.53,
+ "kbps_while_hands": 20,
+ "hand_seconds": 13.1,
+ "clip_seconds": 33.0,
+ "lpips_on_hand_frames": {
+  "generated": 0.375,
+  "repaired": 0.2639
+ },
+ "hands_detected_pct": {
+  "real": 56.1,
+  "generated": 1.5,
+  "repaired": 37.9
+ },
+ "scored_frames": 66
+}

@@ -1,0 +1,23 @@
+{
+ "anamnesis_v1": {
+  "kbps": 3.7833,
+  "lpips": 0.1492,
+  "dists": 0.0607,
+  "psnr": 17.5716,
+  "identity": 0.9319
+ },
+ "face_tokens_q2": {
+  "kbps": 1.7717,
+  "lpips": 0.2113,
+  "dists": 0.0776,
+  "psnr": 14.881,
+  "identity": 0.8839
+ },
+ "face_tokens_q4": {
+  "kbps": 1.8973,
+  "lpips": 0.2042,
+  "dists": 0.0761,
+  "psnr": 15.1357,
+  "identity": 0.8881
+ }
+}

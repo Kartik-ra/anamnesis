@@ -1,0 +1,108 @@
+{
+ "anamnesis_v1_codec": {
+  "kbps": 2.087,
+  "pose_err_deg": [
+   0.088,
+   0.088,
+   0.088
+  ],
+  "expr_corr": 0.9433,
+  "rmse_expr": 0.00113
+ },
+ "face_tokens_q1": {
+  "kbps_raw": 0.062,
+  "kbps_with_prior": 0.08,
+  "pose_err_deg": [
+   3.774,
+   3.711,
+   1.655
+  ],
+  "expr_corr": 0.5705,
+  "rmse_expr": 0.00627
+ },
+ "face_tokens_q2": {
+  "kbps_raw": 0.125,
+  "kbps_with_prior": 0.224,
+  "pose_err_deg": [
+   3.335,
+   3.477,
+   1.521
+  ],
+  "expr_corr": 0.6378,
+  "rmse_expr": 0.00591
+ },
+ "face_tokens_q4": {
+  "kbps_raw": 0.25,
+  "kbps_with_prior": 0.556,
+  "pose_err_deg": [
+   3.151,
+   3.324,
+   1.485
+  ],
+  "expr_corr": 0.6808,
+  "rmse_expr": 0.00556
+ },
+ "face_tokens_q6": {
+  "kbps_raw": 0.375,
+  "kbps_with_prior": 0.884,
+  "pose_err_deg": [
+   3.135,
+   3.266,
+   1.474
+  ],
+  "expr_corr": 0.693,
+  "rmse_expr": 0.00544
+ },
+ "face_tokens_q8": {
+  "kbps_raw": 0.5,
+  "kbps_with_prior": 1.159,
+  "pose_err_deg": [
+   3.117,
+   3.247,
+   1.468
+  ],
+  "expr_corr": 0.6973,
+  "rmse_expr": 0.00539
+ },
+ "loss_10pct_q4": {
+  "hold_last": {
+   "pose_err_deg": [
+    3.169,
+    3.358,
+    1.501
+   ],
+   "expr_corr": 0.6686,
+   "rmse_expr": 0.00562
+  },
+  "prior_concealment": {
+   "pose_err_deg": [
+    3.283,
+    3.418,
+    1.53
+   ],
+   "expr_corr": 0.6406,
+   "rmse_expr": 0.00576
+  }
+ },
+ "loss_20pct_q4": {
+  "hold_last": {
+   "pose_err_deg": [
+    3.228,
+    3.361,
+    1.505
+   ],
+   "expr_corr": 0.6563,
+   "rmse_expr": 0.00573
+  },
+  "prior_concealment": {
+   "pose_err_deg": [
+    3.428,
+    3.508,
+    1.56
+   ],
+   "expr_corr": 0.6031,
+   "rmse_expr": 0.00591
+  }
+ },
+ "test_set": "240 clips as 4 calls (one per actor), 22735 frames (15.2 min), actors never seen in training"
+}
