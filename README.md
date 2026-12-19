@@ -7,7 +7,7 @@ expressions and the voice from that description alone.
 Samsung Innovation Campus Hackathon 2026 · AI/GenAI track · Problem Statement 3, *Semantic Media Codec* · Round 2,
 Design & Prototype
 
-**Team Sacred_coders:** K Khushi (1DS23EI028) · I Inchara Swamy (1DS23EI022) · K Kartik Mishra (1DS24EI026)
+**Team Sacred_coders:** Khushi (1DS23EI028) · Inchara Swamy (1DS23EI022) · Kartik Mishra (1DS24EI026)
 
 | | |
 |---|---|
