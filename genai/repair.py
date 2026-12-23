@@ -30,13 +30,10 @@ SIZE = 512
 
 def hand_boxes(frames_dir, T, step=2):
     """Per sampled frame: union box of the detected hands (pixels in the 512 crop) or None."""
-    import mediapipe as mp
     out = {}
     for i in range(0, T, step):
         img = cv2.imread(os.path.join(frames_dir, f'{i:05d}.png'))
-        aletheia.hands_in(img)  # creates the landmarker
-        r = aletheia._hands.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(img, cv2.COLOR_BGR2RGB)))
-        pts = [(p.x * SIZE, p.y * SIZE) for h in r.hand_landmarks for p in h]
+        pts = [(p.x * SIZE, p.y * SIZE) for h in aletheia.find_hands(img) for p in h]
         out[i] = (min(p[0] for p in pts), min(p[1] for p in pts), max(p[0] for p in pts), max(p[1] for p in pts)) if pts else None
     return out
 

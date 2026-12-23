@@ -10,7 +10,8 @@
                   a jump is a frame whose change is > 4x the clip's typical change and not in the original
   lip sync        mouth opening (re-read from generated frames) vs the loudness of the decoded voice;
                   the delay with the best match, in ms (0 = in sync; people notice beyond ~45 ms early / 125 ms late)
-  speech          word error of the decoded voice heard by Whisper vs the original transcript (from audio.py)
+  speech          word error of the decoded voice heard by Whisper, against a hand-typed reference if there is one
+                  and against the original transcript (from audio.py)
 
 usage (audio venv): python metrics.py <run_dir> [frames_dir]   -> run_dir/metrics.json
   (frames_dir other than clip.anam.frames -> run_dir/metrics_<frames_dir name>.json, e.g. to score AV1's frames)"""
@@ -33,7 +34,7 @@ def main():
     meta = a['META']
     n, fps = meta['frames'], meta['fps']
     dur = n / fps
-    vals = anam.motion_decode(a['MOTN'], n)
+    vals = anam.motion_values(a)
     out = {'clip_seconds': dur}
 
     # representation
@@ -119,7 +120,11 @@ def main():
             out['lipsync_correlation_original'] = corr(mo[speaking], env[speaking])
     ai = os.path.join(run, 'audio_info.json')
     if os.path.exists(ai):
-        out['speech_word_error'] = json.load(open(ai))['wer_decoded']
+        info = json.load(open(ai))
+        for src, name in (('wer_decoded_vs_reference', 'speech_word_error'),  # against what was really said
+                          ('wer_decoded', 'speech_word_error_vs_transcript')):
+            if info.get(src) is not None:
+                out[name] = info[src]
     # Scoring another decoder's frames (e.g. AV1's) must not overwrite the main result.
     default = os.path.normpath(gdir) == os.path.normpath(os.path.join(run, 'clip.anam.frames'))
     name = 'metrics.json' if default else f'metrics_{os.path.basename(os.path.normpath(gdir))}.json'

@@ -78,7 +78,8 @@ def sharpness(img, lm):
 _hands = None
 
 
-def hands_in(img):
+def find_hands(img):
+    """Landmarks of every hand in the picture."""
     global _hands
     import mediapipe as mp
     from mediapipe.tasks.python import BaseOptions, vision
@@ -86,8 +87,11 @@ def hands_in(img):
         _hands = vision.HandLandmarker.create_from_options(vision.HandLandmarkerOptions(
             base_options=BaseOptions(model_asset_path=os.path.join(HERE, 'models', 'hand_landmarker.task')),
             num_hands=2, min_hand_detection_confidence=0.4, min_hand_presence_confidence=0.4))
-    r = _hands.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(img, cv2.COLOR_BGR2RGB)))
-    return len(r.hand_landmarks)
+    return _hands.detect(mp.Image(image_format=mp.ImageFormat.SRGB, data=cv2.cvtColor(img, cv2.COLOR_BGR2RGB))).hand_landmarks
+
+
+def hands_in(img):
+    return len(find_hands(img))
 
 
 def plan(run, vals, thr=25.0, hold=1.0, step=10, fps=25, log=print, min_gap=4.0):
@@ -117,6 +121,8 @@ def plan(run, vals, thr=25.0, hold=1.0, step=10, fps=25, log=print, min_gap=4.0)
         lp.set_source(cv2.resize(cv2.cvtColor(img, cv2.COLOR_BGR2RGB), (256, 256), interpolation=cv2.INTER_AREA))
 
     keys = [best_in(0, 3 * fps)]
+    if keys[0] is None:
+        raise SystemExit('no clearly visible face in the first 3 s, so there is nothing to use as the key photo')
     use(keys[0])
     clean = surround(cam(keys[0]), lms[keys[0]][0])
     # "sharp" means sharper than this clip's typical frame (camera focus and light differ per clip)
@@ -146,7 +152,8 @@ if __name__ == '__main__':
     hold = float(sys.argv[3]) if len(sys.argv) > 3 else 1.0
     step = int(sys.argv[4]) if len(sys.argv) > 4 else 10
     import codec
-    vals = codec.dequantize(codec.quantize(np.load(os.path.join(run, 'motion.npy'))))
+    import motion_coder
+    vals = codec.dequantize(motion_coder.quantize_track(np.load(os.path.join(run, 'motion.npy'))))  # dead band included
     keys, trace = plan(run, vals, thr, hold, step)
     print('key photos at', [round(k / 25, 1) for k in keys], 's')
     print('error trace:', ' '.join(str(int(e)) for _, e in trace))

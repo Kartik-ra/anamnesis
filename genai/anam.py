@@ -5,16 +5,23 @@ Layout:  b'ANAM' version(1)  then chunks:  tag(4) length(4, little-endian) paylo
   META  JSON: fps, frame count, sample rate, codec ranges, models needed to decode
   PHOT  key photos (AV1 stills, ~5 kB each) with the frame each one starts at: who the person is,
         what the room looks like; Aletheia adds one only when appearance really changed
-  MOTN  motion packets (see below) - how the head and face move, 69 numbers per frame
-  VOIC  Mimi speech tokens, 11 bits each - the voice
+  MOTN  how the head and face move, 69 numbers per frame (motion_coder.py, or face_tokens_v3.py on very thin links)
+  VOIC  Mimi speech tokens, 11 bits each or arithmetic coded (voice_prior.py) - the voice
   WORD  transcript with word times (zlib JSON) - what is said
-  EVNT  derived events (zlib JSON) - speaking turns, nods, head turns, held expressions
+  EVNT  derived events (zlib JSON) - nods, head turns, held expressions; speaking turns are rebuilt from WORD
+  PTCH  repair patches for hands (repair.py), if any
+  SIGN  optional: the sender's public key and Ed25519 signature of everything before it (sign.py)
+  HASH  first 16 bytes of the SHA-256 of everything before it: finds damage, does not prove who made the file
 
-Motion packet: 4-byte header [frames since last packet][kind][seq][count] + payload
+Version 1 files (packets + LZMA motion, no HASH) still open.
+
+Version 1 motion packet: 4-byte header [frames since last packet][kind][seq][count] + payload
   kind 0 = refresh (all 69 bytes), 1 = pairs (index, value), 2 = bitmask (9 bytes) + values.
   A frame with no packet means "nothing visibly changed" (DTX).
 
-usage: python anam.py inspect <file.anam>"""
+usage: python anam.py inspect <file.anam>
+       python anam.py search <file.anam> <words>     find a moment without decoding any video"""
+import hashlib
 import json
 import struct
 import sys
@@ -25,7 +32,7 @@ import numpy as np
 import codec
 
 MAGIC = b'ANAM'
-VERSION = 1
+VERSION = 2
 
 
 # ---- motion bitstream ----------------------------------------------------------------------
@@ -50,7 +57,9 @@ def motion_encode(values, fps=25, dead=(1, 1, 2), refresh_s=3.0):
             bm = np.packbits(mask[: codec.MASK * 8]).tobytes() + bytes(q[ch].astype(np.uint8))
             kind, body = (1, pairs) if len(pairs) <= len(bm) else (2, bm)
         gap = i - last_pkt
-        assert gap < 256
+        while gap > 255:  # nothing moved for more than 10 s: an empty packet carries the clock on
+            out += bytes([255, 1, seq & 255, 0])
+            gap, seq = gap - 255, seq + 1
         out += bytes([gap, kind, seq & 255, len(ch) & 255]) + body
         last_pkt, seq = i, seq + 1
     return bytes(out)
@@ -59,7 +68,9 @@ def motion_encode(values, fps=25, dead=(1, 1, 2), refresh_s=3.0):
 def motion_decode(data, frames):
     vals = np.zeros((frames, codec.N), np.float32)
     q = np.zeros(codec.N, np.int32)
-    pos, frame, cur = 0, -1, 0
+    if not data:
+        raise ValueError('empty motion layer')
+    pos, frame = 0, -1
     while pos < len(data):
         gap, kind, _seq, count = data[pos:pos + 4]
         pos += 4
@@ -139,7 +150,12 @@ def derive_events(values, words, fps=25, expr=None):
         else:
             merged.append(dict(e))
     ev = merged
-    # speaking turns from the words: a pause > 0.7 s or a sentence end ends a turn; a turn longer than 6 s also ends at
+    return sorted(ev + speaking_turns(words), key=lambda e: e['t0'])
+
+
+def speaking_turns(words):
+    ev, words = [], [w for w in words or [] if w['w'].strip()]
+    # a pause > 0.7 s or a sentence end ends a turn; a turn longer than 6 s also ends at
     # a short pause, and at the latest after 8 s (Whisper sometimes drops punctuation for a whole window)
     if words:
         s = words[0]
@@ -153,7 +169,7 @@ def derive_events(values, words, fps=25, expr=None):
             txt.append(w['w'])
             last = w
         ev.append({'t0': s['t0'], 't1': last['t1'], 'what': 'says: ' + ' '.join(txt)})
-    return sorted(ev, key=lambda e: e['t0'])
+    return ev
 
 
 # ---- container ----------------------------------------------------------------------------
@@ -190,59 +206,152 @@ def unpack_patches(b):
     return eps
 
 
+def chunks(b):
+    """[(tag, payload)] of a file's bytes; raises ValueError on anything that is not a whole .anam file."""
+    if len(b) < 5 or b[:4] != MAGIC:
+        raise ValueError('not an .anam file')
+    if b[4] not in (1, 2):
+        raise ValueError(f'.anam version {b[4]} is newer than this program')
+    pos, out = 5, []
+    while pos < len(b):
+        if pos + 8 > len(b):
+            raise ValueError('the .anam file is cut off')
+        n = struct.unpack('<I', b[pos + 4:pos + 8])[0]
+        if pos + 8 + n > len(b):
+            raise ValueError('the .anam file is cut off')
+        tag = b[pos:pos + 4].decode('ascii', 'replace')
+        if tag == 'HASH' and hashlib.sha256(b[:pos]).digest()[:16] != b[pos + 8:pos + 8 + n]:
+            raise ValueError('the .anam file is damaged (checksum does not match)')
+        out.append((tag, b[pos + 8:pos + 8 + n]))
+        pos += 8 + n
+    if b[4] == 2 and (not out or out[-1][0] != 'HASH'):
+        raise ValueError('the .anam file is cut off')
+    return out
+
+
+def save(path, version, items):
+    b = MAGIC + bytes([version]) + b''.join(t.encode() + struct.pack('<I', len(d)) + d for t, d in items)
+    if version == 2:
+        b += b'HASH' + struct.pack('<I', 16) + hashlib.sha256(b).digest()[:16]
+    with open(path, 'wb') as f:
+        f.write(b)
+
+
 def add_chunk(src, dst, tag, data):
-    """Copy an .anam file and append one chunk (e.g. the repair layer) without touching the others."""
+    """Copy an .anam file and append one chunk (e.g. the repair layer) without touching the others. A signature no longer
+    fits the changed file, so it is dropped: sign last."""
     b = open(src, 'rb').read()
-    with open(dst, 'wb') as f:
-        f.write(b + tag + struct.pack('<I', len(data)) + data)
+    save(dst, b[4], [c for c in chunks(b) if c[0] not in ('HASH', 'SIGN')] + [(tag.decode(), data)])
+
+
+def pack_words(words):
+    """Transcript -> bytes. Times become differences in hundredths of a second; the text is kept only if it is not
+    simply the words joined by spaces."""
+    w, flat, last = words['words'], [], 0
+    for x in w:
+        a, b = round(x['t0'] * 100), round(x['t1'] * 100)
+        flat += [a - last, b - a]
+        last = b
+    joined = [x['w'] for x in w]
+    text = words.get('text', '')
+    return zlib.compress(json.dumps([joined, flat, None if text == ' '.join(joined) else text], ensure_ascii=False,
+                                    separators=(',', ':')).encode(), 9)
+
+
+def unpack_words(b):
+    d = json.loads(zlib.decompress(b))
+    if isinstance(d, dict):  # version 1
+        return d
+    joined, flat, text = d
+    out, last = [], 0
+    for i, w in enumerate(joined):
+        a = last + flat[2 * i]
+        last = a + flat[2 * i + 1]
+        out.append({'w': w, 't0': a / 100, 't1': last / 100})
+    return {'text': ' '.join(joined) if text is None else text, 'words': out}
 
 
 def write(path, meta, photos, motion, voice=b'', words=None, events=None):
-    chunks = [(b'META', json.dumps(meta, separators=(',', ':')).encode()), (b'PHOT', pack_photos(photos)), (b'MOTN', motion)]
+    """motion and voice are coded already; meta['motion']['entropy'] and meta['voice']['entropy'] say how."""
+    items = [('META', json.dumps(meta, separators=(',', ':')).encode()), ('PHOT', pack_photos(photos)), ('MOTN', motion)]
     if voice:
-        chunks.append((b'VOIC', voice))
+        items.append(('VOIC', voice))
     if words is not None:
-        chunks.append((b'WORD', zlib.compress(json.dumps(words, ensure_ascii=False, separators=(',', ':')).encode(), 9)))
+        items.append(('WORD', pack_words(words)))
     if events is not None:
-        chunks.append((b'EVNT', zlib.compress(json.dumps(events, ensure_ascii=False, separators=(',', ':')).encode(), 9)))
-    with open(path, 'wb') as f:
-        f.write(MAGIC + bytes([VERSION]))
-        for tag, data in chunks:
-            f.write(tag + struct.pack('<I', len(data)) + data)
-    return {tag.decode(): len(data) + 8 for tag, data in chunks}
+        own = [[e['t0'], e['t1'], e['what']] for e in events if words is None or not e['what'].startswith('says: ')]
+        items.append(('EVNT', zlib.compress(json.dumps(own, ensure_ascii=False, separators=(',', ':')).encode(), 9)))
+    save(path, VERSION, items)
+    return {t: len(d) + 8 for t, d in items}
 
 
 def read(path):
     b = open(path, 'rb').read()
-    assert b[:4] == MAGIC, 'not an .anam file'
-    pos, out = 5, {}
-    while pos < len(b):
-        tag, n = b[pos:pos + 4].decode(), struct.unpack('<I', b[pos + 4:pos + 8])[0]
-        out[tag] = b[pos + 8:pos + 8 + n]
-        pos += 8 + n
+    out = dict(chunks(b))
+    out.pop('HASH', None)
+    out.pop('SIGN', None)
     out['META'] = json.loads(out['META'])
-    if out['META'].get('motion', {}).get('entropy') == 'lzma':
-        import lzma
-        out['MOTN'] = lzma.decompress(out['MOTN'])
     out['PHOT'] = unpack_photos(out['PHOT'])
-    for k in ('WORD', 'EVNT'):
-        if k in out:
-            out[k] = json.loads(zlib.decompress(out[k]))
+    if 'WORD' in out:
+        out['WORD'] = unpack_words(out['WORD'])
+    if 'EVNT' in out:
+        ev = json.loads(zlib.decompress(out['EVNT']))
+        if b[4] == 2:
+            ev = [{'t0': a, 't1': z, 'what': w} for a, z, w in ev]
+            ev = sorted(ev + speaking_turns(out.get('WORD', {}).get('words')), key=lambda e: e['t0'])
+        out['EVNT'] = ev
     if 'PTCH' in out:
         out['PTCH'] = unpack_patches(out['PTCH'])
     return out
 
 
+def motion_values(a):
+    """The (T, 69) motion of a file returned by read(), whichever coder wrote it."""
+    how, data, n = a['META'].get('motion', {}).get('entropy'), a['MOTN'], a['META']['frames']
+    if how == 'context':
+        import motion_coder
+        v = motion_coder.decode(data)
+    elif how == 'tokens':
+        import face_tokens_v3
+        v = face_tokens_v3.decode(data)
+    elif how == 'lzma':
+        import lzma
+        v = motion_decode(lzma.decompress(data), n)
+    elif how is None:
+        v = motion_decode(data, n)
+    else:
+        raise ValueError(f'unknown motion coder {how!r}')
+    if len(v) != n:
+        raise ValueError(f'motion layer has {len(v)} frames, the file says {n}')
+    return v
+
+
+def voice_codes(a):
+    """The Mimi tokens (codebooks, T) of a file returned by read()."""
+    v = a['META']['voice']
+    if v.get('entropy') == 'prior':
+        import voice_prior
+        return voice_prior.decode(a['VOIC'], v['codebooks'], v['tokens'])
+    from audio import unpack
+    return unpack(a['VOIC'], v['codebooks'], v['tokens'])
+
+
 def chunk_sizes(path):
-    """Bytes each chunk takes in the file, its 8-byte header included (walks the chunk list, never searches)."""
-    b = open(path, 'rb').read()
-    assert b[:4] == MAGIC, 'not an .anam file'
-    pos, out = 5, {}
-    while pos < len(b):
-        tag, n = b[pos:pos + 4].decode(), struct.unpack('<I', b[pos + 4:pos + 8])[0]
-        out[tag] = n + 8
-        pos += 8 + n
-    return out
+    """Bytes each chunk takes in the file, its 8-byte header included."""
+    return {t: len(d) + 8 for t, d in chunks(open(path, 'rb').read())}
+
+
+def search(path, query):
+    """Moments whose words or events contain the query. Reads two small chunks; no video is decoded."""
+    a, q, hits = read(path), ' '.join(query.lower().split()), []
+    words = a.get('WORD', {}).get('words', [])
+    n = len(q.split())
+    for i in range(len(words) - n + 1 if n else 0):
+        if q in ' '.join(w['w'] for w in words[i:i + n]).lower():
+            hits.append({'t0': words[i]['t0'], 't1': words[i + n - 1]['t1'], 'what': ' '.join(w['w'] for w in words[i:i + n])})
+    if q:
+        hits += [e for e in a.get('EVNT', []) if q in e['what'].lower() and not e['what'].startswith('says: ')]
+    return sorted(hits, key=lambda h: h['t0'])
 
 
 def inspect(path):
@@ -252,12 +361,8 @@ def inspect(path):
     dur = m['frames'] / m['fps']
     size = os.path.getsize(path)
     print(f'{path}: {size:,} bytes for {dur:.1f} s  ->  {size * 8 / dur / 1000:.2f} kb/s including the photo')
-    raw = open(path, 'rb').read()
-    for tag in ('PHOT', 'MOTN', 'VOIC', 'WORD', 'EVNT', 'PTCH'):
-        i = raw.find(tag.encode(), 5)
-        if i > 0:
-            n = struct.unpack('<I', raw[i + 4:i + 8])[0]
-            print(f'  {tag}  {n:>7,} B  {n * 8 / dur / 1000:5.2f} kb/s')
+    for tag, n in chunk_sizes(path).items():
+        print(f'  {tag}  {n:>7,} B  {n * 8 / dur / 1000:5.2f} kb/s')
     print('  key photos at', ', '.join(f'{f / m["fps"]:.1f} s ({len(d):,} B)' for f, d in a['PHOT']))
     print('  META ', json.dumps(m))
     if 'WORD' in a:
@@ -271,5 +376,10 @@ def inspect(path):
 
 
 if __name__ == '__main__':
-    if sys.argv[1] == 'inspect':
+    if len(sys.argv) > 2 and sys.argv[1] == 'inspect':
         inspect(sys.argv[2])
+    elif len(sys.argv) > 3 and sys.argv[1] == 'search':
+        for h in search(sys.argv[2], ' '.join(sys.argv[3:])):
+            print(f"{h['t0']:7.2f}-{h['t1']:7.2f} s  {h['what']}")
+    else:
+        sys.exit(__doc__)

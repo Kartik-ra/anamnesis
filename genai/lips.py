@@ -22,17 +22,17 @@ LIP_KP = [6, 12, 14, 17, 19, 20]  # LivePortrait lip keypoints
 LIP_CH = [6 + 3 * k + a for k in LIP_KP for a in range(3)]  # their x,y,z offsets in the 69-value vector
 
 
-def features(lat, n, ctx=5, dim=48, basis=None):
+def features(lat, n, ctx=5, dim=48, basis=None, train=None):
     """lat (512, T12.5) -> (n, (2*ctx+1)*dim) at 25 fps, context of +-ctx frames (40 ms each)."""
     t = np.arange(n) / 2.0  # 25 fps frame i sits at latent frame i/2
     x = np.stack([np.interp(t, np.arange(lat.shape[1]), lat[c]) for c in range(lat.shape[0])], 1)
-    if basis is None:
-        mu = x.mean(0)
-        _, _, vt = np.linalg.svd(x - mu, full_matrices=False)
-        basis = (mu, vt[:dim])
-    mu, vt = basis
-    z = (x - mu) @ vt.T
-    z /= z[: int(n * 0.6)].std(0) + 1e-6
+    if basis is None:  # fitted on the training part only, never on the seconds it is tested on
+        x_tr = x[:train or n]
+        mu = x_tr.mean(0)
+        _, _, vt = np.linalg.svd(x_tr - mu, full_matrices=False)
+        basis = (mu, vt[:dim], ((x_tr - mu) @ vt[:dim].T).std(0) + 1e-6)
+    mu, vt, sd = basis
+    z = (x - mu) @ vt.T / sd
     pad = np.pad(z, ((ctx, ctx), (0, 0)), mode='edge')
     return np.concatenate([pad[k:k + n] for k in range(2 * ctx + 1)], 1), basis
 
@@ -47,8 +47,8 @@ def main():
     vals = np.load(os.path.join(run, 'motion.npy')).astype(np.float32)
     lat = np.load(os.path.join(run, 'voice_latent.npy'))
     n = len(vals)
-    X, basis = features(lat, n)
     s = int(n * frac)
+    X, basis = features(lat, n, train=s)
     Y = vals[:, 6:]
     mu_y = Y[:s].mean(0)
     best = None
@@ -62,7 +62,6 @@ def main():
     lam = best[1]
     W = np.linalg.solve(X[:s].T @ X[:s] + lam * np.eye(X.shape[1]), X[:s].T @ (Y[:s] - mu_y))
     pred = X @ W + mu_y
-    pred = np.convolve(np.ones(1), [1], 'same') * 0 + pred  # (no extra smoothing; kept explicit)
 
     test = slice(s, n)
     yt, pt = Y[test], pred[test]
@@ -94,7 +93,7 @@ def main():
            'saving_pct': 100 * (1 - b_res / b_raw),
            'expr_rms_plain': e_raw, 'expr_rms_with_prediction': e_res,
            'expr_rms_voice_only_no_motion_sent': e_voice_only, 'expr_rms_neutral_face': e_hold_mean}
-    np.savez(os.path.join(run, 'lips_model.npz'), W=W, mu_y=mu_y, mu_x=basis[0], vt=basis[1], lam=lam)
+    np.savez(os.path.join(run, 'lips_model.npz'), W=W, mu_y=mu_y, mu_x=basis[0], vt=basis[1], sd=basis[2], lam=lam)
     np.save(os.path.join(run, 'lips_pred.npy'), pred.astype(np.float32))
     json.dump(out, open(os.path.join(run, 'lips.json'), 'w'), indent=1)
     for k, v in out.items():

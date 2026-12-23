@@ -4,13 +4,14 @@ A talking-person clip becomes one small `.anam` file holding **meaning, not pixe
 
 | Layer | What it says | Typical size |
 |---|---|---|
-| `PHOT` key photos (AV1 stills) | who the person is, what the room looks like | ~5 kB each, 1 to 3 per clip |
-| `MOTN` motion stream | how the head and face move: 69 numbers per frame (pose, position, scale, 63 expression offsets) | 2.5–5 kb/s |
+| `PHOT` key photos (AV1 stills) | who the person is, what the room looks like | 4–10 kB each, 1 to 3 per clip |
+| `MOTN` motion stream | how the head and face move: 69 numbers per frame (pose, position, scale, 63 expression offsets) | 0.7–2.7 kb/s |
 | `VOIC` voice tokens (Mimi, 16 codebooks) | what is said and how it sounds | 2.2 kb/s |
 | `WORD` transcript with word times (Whisper) | the words, for captions and search | ~0.05 kb/s |
 | `EVNT` events | "looks left 9.2–10.0 s", "nods", "says: …" | ~0.05 kb/s |
 
-The 41 s talking test clip fits in **40.9 kB, i.e. 8.0 kb/s with the photo and the voice** (the camera's own file is 92.9 MB).
+The 41 s talking test clip fits in **23.9 kB, i.e. 4.7 kb/s with the photo and the voice** (the camera's own file is 92.9 MB).
+That is version 2 of the format with our voice prior (27.1 kB, 5.3 kb/s without it). Version 1 files (40.9 kB, 8.0 kb/s) still open.
 The decoder opens nothing but this file (and the model weights).
 
 ## The three parts (names from the proposal)
@@ -38,12 +39,24 @@ onnxruntime-directml, mediapipe), created with `uv venv --python 3.12 .venv-audi
     $P aletheia.py runs/<name>                        # choose key photos (analysis by synthesis)
     $P encode.py runs/<name>                          # -> runs/<name>/clip.anam
     $P anam.py inspect runs/<name>/clip.anam          # read the representation as text
+    $P anam.py search runs/<name>/clip.anam <words>   # find a moment without decoding video
+    $P sign.py keygen                                 # once: your permanent key, kept in your user folder
+    $P sign.py sign runs/<name>/clip.anam             # last step: any later change breaks the signature
+    $P sign.py trust <name> <public key>              # someone's key, received from them directly
+    $P sign.py verify runs/<name>/clip.anam           # verified / unknown key / unsigned / invalid
     $P decode.py runs/<name>/clip.anam                # -> clip.decoded.mp4 (from the .anam only)
     $P metrics.py runs/<name> [frames_dir]            # -> metrics.json (or metrics_<dir>.json for other frames)
     $P compose.py runs/<name> --anam                  # side by side: original | Anamnesis | AV1 given the same bytes
 
+Options of `encode.py`: `--voice-prior` (same voice, 28 % fewer voice bytes on our clip) and `--tokens 4|8` (learned face tokens
+for very thin links). Both need weights that are too large for git: `models/voice_prior_q4.pt`, `voice_prior_q16.pt` (`voice_prior_q8.pt` for 8 codebooks) and
+`face_tokens_v3.pt`, trained by the notebooks in `../kaggle/codec_v2/`.
+
+Tests (from the repository root): `genai/.venv-audio/Scripts/python -m unittest discover -s tests`
+
 Experiments and the semantic ladder:
 
+    $P compare_files.py runs/<name> 16 out.json a=clip.anam b=other.anam   # score files on the same frames
     $P tradeoff.py runs/<name>                        # motion rate vs error sweep -> tradeoff.json
     $P voice_sweep.py runs/<name>                     # voice codebooks vs word error / speaker similarity
     $P voice2motion.py runs/<name> <voice.wav> <out.npy>   # face motion from voice (Ditto, third_party/ditto)
@@ -58,7 +71,6 @@ For the app, report and Kaggle:
     $P make_blind.py runs/<name> <start> <len> …      # clips for the app's blind test
     $P make_voice.py runs/<name> [start] [len]        # blind voice rating clips for the app
     $P publish_ladder.py runs/<name>                  # ladder videos + their rates for the app
-    $P make_demo.py runs/<name>                       # ../demo/anamnesis_demo.mp4
     python make_kaggle.py runs/<name>/clip.anam       # ../kaggle/anamnesis_gpu_decode.ipynb (decoder + GPU benchmark)
     sh scripts/finish_talk.sh / scripts/finish_talk2.sh             # the exact sequence used for the talking test clip
 

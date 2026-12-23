@@ -39,8 +39,11 @@ def to_input(img_rgb256):
 
 
 class LivePortrait:
-    def __init__(self):
+    def __init__(self, encoder_only=False):
+        """encoder_only: load just the motion extractor (the sender never needs the 400 MB generator to read motion)."""
         self.motion = _session('motion_extractor.onnx')
+        if encoder_only:
+            return
         self.appearance = _session('appearance_feature_extractor.onnx')
         self.stitch = _session('stitching.onnx', gpu=False)
         self.warp = _session('warping_spade-std.onnx')

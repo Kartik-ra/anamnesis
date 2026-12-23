@@ -240,9 +240,8 @@ def train(motion_npz, out, steps=8000, prior_steps=6000):
         if it % 500 == 0 or it == steps - 1:
             print(f'tokenizer {it:5d}  recon {rec.item():.4f}  n_q {n_q}  {time.time() - t0:.0f} s', flush=True)
     model.cpu().eval()
-    # token sequences for the prior
+    # token sequences for the prior, one per clip: joining clips would teach it jumps that never happen
     tok = {k: model.encode(v, Q)[0] for k, v in data.items()}
-    tok = {a: np.concatenate([tok[k] for k in sorted(tok) if k.endswith(a)]) for a in {k[-2:] for k in tok}}  # per actor
     prior = Prior().to(dev)
     opt = torch.optim.AdamW(prior.parameters(), 3e-4, weight_decay=0.01)
     sched = torch.optim.lr_scheduler.OneCycleLR(opt, 3e-4, total_steps=prior_steps, pct_start=0.05)

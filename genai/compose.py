@@ -3,7 +3,7 @@ Left: the original camera. Middle: Anamnesis (AI-generated from one photo + moti
 Right: AV1, the best standard video codec, given the SAME total bytes Anamnesis used
 (motion stream + the one photo), in the mode a live call must use: real-time, constant
 bitrate, a keyframe every 3 s (so a receiver can join or recover, like Anamnesis's refresh).
-usage: python compose.py <run_dir> [--offline] [--anam]
+usage: python compose.py <run_dir> [--offline] [--anam [--file=clip.v2p.anam] [--ask=<kb/s the kept AV1 file was asked for>]]
   --offline: two-pass, AV1's best case
   --anam: compare against run_dir/clip.anam; AV1 gets all of its non-voice bytes, the soundtrack is the decoded voice"""
 import os
@@ -21,7 +21,7 @@ use_anam = '--anam' in sys.argv  # compare against a .anam file (photos + motion
 sound = None
 if use_anam:
     import anam
-    apath = os.path.join(run, 'clip.anam')
+    apath = os.path.join(run, next((x[7:] for x in sys.argv if x.startswith('--file=')), 'clip.anam'))
     a = anam.read(apath)
     n = a['META']['frames']
     dur = n / fps
@@ -30,7 +30,7 @@ if use_anam:
     budget = (total - voice) * 8 / dur  # AV1 video gets every byte Anamnesis spent on the picture (and words/events)
     gen_dir = apath + '.frames'
     info = {'frames': n, 'anam_bytes': total, 'anam_voice_bytes': voice, 'anam_bps': total * 8 / dur}
-    wav = os.path.join(run, 'clip.decoded.wav')
+    wav = apath[:-5] + '.decoded.wav'
     sound = wav if os.path.exists(wav) else None
     print(f"Anamnesis: {total / 1000:.1f} kB in all = {total * 8 / dur / 1000:.2f} kb/s; "
           f"picture share {budget / 1000:.2f} kb/s goes to AV1; voice {voice * 8 / dur / 1000:.2f} kb/s")
@@ -60,6 +60,7 @@ if not os.path.exists(av1):
                                  '-minrate', str(int(budget)), '-maxrate', str(int(budget)), '-bufsize', str(int(2 * budget)),
                                  '-g', str(3 * fps), av1], check=True)
 real_av1 = os.path.getsize(av1) * 8 / dur
+budget = next((1000 * float(x[6:]) for x in sys.argv if x.startswith('--ask=')), budget)  # an AV1 file kept from an earlier run: what it was asked for
 print(f'AV1 file: {real_av1 / 1000:.2f} kb/s')
 
 # Decode AV1 to raw frames.

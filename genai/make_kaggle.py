@@ -7,12 +7,15 @@ import base64
 import json
 import os
 import sys
+import tempfile
+
+import anam
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'kaggle')
 BENCH = 'import subprocess, sys, os, time, torch, yaml\nif not os.path.exists(\'LivePortrait\'):\n    subprocess.run([\'git\', \'clone\', \'-q\', \'--depth\', \'1\', \'https://github.com/KwaiVGI/LivePortrait.git\'], check=True)\nsys.path.insert(0, \'LivePortrait\')\nfrom huggingface_hub import hf_hub_download\nfrom src.modules.warping_network import WarpingNetwork\nfrom src.modules.spade_generator import SPADEDecoder\ncfg = yaml.safe_load(open(\'LivePortrait/src/config/models.yaml\'))[\'model_params\']\nW = WarpingNetwork(**cfg[\'warping_module_params\'])\nG = SPADEDecoder(**cfg[\'spade_generator_params\'])\nW.load_state_dict(torch.load(hf_hub_download(\'KwaiVGI/LivePortrait\', \'liveportrait/base_models/warping_module.pth\'), map_location=\'cpu\'))\nG.load_state_dict(torch.load(hf_hub_download(\'KwaiVGI/LivePortrait\', \'liveportrait/base_models/spade_generator.pth\'), map_location=\'cpu\'))\nW, G = W.cuda().eval(), G.cuda().eval()\nf = torch.randn(1, 32, 16, 64, 64, device=\'cuda\') * 0.1\nkd = torch.rand(1, 21, 3, device=\'cuda\') - 0.5\nks = kd + 0.01 * torch.randn_like(kd)\nprint(\'GPU:\', torch.cuda.get_device_name(0))\nfor half in (False, True):\n    with torch.no_grad(), torch.autocast(\'cuda\', dtype=torch.float16, enabled=half):\n        for _ in range(5):\n            G(feature=W(f, kp_driving=kd, kp_source=ks)[\'out\'])\n        torch.cuda.synchronize(); t = time.time(); k = 50\n        for _ in range(k):\n            G(feature=W(f, kp_driving=kd, kp_source=ks)[\'out\'])\n        torch.cuda.synchronize(); ms = (time.time() - t) / k * 1000\n    print(f"PyTorch {\'fp16\' if half else \'fp32\'} generator (warp + SPADE, 512x512): {ms:.1f} ms/frame -> {1000 / ms:.1f} frames/s")\nprint(\'peak GPU memory: %.0f MB\' % (torch.cuda.max_memory_allocated() / 2**20))\n'
 BATCH = "import time, torch\nfor B in (1, 4, 8, 16):\n    fb, kdb = f.expand(B, -1, -1, -1, -1).contiguous(), (torch.rand(B, 21, 3, device='cuda') - 0.5)\n    ksb = kdb + 0.01 * torch.randn_like(kdb)\n    with torch.no_grad(), torch.autocast('cuda', dtype=torch.float16):\n        for _ in range(3):\n            G(feature=W(fb, kp_driving=kdb, kp_source=ksb)['out'])\n        torch.cuda.synchronize(); t = time.time(); k = 10\n        for _ in range(k):\n            G(feature=W(fb, kp_driving=kdb, kp_source=ksb)['out'])\n        torch.cuda.synchronize(); s = (time.time() - t) / k\n    print(f'fp16 batch {B:2d}: {s * 1000 / B:6.1f} ms per frame -> {B / s:5.1f} frames/s on one T4  (x{torch.cuda.device_count()} GPUs = {B / s * torch.cuda.device_count():5.1f} frames/s), buffer {B / 25 * 1000:.0f} ms')\nprint('peak GPU memory: %.0f MB' % (torch.cuda.max_memory_allocated() / 2**20))\n"
-FILES = ['codec.py', 'anam.py', 'lp.py', 'photo.py', 'audio.py', 'decode.py', 'fix_gridsample.py']
+FILES = ['codec.py', 'anam.py', 'entropy.py', 'motion_coder.py', 'lp.py', 'photo.py', 'audio.py', 'decode.py', 'fix_gridsample.py']
 
 
 def md(s):
@@ -23,21 +26,19 @@ def code(s):
     return {'cell_type': 'code', 'metadata': {}, 'execution_count': None, 'outputs': [], 'source': s}
 
 
-def without(data, drop=(b'VOIC', b'WORD', b'EVNT')):
+def without(path, drop=('VOIC', 'WORD', 'EVNT', 'HASH')):
     """The file with the speaker's voice and words removed: a GPU speed test needs only the picture layers, and
-    the voice must not leave the speaker's machine. Chunks are a 4-byte tag + 4-byte little-endian length."""
-    out, i = bytearray(data[:5]), 5
-    while i < len(data):
-        n = int.from_bytes(data[i + 4:i + 8], 'little')
-        if data[i:i + 4] not in drop:
-            out += data[i:i + 8 + n]
-        i += 8 + n
-    return bytes(out)
+    the voice must not leave the speaker's machine."""
+    data = open(path, 'rb').read()
+    with tempfile.TemporaryDirectory() as d:
+        p = os.path.join(d, 'picture.anam')
+        anam.save(p, data[4], [c for c in anam.chunks(data) if c[0] not in drop])
+        return open(p, 'rb').read()
 
 
 def main():
     anam_path = sys.argv[1]
-    data = without(open(anam_path, 'rb').read())
+    data = without(anam_path)
     blob = base64.b64encode(data).decode()
     cells = [md(
         "# Anamnesis: decode a semantic video file on a free GPU\n\n"
@@ -52,6 +53,9 @@ def main():
     for f in FILES:
         src = open(os.path.join(HERE, f), encoding='utf-8').read()
         cells.append(code(f"%%writefile {f}\n" + src))
+    table = base64.b64encode(open(os.path.join(HERE, 'motion_prior.npz'), 'rb').read()).decode()
+    cells.append(code("# the motion coder's starting tables\nimport base64\n"
+                      f"open('motion_prior.npz', 'wb').write(base64.b64decode('{table}'))"))
     cells += [
         code("# public model weights: LivePortrait ONNX (MIT) from the FasterLivePortrait repository\n"
              "import os, shutil\n"
@@ -70,7 +74,7 @@ def main():
              "import time, numpy as np, onnxruntime as ort, anam, photo, cv2\n"
              "from lp import LivePortrait\n"
              "print('providers available:', ort.get_available_providers())\n"
-             "a = anam.read('clip.anam'); n = a['META']['frames']; vals = anam.motion_decode(a['MOTN'], n)\n"
+             "a = anam.read('clip.anam'); n = a['META']['frames']; vals = anam.motion_values(a)\n"
              "lp = LivePortrait()\n"
              "print('generator runs on:', lp.warp.get_providers())\n"
              "img = cv2.cvtColor(photo.decode_still(a['PHOT'][0][1]), cv2.COLOR_BGR2RGB)\n"

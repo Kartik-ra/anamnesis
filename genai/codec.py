@@ -21,6 +21,12 @@ def dequantize(q):
     return (LO + q * STEP).astype(np.float32)
 
 
+def clipped(values):
+    """Share of frames in which some channel lies outside the range the 8 bits can express."""
+    v = np.asarray(values)
+    return float(((v < LO - STEP) | (v > HI + STEP)).any(1).mean())
+
+
 def encode(values, fps=25, dead=(1, 1, 2), refresh_s=3.0):
     """values: (T, 69). dead: dead band in quantisation steps for (pose, position/scale, expression).
     Returns list of packet sizes per frame (0 = nothing sent) and the decoded values."""

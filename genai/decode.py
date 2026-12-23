@@ -65,7 +65,7 @@ def main():
     a = anam.read(path)
     m = a['META']
     n, fps = m['frames'], m['fps']
-    vals = anam.motion_decode(a['MOTN'], n)
+    vals = anam.motion_values(a)
     import photo
     prof = {}
     from lp import LivePortrait
@@ -131,10 +131,10 @@ def main():
     maps = ['-map', '0:v']
     if 'VOIC' in a:
         import soundfile as sf
-        from audio import Voice, unpack
+        from audio import Voice
         v = m['voice']
-        codes = unpack(a['VOIC'], v['codebooks'], v['tokens'])
         t = time.time()
+        codes = anam.voice_codes(a)
         wav = Voice().decode(codes)[: int(n / fps * v['sr'])]
         prof['voice_decode_s'] = time.time() - t
         sf.write(base + '.decoded.wav', wav, v['sr'])

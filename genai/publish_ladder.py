@@ -1,6 +1,6 @@
 """Copy the semantic-ladder videos of a run into the live app, with what each rung costs.
 Rates are measured from the .anam's own chunk sizes (lzma/zlib compressed, as stored), averaged over the clip.
-usage: python publish_ladder.py <run>   -> live/public/ladder/{full,voice,words}.mp4 + manifest.json"""
+usage: python publish_ladder.py <run>[/file.anam]   -> live/public/ladder/{full,voice,words}.mp4 + manifest.json"""
 import json
 import os
 import shutil
@@ -11,8 +11,8 @@ import anam
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, '..', 'live', 'public', 'ladder')
 
-run = sys.argv[1]
-path = os.path.join(run, 'clip.anam')
+run, FILE = os.path.split(sys.argv[1]) if sys.argv[1].endswith('.anam') else (sys.argv[1], 'clip.anam')
+path = os.path.join(run, FILE)
 a = anam.read(path)
 m = a['META']
 dur = m['frames'] / m['fps']
@@ -22,7 +22,7 @@ photo_kb = round(size.get('PHOT', 0) / 1000, 1)
 SAMPLE = 2200  # words rung: 8 s of Mimi voice tokens (16 codebooks), sent once so the receiver can clone the voice
 rungs = [
     {'rung': 'full', 'label': 'Everything: photo, motion, voice, words',
-     'kbps': kb('META', 'PHOT', 'MOTN', 'VOIC', 'WORD', 'EVNT'),
+     'kbps': kb('META', 'PHOT', 'MOTN', 'VOIC', 'WORD', 'EVNT', 'HASH'),
      'sends': f'key photo ({photo_kb} kB once) + 69 motion numbers per frame + voice tokens + words + events',
      'makes': 'the face painted from the real motion; the voice from its tokens'},
     {'rung': 'voice', 'label': 'No motion: photo, voice, words',

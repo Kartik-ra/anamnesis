@@ -10,8 +10,9 @@ Two layers, both stored in the .anam file:
                human voice from these tokens with the original timing, so lips stay in sync.
 
 usage (runs in the audio venv):
-  .venv-audio/Scripts/python audio.py <video> <run_dir> [n_codebooks=16] [--keep-words]
+  .venv-audio/Scripts/python audio.py <video> <run_dir> [n_codebooks=16] [--keep-words] [--no-score]
   .venv-audio/Scripts/python audio.py <run_dir> --words-only      (re-transcribe; voice tokens untouched)
+  --no-score skips transcribing the decoded voice again, which is only needed to measure word error (half the time)
   ANAM_WHISPER=openai/whisper-small picks a faster Whisper model (default whisper-large-v3-turbo, 5.0% vs 7.9% WER on the talk clip)
 writes run_dir/audio_orig.wav, speech.bin, words.json, audio_decoded.wav, audio_info.json
 If run_dir/reference.txt (what was really said, typed by a person) exists, word errors are also scored against it."""
@@ -151,7 +152,8 @@ if __name__ == '__main__':
         ref = os.path.join(run, 'reference.txt')
         if os.path.exists(ref):
             info['wer_transcript_vs_reference'] = wer(open(ref, encoding='utf-8').read(), text)
-        info['wer_decoded'] = wer(text, info['text_decoded'])
+        if info.get('text_decoded') is not None:
+            info['wer_decoded'] = wer(text, info['text_decoded'])
         json.dump(info, open(os.path.join(run, 'audio_info.json'), 'w'), indent=1)
         print('transcript:', text)
         print(f"ASR {t_asr:.1f} s; vs reference {info.get('wer_transcript_vs_reference', float('nan')):.1%}")
@@ -187,11 +189,14 @@ if __name__ == '__main__':
         text, words = transcribe(wav)
         json.dump({'text': text, 'words': words}, open(wpath, 'w', encoding='utf-8'), ensure_ascii=False, indent=1)
     t_asr = time.time() - t
-    text_dec, _ = transcribe(dec)
-    e = wer(text, text_dec)
+    score = '--no-score' not in sys.argv
     print('transcript:', text)
-    print('heard from decoded voice:', text_dec)
-    print(f'word error (decoded vs original transcript): {e:.1%}; ASR {t_asr:.1f} s')
+    text_dec, e = None, None
+    if score:
+        text_dec, _ = transcribe(dec)
+        e = wer(text, text_dec)
+        print('heard from decoded voice:', text_dec)
+        print(f'word error (decoded vs original transcript): {e:.1%}; ASR {t_asr:.1f} s')
     info = {'codebooks': nq, 'frames': int(codes.shape[1]), 'bytes': len(data), 'bps': len(data) * 8 / dur,
             'encode_s': t_enc, 'decode_s': t_dec, 'asr_s': t_asr, 'asr_model': os.environ.get('ANAM_WHISPER', 'openai/whisper-large-v3-turbo'),
             'wer_decoded': e, 'text_decoded': text_dec,
@@ -199,6 +204,9 @@ if __name__ == '__main__':
     ref = os.path.join(run, 'reference.txt')  # what was really said, typed by a person
     if os.path.exists(ref):
         r = open(ref, encoding='utf-8').read()
-        info['wer_transcript_vs_reference'], info['wer_decoded_vs_reference'] = wer(r, text), wer(r, text_dec)
-        print(f"vs reference: transcript {info['wer_transcript_vs_reference']:.1%}, decoded voice {info['wer_decoded_vs_reference']:.1%}")
+        info['wer_transcript_vs_reference'] = wer(r, text)
+        print(f"vs reference: transcript {info['wer_transcript_vs_reference']:.1%}")
+        if score:
+            info['wer_decoded_vs_reference'] = wer(r, text_dec)
+            print(f"vs reference: decoded voice {info['wer_decoded_vs_reference']:.1%}")
     json.dump(info, open(os.path.join(run, 'audio_info.json'), 'w'), indent=1)
