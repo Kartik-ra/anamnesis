@@ -11,12 +11,15 @@
 export const MODE_HOLD = 0; // zero-order hold: what an ordinary keypoint stream does
 export const MODE_DR = 1; // first-order dead reckoning with damped extrapolation
 
-const TAU_MS = 140; // extrapolation decays: predictions level off instead of running away
+// Extrapolation decays: predictions level off instead of running away. 30 ms beat the earlier
+// 140 ms at equal bit rate in 11 of 12 comparisons on recorded faces (tools/predictorBench.js, results/codec_v2/live_predictor.json); 140 ms overshot after lost packets.
+const TAU_MS = 30;
 const MAX_GAP_MS = 400; // updates further apart than this carry no velocity information
 
 export class Predictor {
-  constructor(profile, mode = MODE_DR) {
+  constructor(profile, mode = MODE_DR, tauMs = TAU_MS) {
     this.profile = profile;
+    this.tauMs = tauMs;
     this.mode = mode;
     const n = profile.N;
     this.value = Float32Array.from(profile.REST);
@@ -49,7 +52,7 @@ export class Predictor {
     if (!this.has[i] || this.mode === MODE_HOLD || this.vel[i] === 0) return this.value[i];
     const dt = tMs - this.t[i];
     if (dt <= 0) return this.value[i];
-    const ext = (this.vel[i] * TAU_MS * (1 - Math.exp(-dt / TAU_MS))) / 1000;
+    const ext = (this.vel[i] * this.tauMs * (1 - Math.exp(-dt / this.tauMs))) / 1000;
     return this.profile.clamp(i, this.value[i] + ext);
   }
 

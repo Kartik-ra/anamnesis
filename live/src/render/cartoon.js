@@ -70,7 +70,7 @@ export class CartoonAvatar {
     g.fillStyle = grad;
     g.fillRect(0, 0, W, H);
     g.filter = `blur(${Math.round(W / 45)}px)`;
-    for (const [x, y, r, col] of [[0.12, 0.2, 0.09, '#F6E7C8'], [0.88, 0.16, 0.12, '#FFFDF5'], [0.82, 0.62, 0.08, '#E1ECE6'], [0.07, 0.68, 0.1, '#F5E7D2']]) {
+    for (const [x, y, r, col] of [[0.12, 0.2, 0.09, '#F6E7C8'], [0.88, 0.16, 0.12, '#FFFDF5'], [0.82, 0.62, 0.08, '#E2EEF9'], [0.07, 0.68, 0.1, '#FDEBDD']]) {
       g.globalAlpha = 0.75;
       g.fillStyle = col;
       g.beginPath();

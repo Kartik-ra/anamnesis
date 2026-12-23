@@ -16,7 +16,7 @@ npm run dev
 Open http://localhost:5173, choose **Webcam** (or a test clip) and press **Start call**. The same button becomes
 **End call**, which turns off the camera, microphone and both streams.
 
-Tests: `npm test` (9 codec tests).
+Tests: `npm test` (13 tests).
 
 ## What the panels show
 
@@ -32,7 +32,7 @@ Tests: `npm test` (9 codec tests).
 |---|---|---|
 | Your real face | key photo (10–25 kB once) + about 3–4 kb/s of motion | real face samples (mouth open, smile, eyes closed) are learned in spare bandwidth |
 | Film-style cartoon | cartoon key photo + motion | made on the sender by our trained cartoon network (`public/models/toon_student.onnx`, WebGPU, about 2.6 s); falls back to `genai/toon.py serve` if the file is missing |
-| 3D cartoon avatar | 14 bytes about the look + about 1 kb/s of expressions | skin, hair, eyes, top, beard, face shape and a male/female estimate from one frame; the estimate is local, never stored, and **Avatar look** overrides it |
+| 3D cartoon avatar | 14 bytes about the look + about 2 kb/s of expressions (2.2 kb/s average over 24 s of speech) | a painted film-style character, chosen and recoloured from skin, hair, top, beard and a male/female estimate; the estimate is local, never stored, and **Avatar look** overrides it |
 | 3D head | motion only | full privacy |
 
 **Blur background** blurs the room before encoding, for both calls (key photo 20–41 % smaller; see
@@ -43,8 +43,23 @@ Recorded panels further down: the blind "which one is real?" test, the voice lis
 2.2 kb/s, Opus 6 kb/s), the GenAI decoder side by side with AV1, and the semantic ladder. The same videos are
 in [`demo/`](../demo/README.md).
 
+**A video message in one QR code**: type a message, pick a mood, and the code itself carries the character's look, the
+mood and the words. For a phone to open it, start the page with `npm run share` and use the same Wi-Fi.
+
+**Inside the file**: opens the real `talk.anam`, searches its words and expression events, and checks its signature;
+"Change one bit of the voice" shows a forged file being rejected.
+
+**Viewer test** for a group: open `/viewer-test.html` on this computer. It takes one person about five minutes, asks
+for no name, shows no answers before the end, and saves complete tests in the browser. "Download results" gives one file
+with averages per person and 95 % ranges.
+
+**Prediction setting**: `tools/predictorBench.js` replays recorded face motion through the real encoder and decoder. On
+two clips, at 1 and 2 kb/s, a 30 ms prediction window gave a lower error than the earlier 140 ms in 11 of 12 comparisons
+(4 to 10 % lower at 40 % packet loss) and 0.01 higher in one (`results/codec_v2/live_predictor.json`).
+
 ## Demo moves
 
+0. **Break the network (30 s)**: one button runs weak, village and nearly dead links in turn, beside the ordinary call.
 1. **Bandwidth** at 4 kb/s: the ordinary call freezes and Anamnesis keeps moving.
 2. **Packet loss** at 40 %: dead reckoning keeps the face alive; set **Prediction** to "Hold last value" to compare.
 3. **Auto rate**: a PI controller holds the stream at the target bit rate.

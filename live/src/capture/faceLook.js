@@ -9,7 +9,7 @@
 // 420 kB, run locally) combined with beard and hair length. It can be wrong, it is never stored,
 // and the receiver's menu overrides it.
 
-const LOOK_BYTES = 14;
+export const LOOK_BYTES = 14;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 // Median colour of the pixels inside small discs (robust to specular highlights and shadows).

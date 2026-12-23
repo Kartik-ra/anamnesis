@@ -96,7 +96,7 @@ export class ClayAvatar {
     g.fillStyle = grad;
     g.fillRect(0, 0, 512, 512);
     g.filter = 'blur(14px)';
-    for (const [x, y, r, cc] of [[0.12, 0.2, 0.09, '#F8E8C6'], [0.88, 0.16, 0.12, '#FFFDF5'], [0.84, 0.6, 0.08, '#E1ECE6'], [0.08, 0.66, 0.1, '#F5E7D2']]) {
+    for (const [x, y, r, cc] of [[0.12, 0.2, 0.09, '#F8E8C6'], [0.88, 0.16, 0.12, '#FFFDF5'], [0.84, 0.6, 0.08, '#E2EEF9'], [0.08, 0.66, 0.1, '#FDEBDD']]) {
       g.globalAlpha = 0.8;
       g.fillStyle = cc;
       g.beginPath();

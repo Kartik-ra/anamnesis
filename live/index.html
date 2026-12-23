@@ -86,13 +86,34 @@
         <div class="readout"><h3>Why it breaks</h3><p class="note">Pixel codecs send every frame. When the link is too thin, frames queue and drop, and one lost frame breaks the picture until the next keyframe arrives.</p></div>
       </section>
     </main>
+    <section class="panel message" id="message">
+      <h2>A video message in one QR code <span>no video, no upload: the code is the message</span></h2>
+      <div class="msg-wrap">
+        <div class="msg-form">
+          <label>Say something <textarea id="msgText" rows="4" maxlength="400">Hello from team Sacred coders! This whole video message, my face, my mood and every word, fits inside the code you just scanned.</textarea></label>
+          <div class="msg-row">
+            <label>Character <select id="msgWho"><option value="her">Her</option><option value="him">Him</option><option value="me" id="msgMe" disabled>Me (start a call in cartoon mode)</option></select></label>
+            <label>Mood <select id="msgMood"><option value="1">Happy</option><option value="0">Calm</option><option value="2">Surprised</option><option value="3">Serious</option></select></label>
+            <label>Language <select id="msgLang"><option value="0">English</option><option value="1">Hindi</option><option value="2">Kannada</option></select></label>
+          </div>
+          <label>Page that opens it <input id="msgBase" type="url" placeholder="this page" /></label>
+          <p class="note" id="msgLocal" hidden>For a phone to open the code, start the page with <code>npm run share</code> and use the same Wi-Fi.</p>
+        </div>
+        <div class="msg-stage"><canvas id="msgCanvas"></canvas><div class="caption" id="msgCaption"></div><button id="msgPlay" class="primary">Play</button></div>
+        <div class="msg-code"><canvas id="msgQr"></canvas><b id="msgSize"></b></div>
+      </div>
+      <p class="identity" id="msgNote"></p>
+      <p class="note">The character speaks with the device's own voice, never a copy of yours. Hindi and Kannada need that voice installed on the device; without one, the captions and mouth still play.</p>
+    </section>
     <section class="panel features" id="features">
       <h2>What Anamnesis does <span>every feature on this page, in one place</span></h2>
       <div class="feature-grid">
-        <div class="feature"><h3>Sends the story, not the pixels</h3><p>One key photo, then only head motion, expressions, voice tokens and words: <b>4–8 kb/s</b> for a recognisable talking face, where H.264, H.265 and AV1 cannot go below 17 kb/s.</p></div>
-        <div class="feature"><h3>Four ways to be seen</h3><p>Your real face, a <b>film-style cartoon</b> made by AI on your device, a 3D cartoon built from <b>14 bytes</b>, or a plain 3D head. The receiver never needs your real photo for the last three.</p></div>
-        <div class="feature"><h3>A voice that stays yours</h3><p>A neural speech codec sends your voice as tokens at about 1–2 kb/s; a words-only mode speaks the transcript when even that is too much. Voice cloning runs only on your own machine.</p></div>
-        <div class="feature"><h3>Survives a bad link</h3><p>Lost packets cost a moment of stillness, not a frozen or broken picture. Compare the ordinary call beside it on the same link.</p></div>
+        <div class="feature"><h3>Sends the story, not the pixels</h3><p>One key photo, then only head motion, expressions, voice tokens and words: <b>about 4–5 kb/s</b> for a recognisable talking face with its voice. In our public test AV1 and H.265 could not go below 17 kb/s, without any sound.</p></div>
+        <div class="feature"><h3>Four ways to be seen</h3><p>Your real face, a <b>film-style cartoon</b> made by AI on your device, a <b>3D cartoon character</b> chosen and coloured from <b>14 bytes</b>, or a plain 3D head. The receiver never needs your real photo for the last three.</p></div>
+        <div class="feature"><h3>A voice that stays yours</h3><p>A neural speech codec sends your voice as tokens, and a model we trained packs them to about <b>1.6 kb/s</b>; a words-only mode speaks the transcript when even that is too much. Voice cloning runs only on your own machine.</p></div>
+        <div class="feature"><h3>Survives a bad link</h3><p>Lost packets cost a moment of stillness, not a frozen or broken picture. Press <b>Break the network</b> and compare the ordinary call beside it on the same link.</p></div>
+        <div class="feature"><h3>A video message in one QR code</h3><p>Face, mood and words fit in one printed square. A phone on the same network scans it and the character speaks.</p></div>
+        <div class="feature"><h3>Search and proof</h3><p>Find any word or smile inside the file without decoding a single frame. Every file is signed: change one bit and it is rejected.</p></div>
         <div class="feature"><h3>Learns as the call goes on</h3><p>Real face samples (smiles, open mouth, closed eyes) are sent in spare bandwidth; room that was hidden behind you is sent once when you move; a new key photo is taken by itself if you move far.</p></div>
         <div class="feature"><h3>Privacy built in</h3><p>Background blur before anything is encoded (key photo 20–41 % smaller); the male/female guess for avatars runs locally and is never stored.</p></div>
         <div class="feature"><h3>One file, three decoders</h3><p>The same <code>.anam</code> file plays as photoreal video, as a face animated from the voice alone, or from the words alone (the semantic ladder).</p></div>
@@ -133,12 +154,12 @@
       </div>
       <video id="genaiVideo" src="/demo/genai_talk.mp4" controls loop playsinline preload="metadata"></video>
       <p class="identity" data-for="talk">Left: the original camera (never sent). Middle: Anamnesis. The receiver has only the <code>.anam</code>
-        file: one key photo, 69 motion numbers per frame, voice tokens, words and events, <b>8.0 kb/s for everything, voice
-        included</b>. A generative model (LivePortrait) paints every frame and a neural codec (Mimi) speaks the voice.
+        file: one key photo, 69 motion numbers per frame, voice tokens, words and events, <b>4.7 kb/s for everything, voice
+        included</b> (our first version needed 8.0). A generative model (LivePortrait) paints every frame and a neural codec (Mimi) speaks the voice.
         Right: AV1, today's best video codec, asked for the same bytes as our picture in real-time call mode. It cannot go that low
         and used 21 kb/s, and still smears the face.</p>
       <details class="anam-file" data-for="talk" id="anamFile">
-        <summary>Open the file the receiver got (40.9 kB): this is the whole video</summary>
+        <summary>Open the file the receiver got (24 kB): this is the whole video</summary>
         <pre id="anamText">loading…</pre>
         <a href="/demo/talk.anam" download>Download talk.anam</a> · read it with <code>python genai/anam.py inspect talk.anam</code>
       </details>
@@ -155,6 +176,24 @@
         has a lighter version (Receiver shows → Film-style cartoon).</p>
       <p class="identity">This decoder needs an NVIDIA GPU for live use. Measured: 2.7 s per frame on this laptop (Intel Iris Xe),
         0.13 s on a free Kaggle T4 (7.9 frames/s); real time needs an RTX 3060-class card. So it is shown recorded.</p>
+    </section>
+    <section class="panel file" id="filePanel" hidden>
+      <h2>Inside the file <span id="fileSize"></span></h2>
+      <div class="file-bar" id="fileBar"></div><div class="file-key" id="fileKey"></div>
+      <div class="file-two">
+        <div>
+          <h3>Search the video as text</h3>
+          <input id="fileQuery" type="search" placeholder="a word that was said, or: nods, smiles, looks left" />
+          <div class="file-try" id="fileTry"></div>
+          <p class="note" id="fileFound"></p>
+          <div id="fileHits" class="file-hits"></div>
+        </div>
+        <div>
+          <h3>Try to forge it</h3>
+          <p class="seal" id="sealState"></p><p class="note" id="sealWhy"></p>
+          <button id="sealCheck">Check the original</button> <button id="sealForge">Change one bit of the voice</button>
+        </div>
+      </div>
     </section>
     <section class="panel ladder" id="ladder" hidden>
       <h2>The semantic ladder <span>one file, three decoders · drag while it plays · recorded</span></h2>
@@ -182,6 +221,7 @@
     <section class="panel controls">
       <div class="group">
         <h3>The link <small>(both calls share these conditions)</small></h3>
+        <button id="breakBtn">Break the network (30 s)</button>
         <label>Bandwidth <output id="capOut"></output><input type="range" id="cap" min="0" max="100" value="33" /></label>
         <label>Packet loss <output id="lossOut"></output><input type="range" id="loss" min="0" max="60" value="0" /></label>
         <label>Latency <output id="latOut"></output><input type="range" id="lat" min="0" max="600" value="60" /></label>
@@ -238,6 +278,7 @@
       <div class="legend"><span class="la">Anamnesis</span><span class="lp">Ordinary call (VP8)</span><span class="lc">Link capacity</span></div>
     </section>
 
+    <div id="storm" class="storm" role="status" hidden></div>
     <footer>Anamnesis · Team Sacred_coders · SIC GenAI Hackathon, Problem 3 · every frame on the right is AI-regenerated</footer>
     <script type="module" src="/src/main.js"></script>
   </body>

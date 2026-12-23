@@ -92,6 +92,13 @@ const quat = new Quaternion();
 const scl = new Vector3();
 const eul = new Euler();
 
+// How far the lips are apart, 0..1, from the tracked points: inner lips (13, 14) against forehead to chin (10, 152).
+// The jaw score alone misses most speech, where the lips part while the jaw hardly drops.
+export function lipGap({ landmarks: L, width: W = 1, height: H = 1 }) {
+  const d = (a, b) => Math.hypot((L[a * 3] - L[b * 3]) * W, (L[a * 3 + 1] - L[b * 3 + 1]) * H);
+  return Math.max(0, Math.min(1, (d(13, 14) / Math.max(1e-6, d(10, 152)) - 0.008) / 0.17));
+}
+
 // Avatar-profile channel values from a tracker result.
 export function avatarValues(r) {
   const values = Float32Array.from(AVATAR.REST);
@@ -101,6 +108,7 @@ export function avatarValues(r) {
       if (i !== undefined) values[i] = score;
     }
   }
+  if (r.landmarks) values[INDEX.get('jawOpen')] = Math.max(values[INDEX.get('jawOpen')], lipGap(r));
   if (r.matrix) {
     m4.fromArray(r.matrix);
     m4.decompose(pos, quat, scl);

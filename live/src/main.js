@@ -18,6 +18,9 @@ import { PixelCall } from './net/pixelcall.js';
 import { AvatarRenderer } from './render/avatar.js';
 import { PhotoRenderer } from './render/photoRenderer.js';
 import { ClayAvatar } from './render/clay.js';
+import { FilmAvatar, characters } from './render/film.js';
+import { initFilePanel } from './ui/filePanel.js';
+import { initMessagePanel } from './ui/messagePanel.js';
 import { measureLook, encodeLook, decodeLook } from './capture/faceLook.js';
 import { personMask, cutout, cleanPlate, bodyLayer, blurBackground } from './render/compose.js';
 import { CaptionSender, makeTranslator } from './speech/captions.js';
@@ -43,19 +46,31 @@ const avatar = new AvatarRenderer($('avatarCanvas'), { styled: true });
 // The cartoon avatar's look comes from the sender's face (14 bytes, sent once); the 3D head's
 // from the face too, or from the voice pitch until the face look has arrived. The receiver's
 // menu always overrides the automatic male/female estimate.
-const cartoon = new ClayAvatar($('cartoonCanvas'));
+// The film-style characters are drawn pictures; without them (files missing) a modelled one takes over.
+const filmCast = await characters().then((m) => m.characters, () => []);
+const hasFilm = filmCast.length > 0;
+const cartoon = hasFilm ? new FilmAvatar($('cartoonCanvas')) : new ClayAvatar($('cartoonCanvas'));
 let receivedLook = null; // receiver: the decoded look bytes
 const autoStyle = () => (receivedLook ? (receivedLook.gender === 2 ? 'feminine' : 'masculine') : voice.style || 'masculine');
 function applyStyle() {
   const v = $('avatarStyle').value;
   avatar.setStyle(v === 'auto' ? autoStyle() : v);
-  if (receivedLook) cartoon.setLook({ ...receivedLook, gender: v === 'auto' ? receivedLook.gender : v === 'feminine' ? 2 : 1 });
+  if (hasFilm) cartoon.chosen = v; // a character's name, or auto / masculine / feminine, which match none
+  if (receivedLook) cartoon.setLook({ ...receivedLook, gender: v === 'feminine' ? 2 : v === 'masculine' ? 1 : receivedLook.gender });
 }
+initFilePanel();
+const messages = hasFilm ? initMessagePanel(() => senderLook) : ($('message').hidden = true, null);
 const voice = new VoiceStyle((style, hz) => {
   if ($('avatarStyle').value === 'auto' && !receivedLook) avatar.setStyle(style);
   $('styleLabel').title = `voice pitch ~${Math.round(hz)} Hz → ${style}`;
 });
 $('avatarStyle').addEventListener('change', applyStyle);
+if (hasFilm) {
+  const names = { m_short: 'Short hair', m_beard: 'Short hair, beard', m_curly: 'Curly hair', m_beard2: 'Full beard', f_long: 'Long wavy hair', f_long2: 'Long black hair', f_bun: 'Two buns', f_medium: 'Shoulder-length hair' };
+  const group = Object.assign(document.createElement('optgroup'), { label: 'Choose a character' });
+  for (const c of filmCast) group.append(new Option(names[c.id.replace(/_[^_]*$/, '')] || c.id, c.id));
+  $('avatarStyle').append(group);
+}
 let audioCtx = null;
 function listenTo(makeNode) {
   try {
@@ -70,7 +85,7 @@ const photo = new PhotoRenderer($('photoCanvas'));
 const blurOn = () => $('blurBg').checked;
 let bgMask = null, bgMaskAt = 0, bgMaskBusy = false;
 const pixel = new PixelCall($('pixelCanvas'), linkP);
-const chart = new BitrateChart($('chart'), [{ color: '#3F796B' }, { color: '#C47A32' }]);
+const chart = new BitrateChart($('chart'), [{ color: '#1B6FB8' }, { color: '#D9601A' }]);
 avatar.load().catch((e) => console.error('avatar load failed', e));
 
 let lastPacket = null;
@@ -227,8 +242,8 @@ async function toonify(canvas) {
 function toonHint() {
   const L = senderLook;
   const sel = $('avatarStyle').value;
-  const fem = sel === 'feminine' || (sel === 'auto' && L && L.gender === 2);
-  const male = sel === 'masculine' || (sel === 'auto' && L && L.gender === 1);
+  const gender = sel === 'feminine' ? 2 : sel === 'masculine' ? 1 : filmCast.find((c) => c.id === sel)?.gender ?? L?.gender;
+  const fem = gender === 2, male = gender === 1;
   const words = [fem ? 'young woman' : male ? 'young man' : 'young person'];
   if (L && L.beard >= 0.6) words.push('with a short beard and moustache');
   words.push('closed mouth, calm neutral expression');
@@ -248,6 +263,7 @@ async function startIdentity(r) {
 }
 
 async function makeIdentity(r) {
+  const call = epoch;
   const W = r.width, H = r.height;
   const L3 = toFrame(r.landmarks, W, H);
   const model = new PhotoModel(L3, W, H);
@@ -291,6 +307,7 @@ async function makeIdentity(r) {
     toonSeconds = (performance.now() - t) / 1000;
     frame.getContext('2d').drawImage(toon, 0, 0, W, H);
   }
+  if (!running || call !== epoch) return; // the call ended while the picture was being prepared
   const values = quantizeValues(model.measure(L3));
   const my = ++epoch;
   identity = { model, W, H, sent: [{ values }], far: 0, lastAdd: performance.now(), epoch: my, learnedBytes: 0 };
@@ -355,6 +372,7 @@ async function takeLook(r) {
     const lk = await measureLook(frame, L3, mask);
     if (my !== lookEpoch || !running) return;
     senderLook = lk;
+    messages?.refresh();
     const bytes = encodeLook(lk);
     for (const d of [0, 700, 1600]) {
       lookTimers.push(setTimeout(() => running && my === lookEpoch && linkA.send({ look: bytes, epoch: my }, bytes.length + 4, performance.now()), d));
@@ -799,6 +817,19 @@ function endCall() {
 }
 $('startBtn').addEventListener('click', () => (running ? endCall() : start()));
 
+// One button for the main demonstration: the same link gets worse for both calls, then recovers.
+const STORM = [[0, 62, 0, 'Good link'], [5, 42, 5, 'Weak link'], [10, 33, 20, 'Village link: 8 kb/s, 1 packet in 5 lost'], [18, 28, 35, 'Almost gone: 5 kb/s, 1 packet in 3 lost'], [26, 62, 0, 'Link is back']];
+let storm = [];
+$('breakBtn').addEventListener('click', () => {
+  storm.forEach(clearTimeout);
+  const b = $('breakBtn'), was = { cap: $('cap').value, loss: $('loss').value };
+  const set = (cap, loss) => { for (const [id, v] of [['cap', cap], ['loss', loss]]) { $(id).value = v; $(id).dispatchEvent(new Event('input', { bubbles: true })); } };
+  if (!running) { b.textContent = 'Start a call first'; storm = [setTimeout(() => { b.textContent = 'Break the network (30 s)'; }, 1800)]; return; }
+  document.querySelector('.stages').scrollIntoView({ behavior: 'smooth', block: 'start' });
+  storm = STORM.map(([t, cap, loss, name]) => setTimeout(() => { set(cap, loss); $('storm').textContent = b.textContent = name; $('storm').hidden = false; }, t * 1000));
+  storm.push(setTimeout(() => { set(was.cap, was.loss); $('storm').hidden = true; b.textContent = 'Break the network (30 s)'; }, 31000));
+});
+
 // ---- tracking results (from the worker) ---------------------------------------------------
 let latest = null; // channel values for the active profile
 let latestAvatar = null; // always kept, for the expression readout
@@ -812,6 +843,7 @@ let motionPx = 99;
 const JAW = BLENDSHAPES.indexOf('jawOpen');
 
 function onTrack(r) {
+  if (!running) return; // a last result can arrive after the call has ended
   if (!r.found) {
     stillFrames = 0;
     return;
@@ -873,7 +905,7 @@ function drawLandmarks(L) {
   const ox = (w - vw * s) / 2, oy = (h - vh * s) / 2;
   octx.fillStyle = 'rgba(225,236,230,0.85)';
   for (let i = 0; i < 468; i += 2) octx.fillRect(ox + L[i * 3] * vw * s, oy + L[i * 3 + 1] * vh * s, 1.5, 1.5);
-  octx.fillStyle = '#F5E7D2';
+  octx.fillStyle = '#FDEBDD';
   for (const k of KEYPOINTS) octx.fillRect(ox + L[k * 3] * vw * s - 1, oy + L[k * 3 + 1] * vh * s - 1, 2.5, 2.5);
 }
 
@@ -1041,7 +1073,7 @@ function updateStats(now) {
   $('sN2').textContent = `${s.lostRandom + s.lostOverflow} lost on the link · ${linkA.queueDelay(now).toFixed(0)} ms queue`;
   $('trackMs').textContent = tracker.ready ? `${tracker.lastMs.toFixed(0)} ms/frame (${tracker.delegate}, background thread)` : '–';
   chart.push([a, p]);
-  chart.draw([{ value: linkA.capacityBps, label: 'capacity ' + fmtBps(linkA.capacityBps), color: '#6F897D' }]);
+  chart.draw([{ value: linkA.capacityBps, label: 'capacity ' + fmtBps(linkA.capacityBps), color: '#56687A' }]);
 
   const silent = decoder.silenceMs(now);
   const st = $('anamState');

@@ -1,0 +1,30 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>A message for you</title>
+  <link rel="stylesheet" href="/src/style.css" />
+</head>
+<body class="msg-page">
+  <main>
+    <div class="msg-stage"><canvas id="c"></canvas><div class="caption" id="cap"></div></div>
+    <button id="play" class="primary">Play the message</button>
+    <p class="note" id="note"></p>
+  </main>
+  <script type="module">
+    import { FilmAvatar } from '/src/render/film.js';
+    import { MessagePlayer, fromText, unpackMessage } from '/src/message/message.js';
+    const $ = (id) => document.getElementById(id);
+    const player = new MessagePlayer(new FilmAvatar($('c')), (t) => { $('cap').textContent = t; });
+    player.onStop = () => { $('play').textContent = 'Play again'; };
+    try {
+      const b = fromText(location.hash.slice(1));
+      player.show(await unpackMessage(b));
+      $('play').textContent = 'Play the message';
+      $('note').textContent = `The whole message was in the code: ${b.length} bytes. The part after # never leaves this phone. Drawn character, device voice: not the sender's real face or voice.`;
+      $('play').onclick = () => { if (player.playing) player.stop(); else { player.play(); $('play').textContent = 'Stop'; } };
+    } catch { $('note').textContent = 'This link carries no Anamnesis message.'; $('play').hidden = true; }
+  </script>
+</body>
+</html>
