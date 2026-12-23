@@ -1,0 +1,172 @@
+{
+ "summary": {
+  "blind_answers": 15,
+  "blind_fooled_or_unsure_pct": 7,
+  "voice_mos": {
+   "talk_anam.m4a": {
+    "n": 4,
+    "mean": 3.75
+   },
+   "talk_orig.m4a": {
+    "n": 4,
+    "mean": 4.25
+   },
+   "talk_opus6.m4a": {
+    "n": 4,
+    "mean": 2
+   }
+  }
+ },
+ "blind": [
+  {
+   "clip": "talk_9_anam.mp4",
+   "outcome": "right",
+   "day": "18 Dec"
+  },
+  {
+   "clip": "talk_26_anam.mp4",
+   "outcome": "right",
+   "day": "18 Dec"
+  },
+  {
+   "clip": "talk_35_anam.mp4",
+   "outcome": "right",
+   "day": "18 Dec"
+  },
+  {
+   "clip": "me_1_anam.mp4",
+   "outcome": "right",
+   "day": "18 Dec"
+  },
+  {
+   "clip": "me2_5_anam.mp4",
+   "outcome": "right",
+   "day": "18 Dec"
+  },
+  {
+   "clip": "me2_22_anam.mp4",
+   "outcome": "right",
+   "day": "18 Dec"
+  },
+  {
+   "clip": "talk_9_anam.mp4",
+   "outcome": "right",
+   "day": "18 Dec"
+  },
+  {
+   "clip": "talk_26_anam.mp4",
+   "outcome": "right",
+   "day": "18 Dec"
+  },
+  {
+   "clip": "talk_35_anam.mp4",
+   "outcome": "right",
+   "day": "18 Dec"
+  },
+  {
+   "clip": "me_1_anam.mp4",
+   "outcome": "right",
+   "day": "18 Dec"
+  },
+  {
+   "clip": "talk_9_anam.mp4",
+   "outcome": "right",
+   "day": "23 Dec"
+  },
+  {
+   "clip": "talk_26_anam.mp4",
+   "outcome": "right",
+   "day": "23 Dec"
+  },
+  {
+   "clip": "talk_35_anam.mp4",
+   "outcome": "wrong",
+   "day": "23 Dec"
+  },
+  {
+   "clip": "me_1_anam.mp4",
+   "outcome": "right",
+   "day": "23 Dec"
+  },
+  {
+   "clip": "me2_5_anam.mp4",
+   "outcome": "right",
+   "day": "23 Dec"
+  }
+ ],
+ "voice_mos": [
+  {
+   "sample": "talk_anam.m4a",
+   "score": 4,
+   "listener_session": 1,
+   "day": "18 Dec"
+  },
+  {
+   "sample": "talk_orig.m4a",
+   "score": 5,
+   "listener_session": 1,
+   "day": "18 Dec"
+  },
+  {
+   "sample": "talk_opus6.m4a",
+   "score": 2,
+   "listener_session": 1,
+   "day": "18 Dec"
+  },
+  {
+   "sample": "talk_anam.m4a",
+   "score": 4,
+   "listener_session": 2,
+   "day": "18 Dec"
+  },
+  {
+   "sample": "talk_orig.m4a",
+   "score": 5,
+   "listener_session": 2,
+   "day": "18 Dec"
+  },
+  {
+   "sample": "talk_opus6.m4a",
+   "score": 2,
+   "listener_session": 2,
+   "day": "18 Dec"
+  },
+  {
+   "sample": "talk_anam.m4a",
+   "score": 3,
+   "listener_session": 3,
+   "day": "23 Dec"
+  },
+  {
+   "sample": "talk_orig.m4a",
+   "score": 3,
+   "listener_session": 3,
+   "day": "23 Dec"
+  },
+  {
+   "sample": "talk_opus6.m4a",
+   "score": 2,
+   "listener_session": 3,
+   "day": "23 Dec"
+  },
+  {
+   "sample": "talk_orig.m4a",
+   "score": 4,
+   "listener_session": 4,
+   "day": "23 Dec"
+  },
+  {
+   "sample": "talk_anam.m4a",
+   "score": 4,
+   "listener_session": 4,
+   "day": "23 Dec"
+  },
+  {
+   "sample": "talk_opus6.m4a",
+   "score": 2,
+   "listener_session": 4,
+   "day": "23 Dec"
+  }
+ ],
+ "note": "Exported from the page; names are never asked. Session numbers replace the random session ids. Sessions are not proven to be different people."
+}

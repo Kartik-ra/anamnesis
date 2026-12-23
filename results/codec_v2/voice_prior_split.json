@@ -1,0 +1,27 @@
+{
+ "what": "voice layer in bytes, same 16-codebook Mimi tokens",
+ "models": {
+  "q4+q8": "codebooks 1-4 and 5-8, 9-16 raw (first version)",
+  "q16": "new model for all 16",
+  "q4+q16": "q4 for 1-4, q16 for 5-16 (in use)"
+ },
+ "our talking clip (41 s)": {
+  "raw": 11264,
+  "q4+q8": 9416,
+  "q16": 8483,
+  "q4+q16": 8102
+ },
+ "our second clip (4 s, 50 token frames)": {
+  "raw": 1100,
+  "q4+q8": 701,
+  "q16": 443,
+  "q4+q16": 350
+ },
+ "five LibriTTS test-clean clips, one public speaker": {
+  "raw": 8646,
+  "q4+q8": 7459,
+  "q16": 7073,
+  "q4+q16": 6985
+ },
+ "note": "computed from the model probabilities; the coded talking clip is 8,101 B plus an 8-byte header. The split was chosen on these clips."
+}

@@ -1,0 +1,428 @@
+{
+  "codec": "mimi_q8",
+  "version": "m5_v2",
+  "train_clips": 10000,
+  "val_clips": 250,
+  "best_step": 11999,
+  "best_temp": 1.0,
+  "raw_bits_per_token": 11.0,
+  "raw_kbps": 1.1,
+  "uncalibrated_val_bpt": 8.005,
+  "calibrated_val_bpt": 8.005,
+  "val_kbps_with_m5v2_prior": 0.801,
+  "saving_vs_raw_pct": 27.2,
+  "per_codebook_bpt": [
+    5.515,
+    6.81,
+    7.934,
+    8.355,
+    8.632,
+    8.794,
+    8.945,
+    9.057
+  ],
+  "per_codebook_saving_pct": [
+    49.9,
+    38.1,
+    27.9,
+    24.0,
+    21.5,
+    20.1,
+    18.7,
+    17.7
+  ],
+  "history": [
+    {
+      "step": 0,
+      "train_bpt": 13.857,
+      "val_bpt": 13.768,
+      "saving_pct": -25.2,
+      "implied_kbps": 1.377,
+      "sec": 1.7
+    },
+    {
+      "step": 250,
+      "train_bpt": 9.914,
+      "val_bpt": 10.031,
+      "saving_pct": 8.8,
+      "implied_kbps": 1.003,
+      "sec": 32.4
+    },
+    {
+      "step": 500,
+      "train_bpt": 9.503,
+      "val_bpt": 9.542,
+      "saving_pct": 13.3,
+      "implied_kbps": 0.954,
+      "sec": 63.1
+    },
+    {
+      "step": 750,
+      "train_bpt": 9.039,
+      "val_bpt": 9.215,
+      "saving_pct": 16.2,
+      "implied_kbps": 0.922,
+      "sec": 93.7
+    },
+    {
+      "step": 1000,
+      "train_bpt": 8.843,
+      "val_bpt": 8.986,
+      "saving_pct": 18.3,
+      "implied_kbps": 0.899,
+      "sec": 124.4
+    },
+    {
+      "step": 1250,
+      "train_bpt": 8.581,
+      "val_bpt": 8.841,
+      "saving_pct": 19.6,
+      "implied_kbps": 0.884,
+      "sec": 155.1
+    },
+    {
+      "step": 1500,
+      "train_bpt": 8.537,
+      "val_bpt": 8.718,
+      "saving_pct": 20.7,
+      "implied_kbps": 0.872,
+      "sec": 185.8
+    },
+    {
+      "step": 1750,
+      "train_bpt": 8.466,
+      "val_bpt": 8.631,
+      "saving_pct": 21.5,
+      "implied_kbps": 0.863,
+      "sec": 216.5
+    },
+    {
+      "step": 2000,
+      "train_bpt": 8.314,
+      "val_bpt": 8.559,
+      "saving_pct": 22.2,
+      "implied_kbps": 0.856,
+      "sec": 247.2
+    },
+    {
+      "step": 2250,
+      "train_bpt": 8.331,
+      "val_bpt": 8.5,
+      "saving_pct": 22.7,
+      "implied_kbps": 0.85,
+      "sec": 278.0
+    },
+    {
+      "step": 2500,
+      "train_bpt": 8.113,
+      "val_bpt": 8.455,
+      "saving_pct": 23.1,
+      "implied_kbps": 0.846,
+      "sec": 308.7
+    },
+    {
+      "step": 2750,
+      "train_bpt": 8.231,
+      "val_bpt": 8.408,
+      "saving_pct": 23.6,
+      "implied_kbps": 0.841,
+      "sec": 339.4
+    },
+    {
+      "step": 3000,
+      "train_bpt": 8.042,
+      "val_bpt": 8.366,
+      "saving_pct": 23.9,
+      "implied_kbps": 0.837,
+      "sec": 370.0
+    },
+    {
+      "step": 3250,
+      "train_bpt": 7.983,
+      "val_bpt": 8.338,
+      "saving_pct": 24.2,
+      "implied_kbps": 0.834,
+      "sec": 400.7
+    },
+    {
+      "step": 3500,
+      "train_bpt": 7.948,
+      "val_bpt": 8.303,
+      "saving_pct": 24.5,
+      "implied_kbps": 0.83,
+      "sec": 431.4
+    },
+    {
+      "step": 3750,
+      "train_bpt": 7.924,
+      "val_bpt": 8.276,
+      "saving_pct": 24.8,
+      "implied_kbps": 0.828,
+      "sec": 462.1
+    },
+    {
+      "step": 4000,
+      "train_bpt": 7.891,
+      "val_bpt": 8.255,
+      "saving_pct": 25.0,
+      "implied_kbps": 0.826,
+      "sec": 492.8
+    },
+    {
+      "step": 4250,
+      "train_bpt": 7.964,
+      "val_bpt": 8.231,
+      "saving_pct": 25.2,
+      "implied_kbps": 0.823,
+      "sec": 523.4
+    },
+    {
+      "step": 4500,
+      "train_bpt": 7.926,
+      "val_bpt": 8.212,
+      "saving_pct": 25.3,
+      "implied_kbps": 0.821,
+      "sec": 554.2
+    },
+    {
+      "step": 4750,
+      "train_bpt": 7.69,
+      "val_bpt": 8.189,
+      "saving_pct": 25.6,
+      "implied_kbps": 0.819,
+      "sec": 584.9
+    },
+    {
+      "step": 5000,
+      "train_bpt": 7.829,
+      "val_bpt": 8.172,
+      "saving_pct": 25.7,
+      "implied_kbps": 0.817,
+      "sec": 615.7
+    },
+    {
+      "step": 5250,
+      "train_bpt": 7.746,
+      "val_bpt": 8.156,
+      "saving_pct": 25.9,
+      "implied_kbps": 0.816,
+      "sec": 646.4
+    },
+    {
+      "step": 5500,
+      "train_bpt": 7.898,
+      "val_bpt": 8.142,
+      "saving_pct": 26.0,
+      "implied_kbps": 0.814,
+      "sec": 677.1
+    },
+    {
+      "step": 5750,
+      "train_bpt": 7.924,
+      "val_bpt": 8.128,
+      "saving_pct": 26.1,
+      "implied_kbps": 0.813,
+      "sec": 707.9
+    },
+    {
+      "step": 6000,
+      "train_bpt": 7.776,
+      "val_bpt": 8.115,
+      "saving_pct": 26.2,
+      "implied_kbps": 0.812,
+      "sec": 738.7
+    },
+    {
+      "step": 6250,
+      "train_bpt": 7.822,
+      "val_bpt": 8.105,
+      "saving_pct": 26.3,
+      "implied_kbps": 0.81,
+      "sec": 769.4
+    },
+    {
+      "step": 6500,
+      "train_bpt": 7.681,
+      "val_bpt": 8.093,
+      "saving_pct": 26.4,
+      "implied_kbps": 0.809,
+      "sec": 800.0
+    },
+    {
+      "step": 6750,
+      "train_bpt": 7.624,
+      "val_bpt": 8.084,
+      "saving_pct": 26.5,
+      "implied_kbps": 0.808,
+      "sec": 830.7
+    },
+    {
+      "step": 7000,
+      "train_bpt": 7.661,
+      "val_bpt": 8.073,
+      "saving_pct": 26.6,
+      "implied_kbps": 0.807,
+      "sec": 861.4
+    },
+    {
+      "step": 7250,
+      "train_bpt": 7.62,
+      "val_bpt": 8.065,
+      "saving_pct": 26.7,
+      "implied_kbps": 0.807,
+      "sec": 892.1
+    },
+    {
+      "step": 7500,
+      "train_bpt": 7.711,
+      "val_bpt": 8.06,
+      "saving_pct": 26.7,
+      "implied_kbps": 0.806,
+      "sec": 922.9
+    },
+    {
+      "step": 7750,
+      "train_bpt": 7.775,
+      "val_bpt": 8.054,
+      "saving_pct": 26.8,
+      "implied_kbps": 0.805,
+      "sec": 953.6
+    },
+    {
+      "step": 8000,
+      "train_bpt": 7.683,
+      "val_bpt": 8.045,
+      "saving_pct": 26.9,
+      "implied_kbps": 0.805,
+      "sec": 984.4
+    },
+    {
+      "step": 8250,
+      "train_bpt": 7.609,
+      "val_bpt": 8.04,
+      "saving_pct": 26.9,
+      "implied_kbps": 0.804,
+      "sec": 1015.1
+    },
+    {
+      "step": 8500,
+      "train_bpt": 7.691,
+      "val_bpt": 8.034,
+      "saving_pct": 27.0,
+      "implied_kbps": 0.803,
+      "sec": 1045.8
+    },
+    {
+      "step": 8750,
+      "train_bpt": 7.586,
+      "val_bpt": 8.032,
+      "saving_pct": 27.0,
+      "implied_kbps": 0.803,
+      "sec": 1076.6
+    },
+    {
+      "step": 9000,
+      "train_bpt": 7.65,
+      "val_bpt": 8.027,
+      "saving_pct": 27.0,
+      "implied_kbps": 0.803,
+      "sec": 1107.4
+    },
+    {
+      "step": 9250,
+      "train_bpt": 7.692,
+      "val_bpt": 8.025,
+      "saving_pct": 27.0,
+      "implied_kbps": 0.803,
+      "sec": 1138.3
+    },
+    {
+      "step": 9500,
+      "train_bpt": 7.595,
+      "val_bpt": 8.022,
+      "saving_pct": 27.1,
+      "implied_kbps": 0.802,
+      "sec": 1169.1
+    },
+    {
+      "step": 9750,
+      "train_bpt": 7.65,
+      "val_bpt": 8.018,
+      "saving_pct": 27.1,
+      "implied_kbps": 0.802,
+      "sec": 1199.8
+    },
+    {
+      "step": 10000,
+      "train_bpt": 7.717,
+      "val_bpt": 8.015,
+      "saving_pct": 27.1,
+      "implied_kbps": 0.802,
+      "sec": 1230.6
+    },
+    {
+      "step": 10250,
+      "train_bpt": 7.563,
+      "val_bpt": 8.013,
+      "saving_pct": 27.2,
+      "implied_kbps": 0.801,
+      "sec": 1261.4
+    },
+    {
+      "step": 10500,
+      "train_bpt": 7.589,
+      "val_bpt": 8.013,
+      "saving_pct": 27.2,
+      "implied_kbps": 0.801,
+      "sec": 1292.1
+    },
+    {
+      "step": 10750,
+      "train_bpt": 7.549,
+      "val_bpt": 8.01,
+      "saving_pct": 27.2,
+      "implied_kbps": 0.801,
+      "sec": 1322.8
+    },
+    {
+      "step": 11000,
+      "train_bpt": 7.629,
+      "val_bpt": 8.01,
+      "saving_pct": 27.2,
+      "implied_kbps": 0.801,
+      "sec": 1353.7
+    },
+    {
+      "step": 11250,
+      "train_bpt": 7.624,
+      "val_bpt": 8.008,
+      "saving_pct": 27.2,
+      "implied_kbps": 0.801,
+      "sec": 1384.5
+    },
+    {
+      "step": 11500,
+      "train_bpt": 7.608,
+      "val_bpt": 8.007,
+      "saving_pct": 27.2,
+      "implied_kbps": 0.801,
+      "sec": 1415.4
+    },
+    {
+      "step": 11750,
+      "train_bpt": 7.738,
+      "val_bpt": 8.007,
+      "saving_pct": 27.2,
+      "implied_kbps": 0.801,
+      "sec": 1446.1
+    },
+    {
+      "step": 11999,
+      "train_bpt": 7.543,
+      "val_bpt": 8.005,
+      "saving_pct": 27.2,
+      "implied_kbps": 0.801,
+      "sec": 1476.8
+    }
+  ]
+}

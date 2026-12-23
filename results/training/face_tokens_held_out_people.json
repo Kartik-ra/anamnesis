@@ -1,0 +1,304 @@
+{
+ "split": {
+  "train": {
+   "clips": 3579,
+   "people_or_videos": 242,
+   "hours": 3.76
+  },
+  "val": {
+   "clips": 406,
+   "people_or_videos": 28,
+   "hours": 0.41
+  },
+  "test": {
+   "clips": 763,
+   "people_or_videos": 49,
+   "hours": 0.77
+  }
+ },
+ "clips_scored": {
+  "celebvhq": 71,
+  "ravdess": 150,
+  "hdtf": 150
+ },
+ "smoke": false,
+ "note": "coded_kbps: real arithmetic-coded bytes of the 63 expression numbers, one packet per clip; head pose is coded separately",
+ "test": {
+  "v3": {
+   "q1": {
+    "raw_kbps": 0.062,
+    "celebvhq": {
+     "expression": 0.4305,
+     "lips": 0.536,
+     "rms": 0.005489,
+     "coded_kbps": 0.0614
+    },
+    "ravdess": {
+     "expression": 0.566,
+     "lips": 0.7522,
+     "rms": 0.002718,
+     "coded_kbps": 0.0525
+    },
+    "hdtf": {
+     "expression": 0.5447,
+     "lips": 0.6856,
+     "rms": 0.002934,
+     "coded_kbps": 0.0618
+    },
+    "all": {
+     "expression": 0.5314,
+     "lips": 0.6839,
+     "rms": 0.003335,
+     "coded_kbps": 0.0581
+    }
+   },
+   "q2": {
+    "raw_kbps": 0.125,
+    "celebvhq": {
+     "expression": 0.554,
+     "lips": 0.7117,
+     "rms": 0.004879,
+     "coded_kbps": 0.1176
+    },
+    "ravdess": {
+     "expression": 0.6787,
+     "lips": 0.8733,
+     "rms": 0.002336,
+     "coded_kbps": 0.0996
+    },
+    "hdtf": {
+     "expression": 0.6825,
+     "lips": 0.8377,
+     "rms": 0.002367,
+     "coded_kbps": 0.1174
+    },
+    "all": {
+     "expression": 0.6564,
+     "lips": 0.828,
+     "rms": 0.002835,
+     "coded_kbps": 0.1106
+    }
+   },
+   "q4": {
+    "raw_kbps": 0.249,
+    "celebvhq": {
+     "expression": 0.6899,
+     "lips": 0.7977,
+     "rms": 0.004259,
+     "coded_kbps": 0.2317
+    },
+    "ravdess": {
+     "expression": 0.7904,
+     "lips": 0.9311,
+     "rms": 0.001948,
+     "coded_kbps": 0.1921
+    },
+    "hdtf": {
+     "expression": 0.7916,
+     "lips": 0.9024,
+     "rms": 0.001981,
+     "coded_kbps": 0.2251
+    },
+    "all": {
+     "expression": 0.7717,
+     "lips": 0.894,
+     "rms": 0.002404,
+     "coded_kbps": 0.214
+    }
+   },
+   "q6": {
+    "raw_kbps": 0.374,
+    "celebvhq": {
+     "expression": 0.7654,
+     "lips": 0.857,
+     "rms": 0.003615,
+     "coded_kbps": 0.3465
+    },
+    "ravdess": {
+     "expression": 0.8503,
+     "lips": 0.9553,
+     "rms": 0.001574,
+     "coded_kbps": 0.2865
+    },
+    "hdtf": {
+     "expression": 0.8509,
+     "lips": 0.9375,
+     "rms": 0.001603,
+     "coded_kbps": 0.3304
+    },
+    "all": {
+     "expression": 0.8343,
+     "lips": 0.9293,
+     "rms": 0.001976,
+     "coded_kbps": 0.3176
+    }
+   },
+   "q8": {
+    "raw_kbps": 0.498,
+    "celebvhq": {
+     "expression": 0.8096,
+     "lips": 0.8913,
+     "rms": 0.003064,
+     "coded_kbps": 0.4547
+    },
+    "ravdess": {
+     "expression": 0.8908,
+     "lips": 0.967,
+     "rms": 0.001226,
+     "coded_kbps": 0.3758
+    },
+    "hdtf": {
+     "expression": 0.8819,
+     "lips": 0.9533,
+     "rms": 0.00136,
+     "coded_kbps": 0.4273
+    },
+    "all": {
+     "expression": 0.8717,
+     "lips": 0.947,
+     "rms": 0.001632,
+     "coded_kbps": 0.4146
+    }
+   },
+   "exact_round_trips": "6 of 6"
+  },
+  "v4": {
+   "q1": {
+    "raw_kbps": 0.062,
+    "celebvhq": {
+     "expression": 0.4087,
+     "lips": 0.5627,
+     "rms": 0.005466,
+     "coded_kbps": 0.0622
+    },
+    "ravdess": {
+     "expression": 0.5584,
+     "lips": 0.8012,
+     "rms": 0.00262,
+     "coded_kbps": 0.056
+    },
+    "hdtf": {
+     "expression": 0.5354,
+     "lips": 0.6847,
+     "rms": 0.00278,
+     "coded_kbps": 0.0653
+    },
+    "all": {
+     "expression": 0.5205,
+     "lips": 0.7084,
+     "rms": 0.003229,
+     "coded_kbps": 0.0609
+    }
+   },
+   "q2": {
+    "raw_kbps": 0.125,
+    "celebvhq": {
+     "expression": 0.5252,
+     "lips": 0.6691,
+     "rms": 0.005036,
+     "coded_kbps": 0.1208
+    },
+    "ravdess": {
+     "expression": 0.6607,
+     "lips": 0.867,
+     "rms": 0.002358,
+     "coded_kbps": 0.107
+    },
+    "hdtf": {
+     "expression": 0.6628,
+     "lips": 0.8115,
+     "rms": 0.002401,
+     "coded_kbps": 0.1235
+    },
+    "all": {
+     "expression": 0.6356,
+     "lips": 0.8067,
+     "rms": 0.002888,
+     "coded_kbps": 0.1164
+    }
+   },
+   "q4": {
+    "raw_kbps": 0.249,
+    "celebvhq": {
+     "expression": 0.6669,
+     "lips": 0.7907,
+     "rms": 0.004382,
+     "coded_kbps": 0.2392
+    },
+    "ravdess": {
+     "expression": 0.7759,
+     "lips": 0.9288,
+     "rms": 0.001969,
+     "coded_kbps": 0.2088
+    },
+    "hdtf": {
+     "expression": 0.7738,
+     "lips": 0.8969,
+     "rms": 0.002009,
+     "coded_kbps": 0.2378
+    },
+    "all": {
+     "expression": 0.7542,
+     "lips": 0.8895,
+     "rms": 0.002447,
+     "coded_kbps": 0.2269
+    }
+   },
+   "q6": {
+    "raw_kbps": 0.374,
+    "celebvhq": {
+     "expression": 0.7158,
+     "lips": 0.8376,
+     "rms": 0.004161,
+     "coded_kbps": 0.3491
+    },
+    "ravdess": {
+     "expression": 0.8142,
+     "lips": 0.9488,
+     "rms": 0.001828,
+     "coded_kbps": 0.3031
+    },
+    "hdtf": {
+     "expression": 0.8184,
+     "lips": 0.9256,
+     "rms": 0.001832,
+     "coded_kbps": 0.3427
+    },
+    "all": {
+     "expression": 0.7971,
+     "lips": 0.9182,
+     "rms": 0.002276,
+     "coded_kbps": 0.329
+    }
+   },
+   "q8": {
+    "raw_kbps": 0.498,
+    "celebvhq": {
+     "expression": 0.7441,
+     "lips": 0.8657,
+     "rms": 0.003975,
+     "coded_kbps": 0.4511
+    },
+    "ravdess": {
+     "expression": 0.8359,
+     "lips": 0.9609,
+     "rms": 0.001708,
+     "coded_kbps": 0.386
+    },
+    "hdtf": {
+     "expression": 0.8431,
+     "lips": 0.9443,
+     "rms": 0.001702,
+     "coded_kbps": 0.4393
+    },
+    "all": {
+     "expression": 0.8212,
+     "lips": 0.936,
+     "rms": 0.00214,
+     "coded_kbps": 0.4218
+    }
+   },
+   "exact_round_trips": "6 of 6"
+  }
+ }
+}

@@ -1,0 +1,23 @@
+{
+ "clips_total": 4748,
+ "clips_counted": 1500,
+ "people_or_videos_held_out": 49,
+ "rav": {
+  "clips": 12,
+  "seconds": 44.8,
+  "v1_lzma_kbps": 2.507,
+  "v2_kbps": 0.859
+ },
+ "hdtf": {
+  "clips": 12,
+  "seconds": 38.9,
+  "v1_lzma_kbps": 3.26,
+  "v2_kbps": 1.135
+ },
+ "celebvhq": {
+  "clips": 12,
+  "seconds": 55.0,
+  "v1_lzma_kbps": 3.183,
+  "v2_kbps": 1.214
+ }
+}

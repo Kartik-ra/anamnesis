@@ -1,0 +1,756 @@
+{
+  "dataset_clips": 4748,
+  "dataset_hours": 4.94,
+  "m1_ladder": {
+    "q1": {
+      "within_clip_expr_corr": 0.5335,
+      "lip_corr": 0.7992,
+      "rmse": 0.00294,
+      "raw_kbps": 0.062
+    },
+    "q2": {
+      "within_clip_expr_corr": 0.6549,
+      "lip_corr": 0.8759,
+      "rmse": 0.00262,
+      "raw_kbps": 0.125
+    },
+    "q4": {
+      "within_clip_expr_corr": 0.7864,
+      "lip_corr": 0.9389,
+      "rmse": 0.0021,
+      "raw_kbps": 0.249
+    },
+    "q6": {
+      "within_clip_expr_corr": 0.848,
+      "lip_corr": 0.9647,
+      "rmse": 0.00164,
+      "raw_kbps": 0.374
+    },
+    "q8": {
+      "within_clip_expr_corr": 0.8852,
+      "lip_corr": 0.9741,
+      "rmse": 0.00126,
+      "raw_kbps": 0.498
+    }
+  },
+  "m1_history": [
+    {
+      "step": 0,
+      "loss": 0.8822,
+      "q2": {
+        "within_clip_expr_corr": 0.034,
+        "lip_corr": 0.0622,
+        "rmse": 0.00395,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.0308,
+        "lip_corr": 0.0596,
+        "rmse": 0.00394,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.0337,
+        "lip_corr": 0.0731,
+        "rmse": 0.00392,
+        "raw_kbps": 0.498
+      },
+      "min": 0.2
+    },
+    {
+      "step": 1000,
+      "loss": 0.2673,
+      "q2": {
+        "within_clip_expr_corr": 0.5885,
+        "lip_corr": 0.8177,
+        "rmse": 0.00289,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7014,
+        "lip_corr": 0.9082,
+        "rmse": 0.00248,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.7359,
+        "lip_corr": 0.9277,
+        "rmse": 0.00249,
+        "raw_kbps": 0.498
+      },
+      "min": 2.2
+    },
+    {
+      "step": 2000,
+      "loss": 0.3189,
+      "q2": {
+        "within_clip_expr_corr": 0.6255,
+        "lip_corr": 0.8321,
+        "rmse": 0.00275,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7325,
+        "lip_corr": 0.9119,
+        "rmse": 0.00239,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.7648,
+        "lip_corr": 0.9408,
+        "rmse": 0.00235,
+        "raw_kbps": 0.498
+      },
+      "min": 4.1
+    },
+    {
+      "step": 3000,
+      "loss": 0.2572,
+      "q2": {
+        "within_clip_expr_corr": 0.6205,
+        "lip_corr": 0.8518,
+        "rmse": 0.00275,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7375,
+        "lip_corr": 0.916,
+        "rmse": 0.00228,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.7692,
+        "lip_corr": 0.9343,
+        "rmse": 0.00225,
+        "raw_kbps": 0.498
+      },
+      "min": 6.1
+    },
+    {
+      "step": 4000,
+      "loss": 0.5385,
+      "q2": {
+        "within_clip_expr_corr": 0.6197,
+        "lip_corr": 0.8353,
+        "rmse": 0.00276,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7333,
+        "lip_corr": 0.9108,
+        "rmse": 0.00237,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.7755,
+        "lip_corr": 0.9362,
+        "rmse": 0.00219,
+        "raw_kbps": 0.498
+      },
+      "min": 8.1
+    },
+    {
+      "step": 5000,
+      "loss": 0.1356,
+      "q2": {
+        "within_clip_expr_corr": 0.637,
+        "lip_corr": 0.8641,
+        "rmse": 0.0027,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.748,
+        "lip_corr": 0.9213,
+        "rmse": 0.00236,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.7984,
+        "lip_corr": 0.9545,
+        "rmse": 0.00209,
+        "raw_kbps": 0.498
+      },
+      "min": 10.0
+    },
+    {
+      "step": 6000,
+      "loss": 0.1488,
+      "q2": {
+        "within_clip_expr_corr": 0.6282,
+        "lip_corr": 0.8503,
+        "rmse": 0.00269,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7421,
+        "lip_corr": 0.9201,
+        "rmse": 0.0023,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.7878,
+        "lip_corr": 0.9461,
+        "rmse": 0.00215,
+        "raw_kbps": 0.498
+      },
+      "min": 12.0
+    },
+    {
+      "step": 7000,
+      "loss": 0.2102,
+      "q2": {
+        "within_clip_expr_corr": 0.6295,
+        "lip_corr": 0.8548,
+        "rmse": 0.00271,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7487,
+        "lip_corr": 0.9185,
+        "rmse": 0.00226,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.7899,
+        "lip_corr": 0.9451,
+        "rmse": 0.00211,
+        "raw_kbps": 0.498
+      },
+      "min": 13.9
+    },
+    {
+      "step": 8000,
+      "loss": 0.1784,
+      "q2": {
+        "within_clip_expr_corr": 0.6413,
+        "lip_corr": 0.8495,
+        "rmse": 0.00267,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7549,
+        "lip_corr": 0.9275,
+        "rmse": 0.00229,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8039,
+        "lip_corr": 0.9564,
+        "rmse": 0.00206,
+        "raw_kbps": 0.498
+      },
+      "min": 15.9
+    },
+    {
+      "step": 9000,
+      "loss": 0.1095,
+      "q2": {
+        "within_clip_expr_corr": 0.6443,
+        "lip_corr": 0.8534,
+        "rmse": 0.00267,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7625,
+        "lip_corr": 0.9247,
+        "rmse": 0.00222,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8144,
+        "lip_corr": 0.956,
+        "rmse": 0.00201,
+        "raw_kbps": 0.498
+      },
+      "min": 17.9
+    },
+    {
+      "step": 10000,
+      "loss": 0.1395,
+      "q2": {
+        "within_clip_expr_corr": 0.6434,
+        "lip_corr": 0.8569,
+        "rmse": 0.00267,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7632,
+        "lip_corr": 0.923,
+        "rmse": 0.00224,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8178,
+        "lip_corr": 0.9554,
+        "rmse": 0.00196,
+        "raw_kbps": 0.498
+      },
+      "min": 19.8
+    },
+    {
+      "step": 11000,
+      "loss": 0.1609,
+      "q2": {
+        "within_clip_expr_corr": 0.6377,
+        "lip_corr": 0.8596,
+        "rmse": 0.00275,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7666,
+        "lip_corr": 0.9284,
+        "rmse": 0.00223,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8265,
+        "lip_corr": 0.9595,
+        "rmse": 0.00192,
+        "raw_kbps": 0.498
+      },
+      "min": 21.8
+    },
+    {
+      "step": 12000,
+      "loss": 0.1305,
+      "q2": {
+        "within_clip_expr_corr": 0.6426,
+        "lip_corr": 0.8639,
+        "rmse": 0.00271,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7615,
+        "lip_corr": 0.9306,
+        "rmse": 0.00225,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8281,
+        "lip_corr": 0.9597,
+        "rmse": 0.00187,
+        "raw_kbps": 0.498
+      },
+      "min": 23.8
+    },
+    {
+      "step": 13000,
+      "loss": 0.1075,
+      "q2": {
+        "within_clip_expr_corr": 0.6489,
+        "lip_corr": 0.869,
+        "rmse": 0.00267,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7658,
+        "lip_corr": 0.9257,
+        "rmse": 0.00223,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.83,
+        "lip_corr": 0.9589,
+        "rmse": 0.00191,
+        "raw_kbps": 0.498
+      },
+      "min": 25.7
+    },
+    {
+      "step": 14000,
+      "loss": 0.1299,
+      "q2": {
+        "within_clip_expr_corr": 0.6476,
+        "lip_corr": 0.8616,
+        "rmse": 0.00268,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7689,
+        "lip_corr": 0.9207,
+        "rmse": 0.0022,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8383,
+        "lip_corr": 0.9588,
+        "rmse": 0.00177,
+        "raw_kbps": 0.498
+      },
+      "min": 27.7
+    },
+    {
+      "step": 15000,
+      "loss": 0.557,
+      "q2": {
+        "within_clip_expr_corr": 0.654,
+        "lip_corr": 0.8648,
+        "rmse": 0.00268,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.774,
+        "lip_corr": 0.9298,
+        "rmse": 0.00221,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8413,
+        "lip_corr": 0.9638,
+        "rmse": 0.00178,
+        "raw_kbps": 0.498
+      },
+      "min": 29.7
+    },
+    {
+      "step": 16000,
+      "loss": 0.1034,
+      "q2": {
+        "within_clip_expr_corr": 0.6454,
+        "lip_corr": 0.8667,
+        "rmse": 0.00267,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7702,
+        "lip_corr": 0.9311,
+        "rmse": 0.00217,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8444,
+        "lip_corr": 0.9653,
+        "rmse": 0.00175,
+        "raw_kbps": 0.498
+      },
+      "min": 31.6
+    },
+    {
+      "step": 17000,
+      "loss": 0.1044,
+      "q2": {
+        "within_clip_expr_corr": 0.6462,
+        "lip_corr": 0.8683,
+        "rmse": 0.00266,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7692,
+        "lip_corr": 0.9273,
+        "rmse": 0.00215,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8478,
+        "lip_corr": 0.9632,
+        "rmse": 0.00166,
+        "raw_kbps": 0.498
+      },
+      "min": 33.6
+    },
+    {
+      "step": 18000,
+      "loss": 0.0979,
+      "q2": {
+        "within_clip_expr_corr": 0.6498,
+        "lip_corr": 0.8661,
+        "rmse": 0.00265,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7756,
+        "lip_corr": 0.9316,
+        "rmse": 0.00214,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8528,
+        "lip_corr": 0.9653,
+        "rmse": 0.00166,
+        "raw_kbps": 0.498
+      },
+      "min": 35.5
+    },
+    {
+      "step": 19000,
+      "loss": 0.4359,
+      "q2": {
+        "within_clip_expr_corr": 0.652,
+        "lip_corr": 0.8695,
+        "rmse": 0.00264,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.781,
+        "lip_corr": 0.9342,
+        "rmse": 0.00212,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8592,
+        "lip_corr": 0.9671,
+        "rmse": 0.00159,
+        "raw_kbps": 0.498
+      },
+      "min": 37.5
+    },
+    {
+      "step": 20000,
+      "loss": 0.2626,
+      "q2": {
+        "within_clip_expr_corr": 0.6539,
+        "lip_corr": 0.8783,
+        "rmse": 0.00265,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7773,
+        "lip_corr": 0.9347,
+        "rmse": 0.00215,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.866,
+        "lip_corr": 0.9708,
+        "rmse": 0.00151,
+        "raw_kbps": 0.498
+      },
+      "min": 39.5
+    },
+    {
+      "step": 21000,
+      "loss": 0.1001,
+      "q2": {
+        "within_clip_expr_corr": 0.6552,
+        "lip_corr": 0.8694,
+        "rmse": 0.00264,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.782,
+        "lip_corr": 0.9353,
+        "rmse": 0.00214,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.871,
+        "lip_corr": 0.9701,
+        "rmse": 0.00147,
+        "raw_kbps": 0.498
+      },
+      "min": 41.4
+    },
+    {
+      "step": 22000,
+      "loss": 0.2937,
+      "q2": {
+        "within_clip_expr_corr": 0.6505,
+        "lip_corr": 0.8763,
+        "rmse": 0.00266,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7822,
+        "lip_corr": 0.9365,
+        "rmse": 0.00213,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8747,
+        "lip_corr": 0.9718,
+        "rmse": 0.00138,
+        "raw_kbps": 0.498
+      },
+      "min": 43.4
+    },
+    {
+      "step": 23000,
+      "loss": 0.0677,
+      "q2": {
+        "within_clip_expr_corr": 0.6522,
+        "lip_corr": 0.8777,
+        "rmse": 0.00263,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7854,
+        "lip_corr": 0.9392,
+        "rmse": 0.00209,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8785,
+        "lip_corr": 0.9728,
+        "rmse": 0.00134,
+        "raw_kbps": 0.498
+      },
+      "min": 45.4
+    },
+    {
+      "step": 24000,
+      "loss": 0.0585,
+      "q2": {
+        "within_clip_expr_corr": 0.6566,
+        "lip_corr": 0.8769,
+        "rmse": 0.00263,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7884,
+        "lip_corr": 0.9359,
+        "rmse": 0.00209,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8808,
+        "lip_corr": 0.9731,
+        "rmse": 0.00131,
+        "raw_kbps": 0.498
+      },
+      "min": 47.3
+    },
+    {
+      "step": 25000,
+      "loss": 0.0822,
+      "q2": {
+        "within_clip_expr_corr": 0.6536,
+        "lip_corr": 0.8779,
+        "rmse": 0.00263,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7849,
+        "lip_corr": 0.939,
+        "rmse": 0.0021,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8814,
+        "lip_corr": 0.9731,
+        "rmse": 0.0013,
+        "raw_kbps": 0.498
+      },
+      "min": 49.3
+    },
+    {
+      "step": 26000,
+      "loss": 0.081,
+      "q2": {
+        "within_clip_expr_corr": 0.6531,
+        "lip_corr": 0.8741,
+        "rmse": 0.00263,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7856,
+        "lip_corr": 0.9382,
+        "rmse": 0.0021,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8818,
+        "lip_corr": 0.9733,
+        "rmse": 0.0013,
+        "raw_kbps": 0.498
+      },
+      "min": 51.3
+    },
+    {
+      "step": 27000,
+      "loss": 0.0696,
+      "q2": {
+        "within_clip_expr_corr": 0.6538,
+        "lip_corr": 0.8762,
+        "rmse": 0.00263,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7851,
+        "lip_corr": 0.939,
+        "rmse": 0.0021,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8835,
+        "lip_corr": 0.9735,
+        "rmse": 0.00127,
+        "raw_kbps": 0.498
+      },
+      "min": 53.2
+    },
+    {
+      "step": 28000,
+      "loss": 0.093,
+      "q2": {
+        "within_clip_expr_corr": 0.6548,
+        "lip_corr": 0.8763,
+        "rmse": 0.00263,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7857,
+        "lip_corr": 0.9389,
+        "rmse": 0.0021,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8844,
+        "lip_corr": 0.9741,
+        "rmse": 0.00127,
+        "raw_kbps": 0.498
+      },
+      "min": 55.2
+    },
+    {
+      "step": 29000,
+      "loss": 0.3013,
+      "q2": {
+        "within_clip_expr_corr": 0.6549,
+        "lip_corr": 0.8759,
+        "rmse": 0.00262,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7864,
+        "lip_corr": 0.9389,
+        "rmse": 0.0021,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8852,
+        "lip_corr": 0.9741,
+        "rmse": 0.00126,
+        "raw_kbps": 0.498
+      },
+      "min": 57.1
+    },
+    {
+      "step": 29999,
+      "loss": 0.1075,
+      "q2": {
+        "within_clip_expr_corr": 0.6537,
+        "lip_corr": 0.8757,
+        "rmse": 0.00262,
+        "raw_kbps": 0.125
+      },
+      "q4": {
+        "within_clip_expr_corr": 0.7864,
+        "lip_corr": 0.9393,
+        "rmse": 0.00209,
+        "raw_kbps": 0.249
+      },
+      "q8": {
+        "within_clip_expr_corr": 0.8848,
+        "lip_corr": 0.9739,
+        "rmse": 0.00126,
+        "raw_kbps": 0.498
+      },
+      "min": 59.1
+    }
+  ],
+  "m2_raw_bpt": 9.966,
+  "m2_best_temp": 1.3,
+  "m2_calibrated_val_bpt": 7.689,
+  "m2_saving_pct": 22.8,
+  "m2_q8_kbps_with_prior": 0.384
+}

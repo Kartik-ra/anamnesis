@@ -1,7 +1,7 @@
 {
  "clip_seconds": 40.96,
- "anam_bytes": 35278,
- "anam_kbps": 6.890234375,
+ "anam_bytes": 40921,
+ "anam_kbps": 7.9923828125,
  "key_photos": 1,
  "identity_similarity_mean": 0.8523447495235974,
  "identity_similarity_min": 0.6044364302099154,
@@ -18,7 +18,9 @@
  "jump_frames": 0,
  "jump_times_s": [],
  "lipsync_offset_ms": 40.0,
- "lipsync_correlation": 0.06932773422137287,
- "lipsync_correlation_original": 0.11417059053857205,
- "speech_word_error": 0.26262626262626265
+ "lipsync_correlation": 0.06153757974840191,
+ "lipsync_correlation_original": 0.12471196424771547,
+ "speech_word_error": 0.1485148514851485,
+ "speech_word_error_vs_transcript": 0.14563106796116504,
+ "frames_scored": "clip.anam.frames"
 }

@@ -1,0 +1,46 @@
+{
+ "clip": "talk (not used to train either model)",
+ "frames_scored": 64,
+ "files": {
+  "in_use_4_levels": {
+   "bytes": 22546,
+   "kbps": 4.4035,
+   "lpips": 0.2383,
+   "dists": 0.1055,
+   "psnr": 17.5677,
+   "identity": 0.8324,
+   "pose_error_deg_median": 0.5724,
+   "expression_correlation": 0.8912
+  },
+  "held_out_retrain_4_levels": {
+   "bytes": 22546,
+   "kbps": 4.4035,
+   "lpips": 0.2501,
+   "dists": 0.1103,
+   "psnr": 17.2976,
+   "identity": 0.8047,
+   "pose_error_deg_median": 0.7744,
+   "expression_correlation": 0.7551
+  },
+  "in_use_8_levels": {
+   "bytes": 23826,
+   "kbps": 4.6535,
+   "lpips": 0.2306,
+   "dists": 0.1039,
+   "psnr": 17.6438,
+   "identity": 0.8466,
+   "pose_error_deg_median": 0.355,
+   "expression_correlation": 0.94
+  },
+  "held_out_retrain_8_levels": {
+   "bytes": 23826,
+   "kbps": 4.6535,
+   "lpips": 0.2508,
+   "dists": 0.1131,
+   "psnr": 17.1624,
+   "identity": 0.7879,
+   "pose_error_deg_median": 0.6848,
+   "expression_correlation": 0.7509
+  }
+ }
+}

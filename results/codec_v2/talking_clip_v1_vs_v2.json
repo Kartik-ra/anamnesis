@@ -1,0 +1,57 @@
+{
+ "clip": "talk",
+ "frames_scored": 64,
+ "files": {
+  "version_1": {
+   "bytes": 40921,
+   "kbps": 7.9924,
+   "lpips": 0.2226,
+   "dists": 0.1008,
+   "psnr": 18.0442,
+   "identity": 0.8537,
+   "pose_error_deg_median": 0.3369,
+   "expression_correlation": 0.9703
+  },
+  "version_2": {
+   "bytes": 27088,
+   "kbps": 5.2906,
+   "lpips": 0.2168,
+   "dists": 0.0996,
+   "psnr": 18.0949,
+   "identity": 0.8569,
+   "pose_error_deg_median": 0.3559,
+   "expression_correlation": 0.9758
+  },
+  "version_2_voice_prior": {
+   "bytes": 23943,
+   "kbps": 4.6764,
+   "lpips": 0.2168,
+   "dists": 0.0996,
+   "psnr": 18.0949,
+   "identity": 0.8569,
+   "pose_error_deg_median": 0.3559,
+   "expression_correlation": 0.9758
+  },
+  "version_2_tokens_8": {
+   "bytes": 22508,
+   "kbps": 4.3961,
+   "lpips": 0.2306,
+   "dists": 0.1039,
+   "psnr": 17.6438,
+   "identity": 0.8466,
+   "pose_error_deg_median": 0.355,
+   "expression_correlation": 0.94
+  },
+  "version_2_tokens_4": {
+   "bytes": 21228,
+   "kbps": 4.1461,
+   "lpips": 0.2383,
+   "dists": 0.1055,
+   "psnr": 17.5677,
+   "identity": 0.8324,
+   "pose_error_deg_median": 0.5724,
+   "expression_correlation": 0.8912
+  }
+ },
+ "note": "The voice prior changes no token, photo or motion byte, so rows that use it keep the picture scores measured before it. Voice layer: 11,272 B raw, 8,109 B with the prior."
+}

@@ -1,0 +1,118 @@
+{
+ "test": "LibriTTS test-clean, 16 kHz",
+ "clips": 1000,
+ "minutes": 108.6,
+ "smoke": false,
+ "note": "coded_kbps is real arithmetic-coded bytes with a 2-byte header per clip; clips picked by a hash of their name",
+ "published": {
+  "UMelCodec": {
+   "kbps": 0.325,
+   "visqol": 3.8,
+   "stoi": 0.86
+  },
+  "FocalCodec 25 Hz (their measurement)": {
+   "kbps": 0.325,
+   "visqol": 3.48,
+   "stoi": 0.83
+  },
+  "P2PSynCodec": {
+   "kbps": 0.5,
+   "visqol": 3.476,
+   "stoi": 0.823,
+   "utmos": 3.947
+  }
+ },
+ "measured": {
+  "focal25": {
+   "raw_kbps": 0.325,
+   "coded_kbps": 0.2916,
+   "coded_bytes": 237425,
+   "exact_round_trips": "10 of 10",
+   "visqol_lattice": 1.8584,
+   "visqol_polynomial": 3.5098,
+   "stoi": 0.8352,
+   "clips_scored": 1000,
+   "utmos": 4.1124
+  },
+  "focal25+upgrade": {
+   "raw_kbps": 0.325,
+   "coded_kbps": 0.2916,
+   "coded_bytes": 237425,
+   "visqol_lattice": 1.8585,
+   "visqol_polynomial": 3.5098,
+   "stoi": 0.8352,
+   "clips_scored": 1000,
+   "utmos": 4.1123
+  },
+  "focal50s": {
+   "raw_kbps": 0.55,
+   "coded_kbps": 0.378,
+   "coded_bytes": 307740,
+   "exact_round_trips": "10 of 10",
+   "visqol_lattice": 1.6325,
+   "visqol_polynomial": 3.3964,
+   "stoi": 0.8077,
+   "clips_scored": 1000,
+   "utmos": 3.7837
+  },
+  "focal50": {
+   "raw_kbps": 0.65,
+   "coded_kbps": 0.5434,
+   "coded_bytes": 442420,
+   "exact_round_trips": "10 of 10",
+   "visqol_lattice": 2.1711,
+   "visqol_polynomial": 3.7117,
+   "stoi": 0.8621,
+   "clips_scored": 1000,
+   "utmos": 4.0285
+  },
+  "focal50+upgrade": {
+   "raw_kbps": 0.65,
+   "coded_kbps": 0.5434,
+   "coded_bytes": 442420,
+   "visqol_lattice": 2.1698,
+   "visqol_polynomial": 3.7114,
+   "stoi": 0.8622,
+   "clips_scored": 1000,
+   "utmos": 4.0277
+  },
+  "mimi4": {
+   "raw_kbps": 0.55,
+   "coded_kbps": 0.3738,
+   "coded_bytes": 304341,
+   "visqol_lattice": 1.9839,
+   "visqol_polynomial": 3.5785,
+   "stoi": 0.8623,
+   "clips_scored": 1000,
+   "utmos": 3.0981
+  },
+  "mimi8": {
+   "raw_kbps": 1.1,
+   "coded_kbps": 0.8354,
+   "coded_bytes": 680176,
+   "visqol_lattice": 2.7588,
+   "visqol_polynomial": 3.9737,
+   "stoi": 0.9143,
+   "clips_scored": 1000,
+   "utmos": 3.6487
+  },
+  "mimi16": {
+   "raw_kbps": 2.2,
+   "coded_kbps": 1.8278,
+   "coded_bytes": 1488135,
+   "exact_round_trips": "10 of 10",
+   "visqol_lattice": 3.3913,
+   "visqol_polynomial": 4.253,
+   "stoi": 0.9469,
+   "clips_scored": 1000,
+   "utmos": 3.8876
+  },
+  "original": {
+   "visqol_lattice": 4.4048,
+   "visqol_polynomial": 5.0,
+   "stoi": 1.0,
+   "clips_scored": 1000,
+   "utmos": 4.0771
+  }
+ }
+}
