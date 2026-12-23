@@ -5,7 +5,6 @@ const React = require('react');
 const RDS = require('react-dom/server');
 const sharp = require('sharp');
 const fa = require('react-icons/fa');
-const R = require('./results.json'); // numbers that come from the Kaggle runs (filled after they finish)
 
 const C = {
   bg: 'F3F6FA', primary: '12355B', primaryDk: '0C2744', card: 'FFFFFF', good: '1B6FB8', goodDk: '14558F',
@@ -19,6 +18,7 @@ const STEP_DK = [C.primaryDk, C.goodDk, C.warnDk, C.critDk];
 const pres = new pptxgen();
 pres.layout = 'LAYOUT_WIDE'; // 13.333 x 7.5
 pres.title = 'Anamnesis: send the story, not the pixels';
+pres.subject = 'Semantic media codec, Problem Statement 3';
 pres.author = 'Team Sacred_coders';
 pres.theme = { headFontFace: HEAD, bodyFontFace: BODY };
 
@@ -68,29 +68,26 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     star: await icon(fa.FaStar, C.warn),
   };
 
-  // ---------------------------------------------------------------- 1. Title (orbit motif)
+  // ---------------------------------------------------------------- Title: the call crosses the valley as a description
   {
     const s = pres.addSlide({ masterName: 'DARK' });
-    const cx = 9.6, cy = 3.75;
-    for (const [w, h, rot, dash] of [[6.4, 2.1, -18, 'solid'], [6.0, 1.7, 28, 'dash'], [4.8, 1.4, 74, 'solid']])
-      s.addShape(pres.shapes.OVAL, { x: cx - w / 2, y: cy - h / 2, w, h, rotate: rot, fill: { type: 'none' }, line: { color: '56687A', width: 1, dashType: dash } });
-    s.addShape(pres.shapes.OVAL, { x: cx - 1.35, y: cy - 1.35, w: 2.7, h: 2.7, fill: { color: C.glow }, line: { color: C.glow }, shadow: sh(0.35, 18, 6) });
-    s.addShape(pres.shapes.OVAL, { x: cx - 0.95, y: cy - 1.1, w: 1.2, h: 0.9, fill: { color: 'FFD37A', transparency: 35 }, line: { type: 'none' } });
-    s.addText('ἀ', { x: cx - 1.35, y: cy - 1.35, w: 2.7, h: 2.7, fontFace: HEAD, fontSize: 80, color: C.primary, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
-    for (const [x, y, d, c] of [[6.9, 2.5, 0.22, C.good], [12.4, 2.9, 0.3, 'E2EEF9'], [7.6, 5.3, 0.16, C.warnBg], [11.7, 5.6, 0.24, C.good], [10.8, 1.4, 0.14, 'E2EEF9']])
-      s.addShape(pres.shapes.OVAL, { x, y, w: d, h: d, fill: { color: c }, line: { type: 'none' } });
-    s.addText('SAMSUNG SIC GENAI HACKATHON  ·  PROBLEM STATEMENT 3: SEMANTIC MEDIA CODEC', { x: 0.7, y: 0.7, w: 11.5, h: 0.3, fontFace: BODY, fontSize: 12, bold: true, color: 'A9C4DE', charSpacing: 2, margin: 0, isTextBox: true });
-    s.addText('Anamnesis', { x: 0.7, y: 1.9, w: 6.5, h: 1.2, fontFace: HEAD, fontSize: 66, bold: true, color: C.white, margin: 0, isTextBox: true });
-    s.addText('send the story, not the pixels', { x: 0.7, y: 3.05, w: 6.5, h: 0.6, fontFace: HEAD, fontSize: 28, italic: true, color: 'FDEBDD', margin: 0, isTextBox: true });
-    s.addText('A generative video-call codec: one photo, 69 numbers per frame, the voice and the words. A 41 s talking clip in 23.9 kB: 4.7 kb/s with sound.', { x: 0.7, y: 3.85, w: 5.9, h: 0.9, fontFace: BODY, fontSize: 15, color: 'D5E3F1', margin: 0, isTextBox: true });
+    s.background = { path: 'assets/title_hero.jpg' };
+    s.addText('SAMSUNG SIC GENAI HACKATHON  ·  PROBLEM STATEMENT 3', { x: 0.7, y: 0.6, w: 8, h: 0.3, fontFace: BODY, fontSize: 13, bold: true, color: 'F5C76B', charSpacing: 2, margin: 0, isTextBox: true });
+    s.addText('Anamnesis', { x: 0.7, y: 1.75, w: 5.4, h: 1.15, fontFace: HEAD, fontSize: 64, bold: true, color: C.white, margin: 0, isTextBox: true });
+    s.addText('Send the story, not the pixels', { x: 0.7, y: 2.9, w: 5.3, h: 0.55, fontFace: HEAD, fontSize: 25, italic: true, color: 'FFE3B0', margin: 0, isTextBox: true });
+    s.addText('A generative video-call codec: one photo, 69 numbers per frame, the voice and the words.', { x: 0.7, y: 3.65, w: 4.9, h: 0.75, fontFace: BODY, fontSize: 17, color: 'E4EDF6', margin: 0, valign: 'top', isTextBox: true });
+    const cap = (big, small, x, color) => s.addText([{ text: big, options: { fontSize: 20, bold: true, color, breakLine: true } }, { text: small, options: { fontSize: 13, color: 'E4EDF6' } }], { x, y: 4.42, w: 2.7, h: 0.75, fontFace: BODY, align: 'center', valign: 'top', margin: 0, isTextBox: true });
+    cap('92.9 MB', 'filmed by the camera', 5.94, C.white);
+    cap('23.9 kB', 'rebuilt by the receiver', 10.39, 'FFC857');
+    s.addText([{ text: '4.7 kb/s', options: { fontSize: 18, bold: true, color: 'FFC857', breakLine: true } }, { text: '41 s, with voice', options: { fontSize: 13, color: 'E4EDF6' } }], { x: 8.45, y: 3.6, w: 2.13, h: 0.65, fontFace: BODY, align: 'center', valign: 'top', margin: 0, isTextBox: true });
     s.addText([
-      { text: 'Team Sacred_coders', options: { bold: true, color: C.white, breakLine: true } },
-      { text: 'Khushi (1DS23EI028)  ·  Inchara Swamy (1DS23EI022)  ·  Kartik Mishra (1DS24EI026)', options: { color: 'D5E3F1', fontSize: 13, breakLine: true } },
-      { text: 'Dayananda Sagar College of Engineering, Bengaluru', options: { color: 'A9C4DE' } },
-    ], { x: 0.7, y: 5.55, w: 6.5, h: 1.1, fontFace: BODY, fontSize: 15, margin: 0, paraSpaceAfter: 3, isTextBox: true });
+      { text: 'Team Sacred_coders', options: { bold: true, color: C.white, fontSize: 18, breakLine: true } },
+      { text: 'Khushi (1DS23EI028)  ·  Inchara Swamy (1DS23EI022)  ·  Kartik Mishra (1DS24EI026)', options: { color: 'E4EDF6', breakLine: true } },
+      { text: 'Dayananda Sagar College of Engineering, Bengaluru', options: { color: 'B9CFE4' } },
+    ], { x: 0.7, y: 5.75, w: 11.5, h: 1.05, fontFace: BODY, fontSize: 15, margin: 0, paraSpaceAfter: 3, isTextBox: true });
   }
 
-  // ---------------------------------------------------------------- 3. Problem (bubbles on a log scale)
+  // ---------------------------------------------------------------- Problem (bubbles on a log scale)
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'The problem', 'Calls send pixels. People need the meaning.');
@@ -114,7 +111,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     s.addText('Circle sizes on a log scale.  Who feels it: people on 2G or patchy signal, small data packs, trains, villages, disaster zones.', { x: 0.6, y: 6.4, w: 12.1, h: 0.4, fontFace: BODY, fontSize: 13, italic: true, color: C.muted, margin: 0, isTextBox: true });
   }
 
-  // ---------------------------------------------------------------- 5. Architecture (winding step path)
+  // ---------------------------------------------------------------- Architecture (winding step path)
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'Architecture', 'Mneme writes, Eikon recollects, Aletheia checks');
@@ -142,7 +139,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     });
   }
 
-  // ---------------------------------------------------------------- 10. Same moment, three ways (real frames)
+  // ---------------------------------------------------------------- Same moment, three ways (real frames)
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'See it', 'Same moment, three ways: camera, Anamnesis, AV1');
@@ -162,7 +159,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
       { x: ix, y: 6.38, w: iw, h: 0.3, fontFace: BODY, fontSize: 11, italic: true, color: C.muted, margin: 0, isTextBox: true });
   }
 
-  // ---------------------------------------------------------------- 9. Benchmark
+  // ---------------------------------------------------------------- Benchmark
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'Public benchmark', '4.5× less than the lowest rate AV1 can reach');
@@ -222,10 +219,10 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     });
   }
 
-  // ---------------------------------------------------------------- 6. Semantic ladder (stacked 3D discs)
+  // ---------------------------------------------------------------- Semantic ladder (stacked 3D discs)
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
-    header(s, 'One file, three decoders', 'The semantic ladder: lose a layer, keep the call');
+    header(s, 'One file, three decoders', 'The semantic ladder: fewer layers, same person');
     const discs = [
       ['Full', '4.68', 'photo + real motion + voice + words', 'Face from the real motion; voice from Mimi tokens.', C.primary, C.primaryDk, 5.6, 4.45],
       ['Voice', '3.63', 'photo + voice + words', 'Face motion generated from the voice (Ditto).', C.good, C.goodDk, 4.4, 3.4],
@@ -246,7 +243,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
       s.addText([{ text: kb, options: { fontSize: 28, bold: true, color: col } }, { text: ' kb/s', options: { fontSize: 13, color: C.muted } }], { x: 7.5, y: ly - 0.5, w: 1.9, h: 1.0, fontFace: HEAD, valign: 'middle', margin: 0, isTextBox: true });
       s.addText([{ text: what, options: { bold: true, color: C.ink, breakLine: true } }, { text: how, options: { color: C.ink } }], { x: 9.4, y: ly - 0.5, w: 3.25, h: 1.0, fontFace: BODY, fontSize: 12, valign: 'middle', margin: 0, isTextBox: true });
     });
-    s.addText('Rates measured on our 41 s talking clip. The receiver falls back a rung automatically when a layer is lost.', { x: 0.6, y: 6.45, w: 12.1, h: 0.35, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
+    s.addText('Rates measured on our 41 s talking clip; the words rung counts after the one-time photo and voice sample. Each layer stands alone, so any rung can be decoded from the same file.', { x: 0.6, y: 6.45, w: 12.1, h: 0.35, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
   }
 
   // ---------------------------------------------------------------- What we trained (every run)
@@ -300,7 +297,39 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     });
   }
 
-  // ---------------------------------------------------------------- 13. Novelty (vertical snake)
+  // ---------------------------------------------------------------- Generative models, privacy and safety
+  {
+    const s = pres.addSlide({ masterName: 'CONTENT' });
+    header(s, 'Generative AI, used responsibly', 'What the models create, and what keeps it safe');
+    const col = (x, w, title, color, rows, ic) => {
+      card(s, x, 1.65, w, 5.15);
+      s.addText(title, { x: x + 0.3, y: 1.8, w: w - 0.6, h: 0.45, fontFace: HEAD, fontSize: 19, bold: true, color, margin: 0, isTextBox: true });
+      const step = 4.3 / rows.length;
+      rows.forEach(([t, d], i) => {
+        const y = 2.4 + i * step;
+        s.addShape(pres.shapes.OVAL, { x: x + 0.3, y: y + (step - 0.44) / 2, w: 0.44, h: 0.44, fill: { color }, line: { type: 'none' } });
+        s.addImage({ data: ic[i], x: x + 0.42, y: y + (step - 0.2) / 2, w: 0.2, h: 0.2 });
+        s.addText([{ text: t, options: { bold: true, fontSize: 14.5, color: C.ink, breakLine: true } }, { text: d, options: { fontSize: 13, color: C.ink } }], { x: x + 0.95, y, w: w - 1.2, h: step, fontFace: BODY, valign: 'middle', margin: 0, isTextBox: true });
+      });
+    };
+    col(0.6, 5.95, 'Open models we build on', C.good, [
+      ['LivePortrait', 'reads the face motion, then paints every frame from one photo'],
+      ['Mimi', 'turns the voice into tokens, and tokens back into the voice'],
+      ['Ditto', 'invents the face motion from the voice alone'],
+      ['Chatterbox', 'speaks the words in the person\'s own voice'],
+      ['SD-Turbo', 'the teacher of our own film-style cartoon network'],
+      ['Whisper', 'writes the words and their times, for captions and search'],
+    ], [I.video, I.mic, I.smile, I.users, I.image, I.font]);
+    col(6.8, 5.95, 'Privacy and safety built in', C.crit, [
+      ['Guarded voice clone', 'consent file, own sample only, offline, and watermarked or not written at all'],
+      ['Signed files', 'an Ed25519 signature exposes a single changed bit'],
+      ['Your face can stay home', 'cartoon calls never send the real face; the 3D character is chosen from 14 bytes'],
+      ['Your room can stay home', 'the background is blurred on the sender, before encoding'],
+      ['Public training data only', 'no recording of the team was used to train a model'],
+    ], [I.lock, I.shield, I.smile, I.image, I.flask]);
+  }
+
+  // ---------------------------------------------------------------- Novelty (vertical snake)
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'What is new', 'Eight things Anamnesis adds to prior work');
@@ -327,7 +356,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     });
   }
 
-  // ---------------------------------------------------------------- 14. Where we lose
+  // ---------------------------------------------------------------- Where we lose
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'Honest limits', 'Where we lose, and what viewers said');
@@ -348,7 +377,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     });
   }
 
-  // ---------------------------------------------------------------- 15. Impact and next steps (step row)
+  // ---------------------------------------------------------------- Impact and next steps (step row)
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'Impact and next steps', 'Who it helps, and what we build next');
@@ -372,7 +401,23 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
       circleNum(s, x + 0.25, 5.55, 0.45, STEP[i], String(i + 1), 13);
       s.addText(t, { x: x + 0.6, y: 5.2, w: 2.3, h: 0.75, fontFace: BODY, fontSize: 12.5, color: C.ink, valign: 'middle', margin: 0, isTextBox: true });
     });
-    s.addText('Built at zero cost: open models, free Kaggle GPUs, a laptop with no NVIDIA GPU.  Thank you. The live demo is running.', { x: 0.85, y: 6.2, w: 11.6, h: 0.4, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
+    s.addText('Built at zero cost: open models, free Kaggle GPUs, a laptop with no NVIDIA GPU.', { x: 0.85, y: 6.2, w: 11.6, h: 0.4, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
+  }
+
+  // ---------------------------------------------------------------- Thank you: the same valley, in the morning
+  {
+    const s = pres.addSlide({ masterName: 'DARK' });
+    s.background = { path: 'assets/closing_dawn.jpg' };
+    s.addText('Thank you', { x: 0.7, y: 1.5, w: 6.5, h: 1.15, fontFace: HEAD, fontSize: 64, bold: true, color: C.white, margin: 0, isTextBox: true });
+    s.addText('When the link is weak, you should not have to disappear.', { x: 0.7, y: 2.7, w: 5.4, h: 0.95, fontFace: HEAD, fontSize: 23, italic: true, color: 'FFE3B0', margin: 0, valign: 'top', isTextBox: true });
+    s.addText('Questions welcome. The live demo is ready to try.', { x: 0.7, y: 3.85, w: 5.4, h: 0.4, fontFace: BODY, fontSize: 17, color: C.white, margin: 0, isTextBox: true });
+    s.addText([
+      { text: 'Team Sacred_coders', options: { bold: true, fontSize: 18, breakLine: true } },
+      { text: 'Khushi  ·  1DS23EI028', options: { breakLine: true } },
+      { text: 'Inchara Swamy  ·  1DS23EI022', options: { breakLine: true } },
+      { text: 'Kartik Mishra  ·  1DS24EI026', options: { breakLine: true } },
+      { text: 'github.com/Kartik-ra/anamnesis', options: { color: 'FFE3B0' } },
+    ], { x: 0.7, y: 4.9, w: 5.4, h: 1.85, fontFace: BODY, fontSize: 16, color: C.white, margin: 0, paraSpaceAfter: 4, valign: 'top', isTextBox: true });
   }
 
   await pres.writeFile({ fileName: 'Anamnesis_Sacred_coders.pptx' });

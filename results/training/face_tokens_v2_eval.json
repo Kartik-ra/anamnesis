@@ -6,4 +6,4 @@
  "face_tokens2_q6": {"kbps_tokens_with_prior": 0.403, "kbps_total_with_pose": 1.264, "pose_err_deg": [0.088, 0.088, 0.088], "expr_corr": 0.4786, "rmse_expr": 0.00624},
  "face_tokens2_q8": {"kbps_tokens_with_prior": 0.458, "kbps_total_with_pose": 1.32, "pose_err_deg": [0.088, 0.088, 0.088], "expr_corr": 0.4796, "rmse_expr": 0.00624},
  "test_set": "240 clips as 4 calls (one per actor), 22735 frames (15.2 min), actors never seen in training",
- "source": "Kaggle notebook6a2933ed87 v1, log copied 19 Dec 2026"}
+ "source": "training log of kaggle/face_tokens_v2/"}

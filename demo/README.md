@@ -1,9 +1,8 @@
 # Demo: see Anamnesis working
 
-Start with **[demo_video.mp4](demo_video.mp4)** (2 min 10 s). One valley, one weak tower, and a call that will not go through.
-The valley and everything in it are 3D, made with our own Python code and Blender ([how](film3d/README.md)). The faces on the
-screens, the moving face points, the rebuilt voice and every number are the project's real outputs. The person in the videos is a
-team member, recorded with consent.
+Start with **[demo_video.mp4](demo_video.mp4?raw=true)** (2 min 10 s, 1080p with sound), produced by the team in Blender and Python.
+The faces, the rebuilt voice and every number in it are real project outputs. The person in the videos is a team member, recorded
+with consent. The video links on this page download the file at full quality.
 
 ## The live call, step by step
 
@@ -21,10 +20,10 @@ Anamnesis actually sent; the ordinary call (VP8) runs on the same simulated link
 
 | File | What it shows |
 |---|---|
-| [genai_decoder/talking_with_voice.mp4](genai_decoder/talking_with_voice.mp4) | 41 s talking clip. Left: camera (never sent). Middle: Anamnesis from the 23.9 kB file, 4.7 kb/s with the voice. Right: AV1 in call mode, asked for 5.8 kb/s; it could not go below 21 kb/s and still smears |
-| [genai_decoder/silent_looking_around.mp4](genai_decoder/silent_looking_around.mp4) | 32 s silent clip with large head turns: one photo and motion at 3.5 kb/s against AV1 with the same total bytes (made with version 1 of the file) |
-| [genai_decoder/repair_layer_hands.mp4](genai_decoder/repair_layer_hands.mp4) | the face generator cannot draw hands; the repair layer sends real pixels only where and while hands move (hands visible in 38 % of frames instead of 1.5 %) |
-| [genai_decoder/film_style_cartoon.mp4](genai_decoder/film_style_cartoon.mp4) | 12 s film-style cartoon (SD-Turbo, 2.8 s per frame offline) driven by the same motion and voice; only the cartoon is ever sent |
+| [genai_decoder/talking_with_voice.mp4](genai_decoder/talking_with_voice.mp4?raw=true) | 41 s talking clip. Left: camera (never sent). Middle: Anamnesis from the 23.9 kB file, 4.7 kb/s with the voice. Right: AV1 in call mode, asked for 5.8 kb/s; it could not go below 21 kb/s and still smears |
+| [genai_decoder/silent_looking_around.mp4](genai_decoder/silent_looking_around.mp4?raw=true) | 32 s silent clip with large head turns: one photo and motion at 3.5 kb/s against AV1 with the same total bytes (made with version 1 of the file) |
+| [genai_decoder/repair_layer_hands.mp4](genai_decoder/repair_layer_hands.mp4?raw=true) | the face generator cannot draw hands; the repair layer sends real pixels only where and while hands move (hands visible in 38 % of frames instead of 1.5 %) |
+| [genai_decoder/film_style_cartoon.mp4](genai_decoder/film_style_cartoon.mp4?raw=true) | 12 s film-style cartoon (SD-Turbo, 2.8 s per frame offline) driven by the same motion and voice; only the cartoon is ever sent |
 
 ## One file, three decoders (the semantic ladder)
 
@@ -32,9 +31,9 @@ The same `.anam` file played with fewer layers each time:
 
 | File | Rate | What the receiver gets |
 |---|---|---|
-| [semantic_ladder/1_full_4.7kbps.mp4](semantic_ladder/1_full_4.7kbps.mp4) | 4.7 kb/s | photo, motion, voice, words |
-| [semantic_ladder/2_voice_only_3.6kbps.mp4](semantic_ladder/2_voice_only_3.6kbps.mp4) | 3.6 kb/s | photo and voice; the face motion is generated from the voice (Ditto) |
-| [semantic_ladder/3_words_only_0.18kbps.mp4](semantic_ladder/3_words_only_0.18kbps.mp4) | 0.18 kb/s (2.47 kb/s with the one-time photo and 8 s voice sample) | words only, spoken in the speaker's own voice (consent file, offline, watermarked) |
+| [semantic_ladder/1_full_4.7kbps.mp4](semantic_ladder/1_full_4.7kbps.mp4?raw=true) | 4.7 kb/s | photo, motion, voice, words |
+| [semantic_ladder/2_voice_only_3.6kbps.mp4](semantic_ladder/2_voice_only_3.6kbps.mp4?raw=true) | 3.6 kb/s | photo and voice; the face motion is generated from the voice (Ditto) |
+| [semantic_ladder/3_words_only_0.18kbps.mp4](semantic_ladder/3_words_only_0.18kbps.mp4?raw=true) | 0.18 kb/s (2.47 kb/s with the one-time photo and 8 s voice sample) | words only, spoken in the speaker's own voice (consent file, offline, watermarked) |
 
 Rates are for version 2 of the file. The pictures of the lower two steps were painted from the version 1 photo of the same moment.
 

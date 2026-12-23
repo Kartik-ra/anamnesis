@@ -4,16 +4,15 @@ A semantic codec for talking-person video. The sender describes the person (one 
 frame, voice tokens, the words and events such as "smiles"), and a generative decoder rebuilds the face, the
 expressions and the voice from that description alone.
 
-Samsung Innovation Campus Hackathon 2026 · AI/GenAI track · Problem Statement 3, *Semantic Media Codec* · Round 2,
-Design & Prototype
+Samsung Innovation Campus Hackathon 2026 · AI/GenAI track · Problem Statement 3, *Semantic Media Codec*
 
 **Team Sacred_coders:** Khushi (1DS23EI028) · Inchara Swamy (1DS23EI022) · Kartik Mishra (1DS24EI026)
 
 | | |
 |---|---|
-| **Demo video** (2 min 10 s) | [demo/demo_video.mp4](demo/demo_video.mp4) · every demo in [demo/](demo/README.md) |
+| **Demo video** (2 min 10 s) | [demo/demo_video.mp4](demo/demo_video.mp4?raw=true) · every demo in [demo/](demo/README.md) |
 | **Report** (26 pages) | [report/REPORT.pdf](report/REPORT.pdf) · [Markdown version](report/REPORT.md) |
-| **Slides** (12 slides) | [presentation/Anamnesis_Sacred_coders.pptx](presentation/Anamnesis_Sacred_coders.pptx) |
+| **Slides** (14 slides) | [presentation/Anamnesis_Sacred_coders.pptx](presentation/Anamnesis_Sacred_coders.pptx) |
 | **Results** (all measured numbers) | [results/](results/README.md) |
 | **Live prototype** (runs in a browser) | [live/](live/README.md) |
 | **GenAI pipeline** (encoder, `.anam` file, decoder) | [genai/](genai/README.md) |
@@ -21,20 +20,18 @@ Design & Prototype
 
 ## Watch it work
 
-[![Anamnesis: send the story, not the pixels](demo/screens/demo_video_poster.jpg)](demo/demo_video.mp4)
+[![Anamnesis demo video, moving preview](demo/screens/demo_video_preview.webp)](demo/demo_video.mp4?raw=true)
 
-[demo/demo_video.mp4](demo/demo_video.mp4): one valley, one weak tower, and a call that will not go through. The valley, the
-falling pixel blocks and the logo are 3D, simulated and rendered from our own Python code in Blender; the music and effects are
-synthesised in Python. The faces on the screens, the moving face points, the caller's rebuilt voice and every number are the
-project's real outputs. How it was made: [demo/film3d/](demo/film3d/README.md). The [demo folder](demo/README.md) also has the
-full side-by-side decode, the three ladder rungs, the voice comparison and the real 24 kB `.anam` file.
+**[▶ Get the full demo video](demo/demo_video.mp4?raw=true)** (2 min 10 s, 1080p with sound, 46 MB; it downloads, then plays in
+any player). Produced by the team in Blender and Python; the faces, the rebuilt voice and every number are real project outputs.
+More clips, voice samples and the real 24 kB `.anam` file are in the [demo folder](demo/README.md).
 
 ## What it looks like
 
 **The same moment, three ways.** At 4.7 kb/s with the voice included, Anamnesis keeps the face. AV1 was asked for
 5.8 kb/s, could not go that low, used 21.4 kb/s for the picture alone, and still breaks into blocks.
 
-[![The camera, Anamnesis at 4.7 kb/s, AV1 at 21.4 kb/s](demo/screens/compare_camera_anamnesis_av1.jpg)](demo/genai_decoder/talking_with_voice.mp4)
+[![The camera, Anamnesis at 4.7 kb/s, AV1 at 21.4 kb/s](demo/screens/compare_camera_anamnesis_av1.jpg)](demo/genai_decoder/talking_with_voice.mp4?raw=true)
 
 **The same motion numbers can drive a cartoon.** The film-style cartoon is repainted from the key photo by a 4.4 M-parameter
 network we distilled from SD-Turbo. It follows the speaker's mouth, eyes and brows, and the real face never leaves the sender.
@@ -147,8 +144,7 @@ The offline GenAI pipeline (Python 3.12, about 3 GB of models downloaded on firs
 
 - The voice clone runs only on the sender's own machine, needs a consent file, uses only the clip's own voice sample
   and refuses to write audio unless its watermark is detected.
-- The demo videos show a team member, with consent. Raw camera recordings and voice-clone material stay on the
-  laptop.
+- The demo videos show a team member, with consent. Raw camera recordings and voice-clone files are not published.
 - The photoreal decoder is not real time on our laptop (2.7 s per frame; 7.9 frames/s on a T4). Large head turns
   smear, hands are softer than the face, and side by side viewers still tell the picture from the camera (14 of 15 answers).
   The report's section 13 lists every known failure.

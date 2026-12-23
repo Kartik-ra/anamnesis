@@ -72,7 +72,6 @@ For the app, report and Kaggle:
     $P make_voice.py runs/<name> [start] [len]        # blind voice rating clips for the app
     $P publish_ladder.py runs/<name>                  # ladder videos + their rates for the app
     python make_kaggle.py runs/<name>/clip.anam       # ../kaggle/anamnesis_gpu_decode.ipynb (decoder + GPU benchmark)
-    sh scripts/finish_talk.sh / scripts/finish_talk2.sh             # the exact sequence used for the talking test clip
 
 ## Evaluation (`metrics.py`, following section 12 and 14 of the problem statement)
 

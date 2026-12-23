@@ -69,8 +69,8 @@ link hurts most.
 | Learned discrete tokens | SoundStream / Mimi residual vector quantisation | We apply the same idea to facial motion: **face tokens** (section 6.3), trained by us on public data. |
 
 **Where Anamnesis sits.** Each work above covers one point or one band of the range. Anamnesis covers the whole range in
-one file, from words alone (~0.4 kb/s after one-time items) through the real voice to the real motion (8 kb/s). It
-falls back between levels, has a repair layer for what the generator cannot draw, and adds a learned token layer, a
+one file, from words alone (0.18 kb/s after one-time items) through the real voice (3.6 kb/s) to the real motion (4.7 kb/s).
+Every level is decoded from the same file (the level is chosen by hand today). It has a repair layer for what the generator cannot draw, and adds a learned token layer, a
 public benchmark and safeguards against misuse of the cloned voice.
 
 ## 3. System architecture
@@ -231,7 +231,7 @@ is measured, not assumed.
 **The words rung still sounds like the speaker.** The receiver gets one 8 s **voice sample** (8 s of the speaker's
 Mimi tokens, 2.2 kB, sent once like the key photo) and clones the voice from it with Chatterbox, a 0.5B zero-shot
 text-to-speech model. We scored three voices only on audio after the sample (10.4 s onward), so the clone is never
-judged on what it heard (`genai/eval_clone.py`, raw numbers kept on the laptop because they include the speaker's words):
+judged on what it heard (`genai/eval_clone.py`, raw numbers are not published because they include the speaker's words):
 
 | Voice in the words rung | Speaker similarity (WavLM, 0.86 = same person) | Word error vs what was said | Speech/silence rhythm match |
 |---|---|---|---|
@@ -310,7 +310,7 @@ still recognisably the same person (identity 0.88 vs 0.93, section 10.4). Two mo
 Next steps that follow from this: more training data (VoxCeleb-scale), a larger tokenizer, and training the prior on
 token *sequences* from many speakers before using it for concealment.
 
-**Face tokens v2 (19 Dec, `kaggle/face_tokens_v2/`).** v1's weak spots were expressions and head angle, so v2 sent
+**Face tokens v2 (`kaggle/face_tokens_v2/`).** v1's weak spots were expressions and head angle, so v2 sent
 head pose through our classic codec, coded expressions relative to the key photo, and used a bigger model (40,000
 steps, 4.5 h on a Kaggle T4, same 20 training and 4 unseen test speakers). Results (`results/training/face_tokens_v2_eval.json`):
 
@@ -321,11 +321,11 @@ steps, 4.5 h on a Kaggle T4, same 20 training and 4 unseen test speakers). Resul
 | Face tokens v2, 1–8 tokens | 0.95–1.32 (pose 0.86 + tokens) | 0.09° | 0.45–0.48 |
 
 Head angle is fixed, but expressions got **worse** than v1, and they stay flat whether 1 or 8 tokens are sent, while
-the training error fell almost to zero. We found the cause on 22 December: the training loader skipped every clip
+the training error fell almost to zero. We later found the cause: the training loader skipped every clip
 shorter than its 128-frame window, and only 4 of the 2,760 RAVDESS speech clips we extracted are that long, so v2 memorised a handful
 of clips. The loader is fixed (64-frame windows, and it now prints how many clips it uses). v2 is not used; v3 below replaces it.
 
-**Face tokens v3 (22 Dec, `genai/face_tokens_v3.py`, notebooks in `kaggle/codec_v2/`).** v3 replaces the learned codebooks
+**Face tokens v3 (`genai/face_tokens_v3.py`, notebooks in `kaggle/codec_v2/`).** v3 replaces the learned codebooks
 with residual finite scalar quantisation and trains on four times the data: 4,748 clips, 4.94 h, from RAVDESS, HDTF and
 CelebV-HQ. On three RAVDESS actors kept out of training, expression correlation is 0.885 at 8 levels and 0.786 at 4
 (`results/training/face_tokens_v3_eval.json`). Two cautions: the best checkpoint was chosen on those same three
@@ -334,7 +334,7 @@ comparable. Rendered on our own clip, which no version was trained on (expressio
 painted face), tokens reach 0.94 at 8 levels and 0.89 at 4, against 0.98 for the normal motion layer
 (section 11.6). v3 is therefore an option for very thin links (`encode.py --tokens 4`), not the default.
 
-**A stricter test, with people kept apart (23 Dec, `kaggle/codec_v2/face_job.py`).** To remove the first caution we trained the
+**A stricter test, with people kept apart (`kaggle/codec_v2/face_job.py`).** To remove the first caution we trained the
 same design again with every person or source video in only one group: 242 to train (3.76 h), 28 to choose the checkpoint,
 and 49 for one final test. The test scored 371 clips, studio and real-world video together
 (`results/training/face_tokens_held_out_people.json`). Rates are real arithmetic-coded bytes, without head pose:
@@ -423,7 +423,7 @@ with the random seed; the hair and clothes are repainted, so they are the model'
 copy. The model is SD-Turbo (Stability AI Community Licence: fine for research and a prototype, not free for
 large-scale commercial use).
 
-**The trained cartoon network (19 Dec, `kaggle/toon_student/`, `live/src/render/toonNet.js`).** To drop the 9 s wait
+**The trained cartoon network (`kaggle/toon_student/`, `live/src/render/toonNet.js`).** To drop the 9 s wait
 and the helper window, we distilled SD-Turbo into a small network of our own. SD-Turbo cartoonised 10,000 public
 faces (FFHQ, 256 px) on a Kaggle T4; a 4.4 M-parameter U-Net then learned to copy it in one pass (L1 + LPIPS, inputs
 degraded like webcam frames, 120 min). On 300 held-out faces its cartoons look very close to SD-Turbo's
@@ -562,13 +562,13 @@ dozen answers the interval is wide.
 | Picture: "which one is real?" | Answers | Picked the real one | Fooled |
 |---|---|---|---|
 | Pilot, 18 Dec: most likely one viewer who knew the clips | 10 | 10 | 0 |
-| New viewers, 23 Dec | 5 | 4 | 1 |
+| New viewers | 5 | 4 | 1 |
 | **Together** | **15** | **14** | **1 (7 %, 95 % Wilson interval 1–30 %)** |
 
 | Voice: naturalness from 1 to 5 | Original | Anamnesis (tokens, 2.2 kb/s) | Opus, 6 kb/s |
 |---|---|---|---|
 | Pilot, 18 Dec (2 ratings, most likely one listener) | 5.0 | 4.0 | 2.0 |
-| New listeners, 23 Dec (2 ratings) | 3.5 | 3.5 | 2.0 |
+| New listeners (2 ratings) | 3.5 | 3.5 | 2.0 |
 | **Mean of the 4 ratings** | **4.25** | **3.75** | **2.0** |
 
 **What it means.** The two halves of the codec come out differently. **The picture can still be told apart** from the
@@ -854,7 +854,7 @@ HP Envy x360, Intel Core i5-1335U, 16 GB RAM, Intel Iris Xe integrated graphics,
 
 Every stage ran as its own process on a 4 s piece of the talking clip (100 frames), monitored by
 `genai/profile_run.py`: wall time, resident memory of the whole process tree (peak and average), CPU use in cores, and
-the integrated GPU's 3D-engine use from Windows performance counters (`genai/scripts/profile_all.sh`, raw numbers in
+the integrated GPU's 3D-engine use from Windows performance counters (raw numbers in
 `results/compute/compute_profile.json`).
 
 | Stage | Side | Wall time (4 s clip) | Peak memory | Average memory | CPU cores busy | GPU average / peak |
@@ -943,7 +943,7 @@ sending over a bad link to a stronger receiver, or archives that are rendered on
 6. **Learned key-photo policy** and per-person fine-tuning (a small LoRA) for better turns.
 
 7. **Lip-reading as a check, not a channel.** Visual speech recognition maps mouth shapes (visemes) to words; it is
-   hard because several sounds share one viseme (p/b/m look the same). The viral claim that "GPT-6.3 Astra reads
+   hard because several sounds share one viseme (p/b/m look the same). The recent claim that "GPT-6.3 Astra reads
    lips" is weaker than it sounds: in the one reported test (Alex Volkov, 16 Dec 2026, a 53 s silent clip of 184
    words) the model **alone got 15 words right (8.2 %)**, and **71.7 %** came only after adding four specialist
    lip-reading models and cloud GPUs. These are the experimenter's own numbers, not a benchmark, and The Verge's own
@@ -968,12 +968,12 @@ We went through every stage of the pipeline and asked whether training a model o
 | Voice-token storage | prior for all 16 codebooks, **trained by us** (11.6, 11.7) | more speakers and noisier recordings: the new model was weak on the first codebook of our own voice | maybe; most of the lossless saving is taken |
 | Lips from voice (`lips.py`) | ridge regression, **fitted per speaker** in seconds | a small network on many speakers | maybe; the ridge model already works per call |
 | Lost-packet guessing | **trained** prior, lost to "hold the last frame" (6.3) | — | no, the simple method won |
-| Film-style cartoon | **trained by us** (19 Dec): 4.4 M network distilled from SD-Turbo, 2.6 s in the browser (6.5) | — | done; per-frame restyling still left seams |
+| Film-style cartoon | **trained by us**: 4.4 M network distilled from SD-Turbo, 2.6 s in the browser (6.5) | — | done; per-frame restyling still left seams |
 | Live cartoon mouth | warped texture, teeth approximate | a small mouth-inpainting network | still open; restyled samples did not solve it (6.5) |
 | Face generator (LivePortrait) | pretrained | fine-tuning on the caller | no on a laptop; too slow and needs consent per person |
 | Speech recognition, voice tokens, voice clone | pretrained Whisper, Mimi, Chatterbox | — | no; these are large and already better than we could train |
 
-On 19 December we trained two of them on Kaggle: the cartoon network (done, in the app) and a bigger face-token model (v2, see 6.3), which fixed head angle but lost on expressions and is not used. The rest are future work.
+We trained two of them on Kaggle: the cartoon network (done, in the app) and a bigger face-token model (v2, see 6.3), which fixed head angle but lost on expressions and is not used. The rest are future work.
 
 ## 15. Conclusion
 
@@ -1012,5 +1012,4 @@ from computer vision, and Shannon and Weaver's separation of the semantic and te
 See `genai/README.md` (offline GenAI codec) and `README.md` (live app). All models are free and open:
 LivePortrait (MIT), Mimi (CC-BY 4.0), Whisper (MIT), YuNet and SFace (OpenCV zoo), MediaPipe (Apache 2.0),
 WavLM-plus-sv (MIT, used only for the speaker-similarity metric), Ditto (Apache 2.0, the voice and words rungs), Chatterbox (MIT, the cloned voice of the words rung).
-The exact command sequence for the talking clip is in `genai/scripts/finish_talk.sh`, `finish_talk2.sh` and `finish_talk3.sh`;
-the compute profile in `genai/scripts/profile_all.sh`; the GPU numbers in `results/compute/gpu_kaggle_t4.json` (its notebook is left out of the submission zip because it embeds a team member's photo; `genai/make_kaggle.py` rebuilds it); the public benchmark in `kaggle/anamnesis_train_face_tokens.ipynb` and `colab/anamnesis_benchmark_standard.ipynb`, raw results in `results/`.
+The command for each step is listed in `genai/README.md`; the GPU numbers in `results/compute/gpu_kaggle_t4.json` (notebook: `kaggle/anamnesis_gpu_decode.ipynb`); the public benchmark in `kaggle/anamnesis_train_face_tokens.ipynb` and `colab/anamnesis_benchmark_standard.ipynb`, raw results in `results/`.

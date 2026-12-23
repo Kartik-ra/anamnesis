@@ -4,7 +4,7 @@
   "description": "Builds Anamnesis_Sacred_coders.pptx (node build.js)",
   "main": "index.js",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "build": "node build.js && python strip_dirs.py Anamnesis_Sacred_coders.pptx"
   },
   "keywords": [],
   "author": "",

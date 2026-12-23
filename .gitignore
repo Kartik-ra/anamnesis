@@ -1,5 +1,4 @@
-# Raw recordings and voice-clone material stay on the laptop.
-# The demo videos (demo/, live/public/) show a team member with consent.
+# Raw recordings and working files
 genai/runs/
 *.wav
 **/clone/
@@ -28,10 +27,5 @@ Thumbs.db
 
 # Office lock files
 ~$*
-# Full-bitrate film master (over GitHub's 100 MB limit); the repo has the web encode
+# Large video masters
 demo/*_master.mp4
-make_submission.py
-# Earlier film tests, kept only on the laptop
-demo/film2/
-demo/anamnesis_cinematic_film*.mp4
-kaggle/film2/
