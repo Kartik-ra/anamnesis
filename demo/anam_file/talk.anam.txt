@@ -1,11 +1,14 @@
-runs/talk/clip.anam: 40,921 bytes for 41.0 s  ->  7.99 kb/s including the photo
-  PHOT   13,059 B   2.55 kb/s
-  MOTN   14,388 B   2.81 kb/s
-  VOIC   11,264 B   2.20 kb/s
-  WORD    1,254 B   0.24 kb/s
-  EVNT      454 B   0.09 kb/s
-  key photos at 0.0 s (13,050 B)
-  META  {"fps": 25, "frames": 1024, "size": 512, "key_frames": [21], "photo_codec": "av1-still", "motion": {"codec": "anamnesis-lp69", "entropy": "lzma", "raw_bytes": 19052, "lo": [-45.0, -45.0, -45.0, -1.0, -1.0, 0.6000000238418579, -0.23999999463558197], "hi": [45.0, 45.0, 45.0, 1.0, 1.0, 2.200000047683716, 0.23999999463558197]}, "decoder": {"video": "LivePortrait (warmshao/FasterLivePortrait onnx)", "voice": "kyutai/mimi"}, "voice": {"sr": 24000, "codebooks": 16, "tokens": 512, "rate_hz": 12.5}}
+talk.anam: 24,047 bytes for 41.0 s  ->  4.70 kb/s including the photo
+  META      317 B   0.06 kb/s
+  PHOT    9,521 B   1.86 kb/s
+  MOTN    5,344 B   1.04 kb/s
+  VOIC    8,109 B   1.58 kb/s
+  WORD      521 B   0.10 kb/s
+  EVNT      102 B   0.02 kb/s
+  SIGN      104 B   0.02 kb/s
+  HASH       24 B   0.00 kb/s
+  key photos at 0.0 s (9,504 B)
+  META  {"fps": 25, "frames": 1024, "size": 512, "key_frames": [21], "photo_codec": "av1-still", "motion": {"codec": "anamnesis-lp69", "entropy": "context"}, "decoder": {"video": "LivePortrait (warmshao/FasterLivePortrait onnx)", "voice": "kyutai/mimi"}, "voice": {"sr": 24000, "codebooks": 16, "tokens": 512, "rate_hz": 12.5, "entropy": "prior"}}
   WORD  "Hi, I am calling you from a video call that uses almost no internet at all. Right now my camera isn't sending a video, sending a description of me where my head is turning when i smile and when i raise my eyebrows and what i'm saying on your side ai reveals my face and my voice from that description the whole call fits in about 5 kilobits per second that's less than a single whatsapp voice note so even on a weak nuji signal uh in a village or on a train we can still see each other pretty cool right bye"
   EVNT
       2.57-  8.55 s  says: Hi, I am calling you from a video call that uses almost no internet at all.

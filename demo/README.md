@@ -1,16 +1,9 @@
 # Demo: see Anamnesis working
 
-Start with **[anamnesis_film.mp4](anamnesis_film.mp4)** (2 min 41 s, narrated walkthrough). A field engineer at a remote wind farm
-needs the control room, and the network is thin. The wind farm and control-room scenes are dramatised: generated with
-the open LTX-Video model on a free Colab GPU and labelled "AI-generated" on screen. Every shot of the codec working
-is a real recording, and every number comes from `results/`. How it was made: [film/PRODUCTION_PLAN.md](film/PRODUCTION_PLAN.md). The person in the videos is a
+Start with **[demo_video.mp4](demo_video.mp4)** (2 min 10 s). One valley, one weak tower, and a call that will not go through.
+The valley and everything in it are 3D, made with our own Python code and Blender ([how](film3d/README.md)). The faces on the
+screens, the moving face points, the rebuilt voice and every number are the project's real outputs. The person in the videos is a
 team member, recorded with consent.
-
-| Watch | Length | What it shows |
-|---|---|---|
-| [anamnesis_film.mp4](anamnesis_film.mp4) | 2:41 | Dramatised wind-farm story; what the `.anam` file carries; the photoreal decoder against AV1; the film-style cartoon; the live call (4 kb/s, 40 % loss, blur, cartoon, 3D avatar, 3D head); the benchmark (AV1 wins LPIPS and PSNR, shown); the ladder; our GPU limit |
-| [how_it_works.mp4](how_it_works.mp4) | 3:36 | Earlier walkthrough with a synthetic voice. The idea, the `.anam` file, the architecture, the ladder, the benchmark, then the live call: start, 4 kb/s link, 40 % packet loss, background blur, film-style cartoon, 3D cartoon avatar, 3D head, end call |
-| [anamnesis_demo.mp4](anamnesis_demo.mp4) | 2:17 | The GenAI decoder: original camera against the photoreal reconstruction from the 40.9 kB file, with the voice regenerated from tokens, then the semantic ladder |
 
 ## The live call, step by step
 
@@ -28,8 +21,8 @@ Anamnesis actually sent; the ordinary call (VP8) runs on the same simulated link
 
 | File | What it shows |
 |---|---|
-| [genai_decoder/talking_with_voice.mp4](genai_decoder/talking_with_voice.mp4) | 41 s talking clip. Left: camera (never sent). Middle: Anamnesis from the 40.9 kB file, 8.0 kb/s with the voice. Right: AV1 asked for the same bytes; it could not go below 21 kb/s and still smears |
-| [genai_decoder/silent_looking_around.mp4](genai_decoder/silent_looking_around.mp4) | 32 s silent clip with large head turns: one photo and motion at 3.5 kb/s against AV1 with the same total bytes |
+| [genai_decoder/talking_with_voice.mp4](genai_decoder/talking_with_voice.mp4) | 41 s talking clip. Left: camera (never sent). Middle: Anamnesis from the 23.9 kB file, 4.7 kb/s with the voice. Right: AV1 in call mode, asked for 5.8 kb/s; it could not go below 21 kb/s and still smears |
+| [genai_decoder/silent_looking_around.mp4](genai_decoder/silent_looking_around.mp4) | 32 s silent clip with large head turns: one photo and motion at 3.5 kb/s against AV1 with the same total bytes (made with version 1 of the file) |
 | [genai_decoder/repair_layer_hands.mp4](genai_decoder/repair_layer_hands.mp4) | the face generator cannot draw hands; the repair layer sends real pixels only where and while hands move (hands visible in 38 % of frames instead of 1.5 %) |
 | [genai_decoder/film_style_cartoon.mp4](genai_decoder/film_style_cartoon.mp4) | 12 s film-style cartoon (SD-Turbo, 2.8 s per frame offline) driven by the same motion and voice; only the cartoon is ever sent |
 
@@ -39,20 +32,22 @@ The same `.anam` file played with fewer layers each time:
 
 | File | Rate | What the receiver gets |
 |---|---|---|
-| [semantic_ladder/1_full_8.0kbps.mp4](semantic_ladder/1_full_8.0kbps.mp4) | 8.0 kb/s | photo, motion, voice, words |
-| [semantic_ladder/2_voice_only_5.2kbps.mp4](semantic_ladder/2_voice_only_5.2kbps.mp4) | 5.2 kb/s | photo and voice; the face motion is generated from the voice (Ditto) |
-| [semantic_ladder/3_words_only_0.43kbps.mp4](semantic_ladder/3_words_only_0.43kbps.mp4) | 0.43 kb/s (3.41 kb/s with the one-time photo and 8 s voice sample) | words only, spoken in the speaker's own voice (consent file, offline, watermarked) |
+| [semantic_ladder/1_full_4.7kbps.mp4](semantic_ladder/1_full_4.7kbps.mp4) | 4.7 kb/s | photo, motion, voice, words |
+| [semantic_ladder/2_voice_only_3.6kbps.mp4](semantic_ladder/2_voice_only_3.6kbps.mp4) | 3.6 kb/s | photo and voice; the face motion is generated from the voice (Ditto) |
+| [semantic_ladder/3_words_only_0.18kbps.mp4](semantic_ladder/3_words_only_0.18kbps.mp4) | 0.18 kb/s (2.47 kb/s with the one-time photo and 8 s voice sample) | words only, spoken in the speaker's own voice (consent file, offline, watermarked) |
+
+Rates are for version 2 of the file. The pictures of the lower two steps were painted from the version 1 photo of the same moment.
 
 ## The voice
 
 | File | What it is |
 |---|---|
 | [voice/1_original.m4a](voice/1_original.m4a) | the microphone |
-| [voice/2_anamnesis_2.2kbps.m4a](voice/2_anamnesis_2.2kbps.m4a) | regenerated from Mimi voice tokens at 2.2 kb/s (speaker similarity 0.99) |
+| [voice/2_anamnesis_2.2kbps.m4a](voice/2_anamnesis_2.2kbps.m4a) | regenerated from Mimi voice tokens (speaker similarity 0.99). The tokens take 2.2 kb/s, or 1.6 kb/s with our voice prior, for the same sound |
 | [voice/3_opus_6kbps.m4a](voice/3_opus_6kbps.m4a) | an ordinary codec (Opus) at 6 kb/s, for comparison |
 
 ## The file itself
 
-[anam_file/talk.anam](anam_file/talk.anam) is the real 40,921-byte file behind the talking clip, and
+[anam_file/talk.anam](anam_file/talk.anam) is the real file behind the talking clip, signed (24,047 bytes; 23,943 without the signature), and
 [anam_file/talk.anam.txt](anam_file/talk.anam.txt) is what `python genai/anam.py inspect` prints for it: the size of
 each layer (photo, motion, voice, words, events), the key photo times and the events.

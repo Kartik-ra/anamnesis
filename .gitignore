@@ -31,3 +31,7 @@ Thumbs.db
 # Full-bitrate film master (over GitHub's 100 MB limit); the repo has the web encode
 demo/*_master.mp4
 make_submission.py
+# Earlier film tests, kept only on the laptop
+demo/film2/
+demo/anamnesis_cinematic_film*.mp4
+kaggle/film2/
