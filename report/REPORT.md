@@ -6,8 +6,9 @@ Khushi (1DS23EI028) · Inchara Swamy (1DS23EI022) · Kartik Mishra (1DS24EI026)
 
 > *"You are not trying to reproduce the original video. You are trying to reproduce the experience."* (problem statement, section 22)
 
-**In one line:** a 40-second talking clip that a phone records at about 18 Mb/s becomes a file of about 40.9 kB
-(8.0 kb/s, about 2,271× smaller). The file holds photos, motion numbers, voice tokens, words and events.
+**In one line:** a 40-second talking clip that a phone records at about 18 Mb/s becomes a file of **23.9 kB
+(4.7 kb/s, about 3,880× smaller)**. Our first version needed 40.9 kB (8.0 kb/s) for the same measured picture quality
+(section 11.6); the benchmark sections say which version they used. The file holds photos, motion numbers, voice tokens, words and events.
 A generative decoder that sees only that file rebuilds the person, their face movements and their voice.
 
 ---
@@ -39,7 +40,7 @@ link hurts most.
 **Two decoders, one representation.** The same idea runs in two places:
 
 1. **Anamnesis Live** (`live/`): a real-time call in the browser at about 7 kb/s, with no GPU and no server. The face
-   is drawn from real face samples bent by the motion stream, or, for privacy, as a cartoon avatar built from 14 bytes
+   is drawn from real face samples bent by the motion stream, or, for privacy, as a cartoon character chosen and coloured from 14 bytes
    measured from the caller's face (section 6.4) or a 3D head.
 2. **Anamnesis GenAI** (`genai/`): the photoreal generative codec described in most of this report. It runs offline on
    our laptop; live use needs an RTX 3060-class GPU (a free T4 reaches 7.9 frames/s, section 12.3). Its file can be
@@ -113,7 +114,9 @@ the media the viewer watches and hears, and the bit rate is set by how little it
 
 ## 4. Semantic representation design
 
-A `.anam` file is a magic number and version, then chunks of `tag (4 bytes) · length (4 bytes) · payload`.
+A `.anam` file is a magic number and version, then chunks of `tag (4 bytes) · length (4 bytes) · payload`. This section
+describes version 1, which every video in `demo/` was made from. Version 2 keeps the same layers and stores them in
+fewer bytes (section 11.6).
 
 | Chunk | Meaning | Encoding | Typical rate |
 |---|---|---|---|
@@ -214,9 +217,9 @@ Anamnesis it can, because the layers are independent and every decoder works in 
 
 | Rung | Layers used | Size on the test clip | How the receiver rebuilds the face | How it rebuilds the voice |
 |---|---|---|---|---|
-| Everything | PHOT + MOTN + VOIC + WORD + EVNT | 7.99 kb/s | Paints the sent motion (section 6) | Mimi from voice tokens |
-| Voice | PHOT + VOIC + WORD + EVNT | 5.18 kb/s | **Generates** motion from the voice with Ditto (Ant Group, Apache-2.0), a diffusion transformer that outputs LivePortrait motion from HuBERT speech features | Mimi from voice tokens |
-| Words | PHOT + WORD + EVNT + one 8 s voice sample | 3.41 kb/s (0.43 after the one-time photo and sample) | Generates motion from the cloned speech with Ditto | **Clones the speaker's voice** (Chatterbox, Resemble AI, MIT) from the sample and speaks the transcript, each phrase placed and time-fitted to when it was said |
+| Everything | PHOT + MOTN + VOIC + WORD + EVNT | 4.68 kb/s | Paints the sent motion (section 6) | Mimi from voice tokens |
+| Voice | PHOT + VOIC + WORD + EVNT | 3.63 kb/s | **Generates** motion from the voice with Ditto (Ant Group, Apache-2.0), a diffusion transformer that outputs LivePortrait motion from HuBERT speech features | Mimi from voice tokens |
+| Words | PHOT + WORD + EVNT + one 8 s voice sample | 2.47 kb/s (0.18 after the one-time photo and sample) | Generates motion from the cloned speech with Ditto | **Clones the speaker's voice** (Chatterbox, Resemble AI, MIT) from the sample and speaks the transcript, each phrase placed and time-fitted to when it was said |
 
 Ditto's motion is mixed with the key photo's own pose and expression (its "relative" mode), so the face stays the person
 in the photo and only the movement is invented. Its generated motion has realistic statistics (head-pose spread
@@ -318,44 +321,75 @@ steps, 4.5 h on a Kaggle T4, same 20 training and 4 unseen test speakers). Resul
 | Face tokens v2, 1–8 tokens | 0.95–1.32 (pose 0.86 + tokens) | 0.09° | 0.45–0.48 |
 
 Head angle is fixed, but expressions got **worse** than v1, and they stay flat whether 1 or 8 tokens are sent, while
-the training error fell almost to zero. That pattern points to a mismatch between training (2.5 s windows, a key
-photo from the same clip) and the test (each test call joins 60 separate clips, keyed to the first one). We did not
-have time to find and fix it before 20 December, so v2 is not used; the hand-made codec stays in the app and v1
-stays the low-bandwidth rung.
+the training error fell almost to zero. We found the cause on 22 December: the training loader skipped every clip
+shorter than its 128-frame window, and only 4 of the 2,760 RAVDESS speech clips we extracted are that long, so v2 memorised a handful
+of clips. The loader is fixed (64-frame windows, and it now prints how many clips it uses). v2 is not used; v3 below replaces it.
 
-### 6.4 Live app: a 3D cartoon avatar from 14 bytes (`live/src/render/clay.js`)
+**Face tokens v3 (22 Dec, `genai/face_tokens_v3.py`, notebooks in `kaggle/codec_v2/`).** v3 replaces the learned codebooks
+with residual finite scalar quantisation and trains on four times the data: 4,748 clips, 4.94 h, from RAVDESS, HDTF and
+CelebV-HQ. On three RAVDESS actors kept out of training, expression correlation is 0.885 at 8 levels and 0.786 at 4
+(`results/training/face_tokens_v3_eval.json`). Two cautions: the best checkpoint was chosen on those same three
+actors, and v1 and v2 were scored on other speakers with clips joined together, so the versions are not directly
+comparable. Rendered on our own clip, which no version was trained on (expression correlation re-read from the
+painted face), tokens reach 0.94 at 8 levels and 0.89 at 4, against 0.98 for the normal motion layer
+(section 11.6). v3 is therefore an option for very thin links (`encode.py --tokens 4`), not the default.
 
-For callers who do not want their face sent at all, the live app can show a 3D cartoon avatar in an animated-film
-style instead. It is built from the caller's own face without sending a picture:
+**A stricter test, with people kept apart (23 Dec, `kaggle/codec_v2/face_job.py`).** To remove the first caution we trained the
+same design again with every person or source video in only one group: 242 to train (3.76 h), 28 to choose the checkpoint,
+and 49 for one final test. The test scored 371 clips, studio and real-world video together
+(`results/training/face_tokens_held_out_people.json`). Rates are real arithmetic-coded bytes, without head pose:
+
+| 49 unseen people or videos | Rate | Expression corr. ↑ | Lip corr. ↑ | Expression corr.: RAVDESS / HDTF / CelebV-HQ |
+|---|---|---|---|---|
+| **8 levels** | 0.41 kb/s | **0.872** | **0.947** | 0.891 / 0.882 / 0.810 |
+| 4 levels | 0.21 kb/s | 0.772 | 0.894 | 0.790 / 0.792 / 0.690 |
+| Bigger network, 8 levels | 0.42 kb/s | 0.821 | 0.936 | 0.836 / 0.843 / 0.744 |
+
+So the earlier score holds up on people the model has never met, and real-world video is harder than studio video. A
+trained entropy model saves about 14 to 17 % of the raw token bits here. The bigger network (wider, longer memory, more
+augmentation, nearly twice the training time) was worse at every size from 2 levels up, so we dropped it.
+
+**The codec keeps the first v3 weights.** The retrained ones saw a quarter fewer hours of training video, and on our own
+talking clip, which neither saw, they do worse once painted: expression correlation 0.75 against 0.94 at 8 levels and 0.76
+against 0.89 at 4, identity 0.79 against 0.85 at 8 levels (`results/codec_v2/face_tokens_old_vs_retrained.json`). The table above therefore
+measures how the design does on strangers, not the exact weights we ship, and results on a single person can move a lot.
+
+### 6.4 Live app: a painted 3D character from 14 bytes (`live/src/render/film.js`)
+
+For callers who do not want their face sent at all, the live app shows a 3D cartoon character in an animated-film
+style instead. No picture of the caller is sent:
 
 1. **On the sender, once per call**, from one still, frontal frame: skin, hair, eye and top colours (after a
-   grey-world white balance, so room light cannot give green skin), hair length (hair-coloured pixels beside the
-   ears and the neck, using the person mask), a beard measure (jaw darker than the cheeks and closer to the hair
-   colour), the face's width-to-height ratio, and a **male/female look estimate** from a small age/gender network
-   (face-api, MIT licence, 420 kB, run in the browser) nudged by beard and hair length.
+   grey-world white balance, so room light cannot give green skin), hair length, a beard measure, the face's
+   width-to-height ratio, and a **male/female look estimate** from a small age/gender network (face-api, MIT licence,
+   420 kB, run in the browser) nudged by beard and hair length.
 2. These are packed into **14 bytes** (`capture/faceLook.js`): four RGB colours, one byte of flags, one byte of face
    shape. They are sent three times for safety (42 bytes per call), then never again.
-3. **The receiver builds a 3D character** from those bytes alone (three.js, in the browser): a sculpted head, button
-   nose, glossy eyes with real eyelids, clay-like hair locks in one of four cuts, an optional beard and moustache,
-   shoulders in the caller's top colour, lit by a key, rim and fill light with soft shadows. It is animated with the
-   same 51 expression values and head pose as the photo-real head: the chin drops and the lips part as the jaw
-   opens, mouth corners lift and the cheeks rise in a smile, the lower lids rise ("smiling eyes"), the eyelids
-   blink and wink, the brows lift and knit, the eyes look around and the head turns.
-4. **Expressions are scaled up for a cartoon.** Real speech barely moves the jaw value (on our talking clip it peaked
-   at 0.16 out of 1), so the avatar divides the jaw by this speaker's recent peak: ordinary talking then clearly opens
-   and closes the cartoon mouth. Smile, brows and eye widening get a fixed 1.35× gain.
+3. **The receiver picks a character and recolours it.** Our first version sculpted a head from simple shapes in the
+   browser and looked like a clay toy. The new characters were drawn once, from text prompts only, by an open image
+   model on a free cloud GPU (`kaggle/avatar_characters`); no photo of a real person was used. The same LivePortrait
+   generator that decodes our video then painted each of them with 20 mouths (five openings, with neutral, half smile,
+   smile and rounded lips), four blinks, four gaze directions and two brow positions. The browser chooses the
+   character nearest to the 14 bytes and shifts its hair, skin and clothes towards the caller's colours.
+4. **Animation costs one textured mesh.** The 51 expression values and the head pose that drive the photoreal head also
+   drive the character: the shader blends the painted mouths and eyes, and the head turns by moving a depth grid. The
+   expensive generation was done once, offline, so the live part needs no neural network on the receiver.
+5. **Making it act.** With the raw expression values the character hardly spoke: the tracker's jaw score stays near
+   zero in normal speech, because the lips part while the jaw barely drops. Two changes fixed it without a new field in
+   the stream. The sender measures the lip gap from the tracked points and sends the larger of the two values in the jaw
+   channel, and the receiver scales the mouth to the widest opening it has seen from this speaker, as animators
+   exaggerate for the screen.
 
-The picture used for the measurement never leaves the sender, and the estimate is never stored. It is shown with
-its confidence ("looks male, 100 % sure; an estimate") and the receiver's menu (Auto / Male / Female) overrides it.
-In our test clip it read the caller as male with medium dark hair, a beard and a green top. It first read a dark hood
-beside the neck as long hair; a check now caps the guess at medium when the clothes at the shoulders are
-hair-coloured. Honest limit: this is a real-time 3D character built from simple shapes, closer to a clay toy than to a film render;
-flowing, strand-level hair like an offline Pixar render is beyond a 10 ms-per-frame budget on a laptop GPU. Drawing
-one frame takes about 10 ms in the browser on our laptop (Iris Xe).
+Measured on the 41 s talking clip in the browser: 2.2 kb/s on average over 24 s (1.4 to 2.9).
+
+The picture used for the measurement never leaves the sender, and the estimate is never stored. It is shown with its
+confidence, and the receiver's menu overrides it. Honest limits: it is a character chosen from a small cast, not a
+likeness; turns are eased off beyond about 25 degrees, because a painted front view cannot show the side of the head;
+and both eyes blink together.
 
 ### 6.5 Film-style cartoon: an image model repaints the key photo (`genai/toon.py`, `genai/toon_video.py`)
 
-The 3D cartoon of 6.4 is drawn from simple shapes, so it cannot look like an animated-film character. For that we
+The character of 6.4 comes from a small cast, so it is never a portrait of the caller. For that we
 use generative AI in a way that fits the codec without changing it: **the cartoon replaces the key photo, and
 nothing else changes.**
 
@@ -423,6 +457,22 @@ looked wrong. Two fixes, both borrowed from video coding:
 
 These run only for the real-face view. The cartoon view keeps its own plain backdrop.
 
+### 6.7 What a description can do that pixels cannot
+
+Three features in the live app exist only because the file holds meaning instead of pictures.
+
+- **A video message inside one QR code** (`live/src/message/`). The 14 look bytes, a mood, a language and the
+  compressed text make a complete video message. The default message, face included, is under 150 bytes; the QR
+  encoder is our own (ISO/IEC 18004, byte mode) and codes with 10 to 1,200 characters were read back exactly by
+  OpenCV's reader. A phone opens the code and the character speaks the words with the phone's own voice, never a copy
+  of the sender's.
+- **Search and proof** (`live/src/codec/anamFile.js`). The page opens the real `.anam` file, finds any word or
+  expression event in it ("video", "smiles") without decoding a frame (0.5 ms for our 41 s clip), and checks its
+  Ed25519 signature. A button flips one bit of the voice and repairs the ordinary checksum, as a forger would; the
+  signature still rejects the file.
+- **Break the network.** One button takes the live link through 30 seconds of weak, village and nearly dead conditions
+  (down to about 5 kb/s with a third of the packets lost) next to an ordinary VP8 call on the same link.
+
 ## 7. Temporal consistency approach
 
 | Glitch (section 14) | What we do | Measured by |
@@ -486,7 +536,7 @@ MediaPipe, FFmpeg (libaom AV1, libopus, libx264).
 | Yaw / pitch correlation | 0.997 / 0.97 | 0.999 / 0.95 | 0.96 / 0.94 |
 | Flicker ratio (1 = as steady as the camera) | 0.83 | 0.99 | 0.56 |
 | Sudden jumps | 0 | 0 | 0 |
-| Lip-sync offset / correlation | +40 ms (one frame) / 0.07 (camera itself: 0.11) | no sound | unclear speech |
+| Lip-sync offset / correlation | +40 ms (one frame) / 0.06 (camera itself: 0.12) | no sound | unclear speech |
 | Word error of decoded voice (Whisper) | 14.9 % (original microphone: 7.9 %) | no sound | unclear speech |
 
 ### 10.2 Blind human evaluation
@@ -507,25 +557,31 @@ names and bit rates are shown only after the listener has rated all three.
 the reconstruction is easy to spot. We report the rate with its 95 % binomial confidence interval, because with a few
 dozen answers the interval is wide.
 
-**Result so far (pilot, 18 Dec).** One exported session: **10 answers**, given within 102 s (all six rounds, then
-four of them again), so most likely one viewer who had seen the clips before. The viewer picked the real camera
-**10 times out of 10**: **0 % fooled or unsure** (95 % Wilson interval 0–28 %). No voice ratings were given.
+**Results so far** (`results/viewer_test/answers.json`; no names). Two exported rounds of answers:
 
-| Round | Answers | Picked the real one |
-|---|---|---|
-| Talking clip 9–14 s | 2 | 2 |
-| Talking clip 26–31 s | 2 | 2 |
-| Talking clip 35.5–40.5 s | 2 | 2 |
-| Clip 1, from 1 s | 2 | 2 |
-| Clip 2, from 5 s | 1 | 1 |
-| Clip 2, from 22 s | 1 | 1 |
+| Picture: "which one is real?" | Answers | Picked the real one | Fooled |
+|---|---|---|---|
+| Pilot, 18 Dec: most likely one viewer who knew the clips | 10 | 10 | 0 |
+| New viewers, 23 Dec | 5 | 4 | 1 |
+| **Together** | **15** | **14** | **1 (7 %, 95 % Wilson interval 1–30 %)** |
 
-**What it means.** Side by side, the reconstruction is **easy to spot** for this viewer. We do not claim it passes
-for the camera. Two cautions: a single viewer who knows the clips is the hardest possible judge, and ten answers are
-too few to say how often a stranger would be fooled (the interval runs up to 28 %). What viewers noticed should be
-asked next; our own guess is the softer hair and background, the 512×512 crop, and the decoded voice. This does not
-change the objective results (section 10.1): identity, expression, sync and speech are measured, not voted. A proper
-study needs 10 or more viewers who have not seen the clips, and the voice ratings.
+| Voice: naturalness from 1 to 5 | Original | Anamnesis (tokens, 2.2 kb/s) | Opus, 6 kb/s |
+|---|---|---|---|
+| Pilot, 18 Dec (2 ratings, most likely one listener) | 5.0 | 4.0 | 2.0 |
+| New listeners, 23 Dec (2 ratings) | 3.5 | 3.5 | 2.0 |
+| **Mean of the 4 ratings** | **4.25** | **3.75** | **2.0** |
+
+**What it means.** The two halves of the codec come out differently. **The picture can still be told apart** from the
+camera when both play side by side; we do not claim it passes for the camera. **The voice does much better**: the new
+listeners rated it equal to the original recording, and every rating put it well above Opus at nearly three times the
+bits. The viewers said the same in words: from the sound they could not tell, from the picture they could. This agrees
+with the measurements (speaker similarity 0.99, section 10.3).
+
+**Cautions.** This is a small sample, and the app stores no identities, so we cannot prove that every session was a
+different person. The mean of four ratings is an indication, not a mean opinion score. A side-by-side test is also the
+hardest setting: in a call nobody sees the original next to the reconstruction. What gave the picture away, by our own
+guess, is the softer hair and background and the 512×512 crop. The test used version 1 of the file; the voice tokens in
+version 2 are bit-for-bit the same.
 
 ### 10.3 Voice
 
@@ -685,6 +741,92 @@ JPEG above, the talking file would fall from about 8.0 to about 7.1 kb/s (an est
 `.anam`). The cost: hair edges can show a soft halo where the mask is unsure, and the receiver sees a blurred room,
 which is also a privacy gain.
 
+### 11.6 Version 2 of the file: the same picture in a third fewer bytes
+
+After the first version we went through every layer and removed bytes that carry nothing the viewer sees.
+
+| Layer | Version 1 | Version 2 | What changed |
+|---|---|---|---|
+| `PHOT` | 13,067 B | 9,521 B | The generator reads its photo at 256×256, so sending 512×512 was waste. Now 256×256 at higher quality (CRF 17). |
+| `MOTN` | 14,396 B | 5,344 B | Arithmetic coding with adaptive contexts instead of packets + lzma: each channel's change is coded given its last changes and what the rest of the face is doing. Same dead band. |
+| `VOIC` | 11,272 B | 11,272 B | Unchanged by default. With `--voice-prior`, 8,109 B for exactly the same tokens. |
+| `WORD`, `EVNT` | 1,724 B | 623 B | Word times as differences; "says" events are rebuilt from the words. |
+| `META`, header, checksum | 462 B | 328 B | Shorter header, plus a 16-byte checksum that detects damaged or cut files. |
+| **Total** | **40,921 B, 7.99 kb/s** | **27,088 B, 5.29 kb/s** | **34 % smaller**; 23,943 B (4.68 kb/s) with the voice prior |
+
+**Is the picture the same?** We painted the same 64 frames (every 16th) from both files and scored them against the camera
+(`genai/compare_files.py`, `results/codec_v2/talking_clip_v1_vs_v2.json`):
+
+| File | Size | kb/s, all-in | LPIPS ↓ | DISTS ↓ | Identity ↑ | Pose error ↓ | Expression corr. ↑ |
+|---|---|---|---|---|---|---|---|
+| Version 1 | 40,921 B | 7.99 | 0.223 | 0.101 | 0.854 | 0.34° | 0.970 |
+| **Version 2** | 27,088 B | 5.29 | 0.217 | 0.100 | 0.857 | 0.36° | 0.976 |
+| Version 2, face tokens at 8 levels, voice prior | 22,508 B | 4.40 | 0.231 | 0.104 | 0.847 | 0.35° | 0.940 |
+| Version 2, face tokens at 4 levels, voice prior | 21,228 B | 4.15 | 0.238 | 0.105 | 0.832 | 0.57° | 0.891 |
+
+Version 2 scores the same as version 1 to within 0.03 on every similarity and error measure, at 0.02° more pose error. The two
+token rows are the thin-link option of section 6.3: the motion layer shrinks from 5.3 kB to 3.9 or 2.6 kB, and
+expressions get less exact.
+
+**Does it work on other people?** The motion coder's starting table was counted on 1,500 public clips. On people and
+source videos kept out of that count, 12 clips per dataset, the motion layer falls from 2.51 to 0.86 kb/s (RAVDESS),
+3.26 to 1.14 (HDTF) and 3.18 to 1.21 (CelebV-HQ). Our other two clips fall from 4.30 to 2.36 kb/s (`me2`) and
+from 9.34 to 6.59 kb/s (`me`), photos included; we did not re-score their pictures.
+
+**The voice prior** is a pair of small transformers that predict the next voice token: one trained on LibriSpeech for
+codebooks 1–4, one on LibriTTS for codebooks 5–16. They only change how tokens are stored, so the decoded voice is
+bit-for-bit the same, and the voice layer of this clip is 28 % smaller. On 1,000 clips of speakers it never heard, the
+LibriTTS model alone saves 17 % (section 11.7). It could code all 16 codebooks, but the older model was better at the first
+four on our two clips and on five public ones, so we kept it there (`results/codec_v2/voice_prior_split.json`; the split was
+chosen on those clips). It is optional because the receiver needs both models (95 MB) and about 18 s to unpack this 41 s clip
+on our laptop. A checksum catches a receiver whose arithmetic differs.
+
+**Tried and left out,** because our own clips did not get better: a blurred 256×256 photo (2.3 kB, but LPIPS rises from 0.21 to
+0.51), two U-Net picture refiners (LPIPS 0.2185 without, 0.2228 and 0.2231 with), a prior over face tokens (no saving on our
+clip), and fewer voice codebooks (section 10.3: word errors double at 8 codebooks).
+
+The public benchmark (10.4) and the blind test (10.2) were made with version 1 and keep their version 1 numbers. The demo
+video, the talking clip on the website and its ladder rates use version 2 with the voice prior.
+
+### 11.7 The voice against published low-rate codecs
+
+We ran the voice layer on 1,000 clips (108.6 minutes) of LibriTTS test-clean at 16 kHz, a public test set used by recent
+low-rate speech codec papers. The entropy models were trained on 37.4 h of LibriTTS train-clean-100, so no test speaker was
+seen. Rates are real arithmetic-coded bytes, with a 2-byte header per clip; ten clips per codec were decoded again and
+matched exactly. Our numbers are ours; the rival rows are copied from their papers.
+
+| Codec | kb/s | ViSQOL ↑ | STOI ↑ | UTMOS ↑ |
+|---|---|---|---|---|
+| UMelCodec (published) | 0.325 | **3.80** | 0.86 | n/a |
+| P2PSynCodec (published) | 0.50 | 3.476 | 0.823 | 3.947 |
+| FocalCodec 25 Hz (published) | 0.325 | 3.48 | 0.83 | n/a |
+| FocalCodec 25 Hz + our entropy model | **0.292** | 3.51 | 0.835 | 4.11 |
+| FocalCodec 50 Hz + our entropy model | 0.543 (raw 0.65) | 3.71 | 0.862 | 4.03 |
+| Mimi, 8 codebooks + our entropy model | 0.835 (raw 1.10) | 3.97 | 0.914 | 3.65 |
+| **Mimi, 16 codebooks (ours in the file) + our entropy model** | 1.828 (raw 2.20) | 4.25 | 0.947 | 3.89 |
+
+- **P2PSynCodec:** the same ViSQOL with 42 % less data, and slightly higher STOI and UTMOS. The 0.03 ViSQOL gap is no
+  larger than the offset between our set-up and theirs (3.51 against 3.48 for the same FocalCodec), so we call it equal.
+- **UMelCodec: we did not beat it.** At about the same rate its ViSQOL is clearly higher.
+- **Credit.** FocalCodec is a public model and makes the sound. Our part is the entropy model, which stores its tokens in
+  10 % fewer bytes without changing them. We do not use FocalCodec in the `.anam` file.
+- **Tried and left out:** training the receiver's decoder further on the same tokens. The best checkpoint was the untouched
+  model (ViSQOL 3.5098 before and after).
+
+ViSQOL is the speech mode with the polynomial mapping, the one that reproduces the published FocalCodec number.
+Data: `results/training/voice_libritts_test_clean.json`; code: `kaggle/codec_v2/voice_job.py`.
+
+### 11.8 Two smaller additions
+
+**Signed files.** `genai/sign.py` adds an Ed25519 signature over every byte of a file, so any later change is caught. It proves
+who sent a file only to someone who already has that person's public key; a stranger's key is reported as unknown. The code follows RFC 8032
+and passes its test vectors.
+
+**Live motion prediction.** Between packets the live app guesses where the face is going. Replaying two recorded clips at 1
+and 2 kb/s with 0, 10 and 40 % loss, looking 30 ms ahead beat the earlier 140 ms in 11 of 12 cases (0.01 worse in one),
+and beat simply holding the last position in 10 of 12 (one tie, one worse). The gains over holding are small, up to
+0.07 of a just-noticeable difference. Both clips show the same person (`results/codec_v2/live_predictor.json`).
+
 ## 12. Compute and memory analysis
 
 ### 12.1 Where the work is
@@ -822,7 +964,8 @@ We went through every stage of the pipeline and asked whether training a model o
 
 | Part | Now | Could be trained | Worth it? |
 |---|---|---|---|
-| Face motion code | face tokens, **trained by us** (6.3) | bigger model, more speakers | yes, after the event; today it trails our hand-made code |
+| Face motion code | face tokens v3, **trained by us** on 4.9 h (6.3) | more people: the split by person is done (6.3), and real-world video is still the weakest part | maybe; it wins only below about 0.6 kb/s, above that our arithmetic-coded motion is better |
+| Voice-token storage | prior for all 16 codebooks, **trained by us** (11.6, 11.7) | more speakers and noisier recordings: the new model was weak on the first codebook of our own voice | maybe; most of the lossless saving is taken |
 | Lips from voice (`lips.py`) | ridge regression, **fitted per speaker** in seconds | a small network on many speakers | maybe; the ridge model already works per call |
 | Lost-packet guessing | **trained** prior, lost to "hold the last frame" (6.3) | — | no, the simple method won |
 | Film-style cartoon | **trained by us** (19 Dec): 4.4 M network distilled from SD-Turbo, 2.6 s in the browser (6.5) | — | done; per-frame restyling still left seams |
@@ -836,8 +979,8 @@ On 19 December we trained two of them on Kaggle: the cartoon network (done, in t
 
 Anamnesis sends **what happens**, not pixels: who the person is (a key photo), how they move (69 numbers per frame),
 what they say and how it sounds (speech tokens), the words, and named events. A generative decoder rebuilds the video
-from that alone. On a 41 s talking clip the whole file is **40.9 kB (8.0 kb/s, voice included)**,
-about 2,271× smaller than the camera's recording, and the rebuilt clip keeps:
+from that alone. On a 41 s talking clip the whole file is **23.9 kB (4.7 kb/s, voice included)**,
+about 3,880× smaller than the camera's recording (40.9 kB in version 1 of the format), and the rebuilt clip keeps:
 
 - **identity**: no frame falls below the same-person threshold (SFace, mean 0.85);
 - **expression and pose**: expression correlation 0.97, yaw 0.997, pose error under 0.6°;
@@ -853,9 +996,9 @@ video to 1.8 kb/s at lower expression accuracy (section 6.3).
 The same file supports three decoders (the semantic ladder, section 6.1), so a receiver can trade fidelity for bits
 down to the words alone, and every rung is measured. The honest limits are compute and scope: the photoreal decoder
 runs offline on our laptop (2.7 s per frame) and at 7.9 frames/s on a free T4, so real time needs an RTX 3060-class
-GPU; the face is modelled, hands are sent as small pixel patches (section 6.2), and large turns still smear. In a
-first blind test the one viewer spotted the reconstruction every time (10 of 10, section 10.2), so side by side it
-does not yet pass for the camera. The live browser app shows the same idea running in real
+GPU; the face is modelled, hands are sent as small pixel patches (section 6.2), and large turns still smear. In our
+small blind test viewers picked the real camera in 14 of 15 answers, so side by side the picture does not yet pass for
+the camera; the voice was rated 3.75 of 5 against 4.25 for the original and 2.0 for Opus at 6 kb/s (section 10.2). The live browser app shows the same idea running in real
 time with a lighter decoder.
 
 The ideas were borrowed across fields: analysis by synthesis from speech coding (CELP), discontinuous transmission
