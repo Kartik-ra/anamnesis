@@ -13,6 +13,7 @@ Samsung Innovation Campus Hackathon 2026 · AI/GenAI track · Problem Statement 
 | **Demo video** (2 min 10 s) | [demo/demo_video.mp4](demo/demo_video.mp4?raw=true) · every demo in [demo/](demo/README.md) |
 | **Report** (26 pages) | [report/REPORT.pdf](report/REPORT.pdf) · [Markdown version](report/REPORT.md) |
 | **Slides** (14 slides) | [presentation/Anamnesis_Sacred_coders.pptx](presentation/Anamnesis_Sacred_coders.pptx) |
+| **System architecture** | [report/architecture.png](report/architecture.png) |
 | **Results** (all measured numbers) | [results/](results/README.md) |
 | **Live prototype** (runs in a browser) | [live/](live/README.md) |
 | **GenAI pipeline** (encoder, `.anam` file, decoder) | [genai/](genai/README.md) |
@@ -69,20 +70,7 @@ need 2–3 kb/s.
 
 ## How it works
 
-```
-SENDER (Mneme)                                     sent in the .anam file
-camera ─► face crop ─► LivePortrait motion ──────► 69 numbers per frame    MOTN
-       ├─► Aletheia (runs the decoder) ──────────► 1–3 key photos          PHOT
-       ├─► Mimi speech codec ────────────────────► voice tokens            VOIC
-       ├─► Whisper + voice detector ─────────────► words with times        WORD
-       ├─► pose + expressions + words ───────────► events                  EVNT
-       └─► MediaPipe hands ──────────────────────► hand patches, if any    PTCH
-
-RECEIVER (Eikon)
-LivePortrait generator (photo + motion) ─► frames ─┐
-Mimi decoder (voice tokens) ─────────────► voice ──┼─► video with captions
-words ───────────────────────────────────► text ───┘
-```
+[![Anamnesis system architecture: sender, .anam file, receiver, three levels and the live call](report/architecture.png)](report/architecture.png)
 
 One file plays at three levels (the semantic ladder): everything at 4.7 kb/s; voice only at 3.6 kb/s, with the face
 animated from the voice; words only at 0.18 kb/s after a one-time photo and voice sample. Aletheia borrows analysis by synthesis from speech coding: the
