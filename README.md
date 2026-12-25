@@ -115,6 +115,9 @@ Then open http://localhost:5173 and press **Start call**. Details in [live/READM
 The offline GenAI pipeline (Python 3.12, about 3 GB of models downloaded on first run) is described in
 [genai/README.md](genai/README.md).
 
+Tests: `npm test` in `live/` (13) and `genai/.venv-audio/Scripts/python -m unittest discover -s tests` (22; the 4 that need the
+trained voice weights are skipped when those are absent).
+
 ## Repository map
 
 | Folder | What is in it |

@@ -363,7 +363,7 @@ style instead. No picture of the caller is sent:
    grey-world white balance, so room light cannot give green skin), hair length, a beard measure, the face's
    width-to-height ratio, and a **male/female look estimate** from a small age/gender network (face-api, MIT licence,
    420 kB, run in the browser) nudged by beard and hair length.
-2. These are packed into **14 bytes** (`capture/faceLook.js`): four RGB colours, one byte of flags, one byte of face
+2. These are packed into **14 bytes** (`live/src/capture/faceLook.js`): four RGB colours, one byte of flags, one byte of face
    shape. They are sent three times for safety (42 bytes per call), then never again.
 3. **The receiver picks a character and recolours it.** Our first version sculpted a head from simple shapes in the
    browser and looked like a clay toy. The new characters were drawn once, from text prompts only, by an open image

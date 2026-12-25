@@ -5,8 +5,8 @@ A talking-person clip becomes one small `.anam` file holding **meaning, not pixe
 | Layer | What it says | Typical size |
 |---|---|---|
 | `PHOT` key photos (AV1 stills) | who the person is, what the room looks like | 4–10 kB each, 1 to 3 per clip |
-| `MOTN` motion stream | how the head and face move: 69 numbers per frame (pose, position, scale, 63 expression offsets) | 0.7–2.7 kb/s |
-| `VOIC` voice tokens (Mimi, 16 codebooks) | what is said and how it sounds | 2.2 kb/s |
+| `MOTN` motion stream | how the head and face move: 69 numbers per frame (pose, position, scale, 63 expression offsets) | 0.9–1.2 kb/s on unseen people (2.5–3.3 in version 1) |
+| `VOIC` voice tokens (Mimi, 16 codebooks) | what is said and how it sounds | 2.2 kb/s, about 1.6 with the voice prior |
 | `WORD` transcript with word times (Whisper) | the words, for captions and search | ~0.05 kb/s |
 | `EVNT` events | "looks left 9.2–10.0 s", "nods", "says: …" | ~0.05 kb/s |
 
@@ -29,8 +29,17 @@ The decoder opens nothing but this file (and the model weights).
 
 ## Run
 
-Two Python environments: the system Python (3.14) and `.venv-audio` (3.12, PyTorch CPU, transformers,
-onnxruntime-directml, mediapipe), created with `uv venv --python 3.12 .venv-audio`. Everything runs in `.venv-audio`.
+Set up once (Python 3.12, with [uv](https://docs.astral.sh/uv/); about 1 GB of models, checked by SHA-256):
+
+```powershell
+cd genai
+uv venv --python 3.12 .venv-audio
+uv pip install --python .venv-audio -r requirements.txt
+.venv-audio/Scripts/python get_models.py
+```
+
+On Linux and macOS the interpreter is `.venv-audio/bin/python`. Whisper and Mimi are downloaded on first use.
+Then, from `genai/`:
 
     P=.venv-audio/Scripts/python
     $P extract.py <video.mp4> runs/<name> [seconds]   # face crop + motion per frame
@@ -51,6 +60,7 @@ onnxruntime-directml, mediapipe), created with `uv venv --python 3.12 .venv-audi
 Options of `encode.py`: `--voice-prior` (same voice, 28 % fewer voice bytes on our clip) and `--tokens 4|8` (learned face tokens
 for very thin links). Both need weights that are too large for git: `models/voice_prior_q4.pt`, `voice_prior_q16.pt` (`voice_prior_q8.pt` for 8 codebooks) and
 `face_tokens_v3.pt`, trained by the notebooks in `../kaggle/codec_v2/`.
+`demo/anam_file/talk.anam` uses the voice prior: inspecting, searching and verifying it work without the weights, decoding its voice needs them.
 
 Tests (from the repository root): `genai/.venv-audio/Scripts/python -m unittest discover -s tests`
 
@@ -99,7 +109,7 @@ For the app, report and Kaggle:
 
 Live photoreal decoding needs at least an RTX 3060-class NVIDIA GPU at the receiver (a free T4 is ~3× too slow).
 On this laptop the pipeline runs offline, which the problem statement allows as long as it is documented.
-Raw numbers: `runs/gpu_kaggle_t4.json`.
+Raw numbers: `../results/compute/gpu_kaggle_t4.json`.
 
 ## Models (downloaded to `models/`, not committed)
 

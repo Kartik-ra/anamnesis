@@ -1,0 +1,24 @@
+# Python 3.12. The versions the results were measured with.
+numpy==2.5.5
+scipy==1.18.1
+pillow==13.0.0
+matplotlib==3.11.2
+opencv-contrib-python==5.1.0.95
+imageio-ffmpeg==0.8.2
+soundfile==0.14.0
+psutil==7.2.2
+torch==2.15.0
+torchvision==0.29.2
+transformers==5.27.1
+huggingface_hub==2.7.0
+onnx==1.24.0
+onnxruntime-directml==1.24.4; platform_system == "Windows"
+onnxruntime==1.24.4; platform_system != "Windows"
+mediapipe==1.4.0
+# metrics and benchmarks
+lpips==0.1.4
+piq==0.8.0
+librosa==1.0.1
+# film-style cartoon helper (toon.py)
+diffusers==0.43.0
+accelerate==1.16.0

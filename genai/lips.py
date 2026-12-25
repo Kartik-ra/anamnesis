@@ -16,7 +16,6 @@ import sys
 import numpy as np
 
 import anam
-import codec
 
 LIP_KP = [6, 12, 14, 17, 19, 20]  # LivePortrait lip keypoints
 LIP_CH = [6 + 3 * k + a for k in LIP_KP for a in range(3)]  # their x,y,z offsets in the 69-value vector
