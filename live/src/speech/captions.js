@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // Words travel as text: speech recognition on the sender, optional on-device translation
 // on the receiver (Chrome's built-in Translator API, free, no server).
 // Note: Chrome's Web Speech recognition itself uses Google's speech service.

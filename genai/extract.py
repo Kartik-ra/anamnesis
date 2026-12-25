@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Stage 1: read a clip, crop the face square (fixed for the whole clip, like a call frame),
 extract LivePortrait motion for every frame. Saves crops (512) and motion to <out>/.
 usage: python extract.py <video> <out_dir> [seconds] [fps]"""

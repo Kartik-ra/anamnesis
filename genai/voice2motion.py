@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Voice -> face motion with Ditto (Ant Group, Apache-2.0): the receiver invents the face motion from the voice.
 
 Ditto's motion model (LMDM, a diffusion transformer) was trained to produce motion in LivePortrait's own motion

@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // Voice pitch on the sender, to pick the avatar's look. Autocorrelation pitch tracking (the
 // classic speech-processing method); the median fundamental frequency of voiced speech over the
 // last seconds decides: typical adult male voices sit around 85-155 Hz, female around 165-255 Hz.

@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // Copies the MediaPipe WASM runtime into public/ so the app works offline.
 import { cpSync, existsSync, mkdirSync } from 'node:fs';
 const src = 'node_modules/@mediapipe/tasks-vision/wasm';

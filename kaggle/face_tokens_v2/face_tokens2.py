@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Face tokens v2 (team Sacred_coders): a bigger, better-posed version of face_tokens.py.
 
 What v1 taught us (RAVDESS, 4 unseen actors): more token levels barely helped (expression correlation 0.57 -> 0.69

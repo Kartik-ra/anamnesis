@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // Sender side: measure the person's "look" for the cartoon avatar, once per call, from one still
 // frame. Everything runs on this device; the picture never leaves it. Only 14 bytes are sent:
 //

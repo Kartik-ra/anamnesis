@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Words-only rung with the speaker's own voice (zero-shot voice cloning).
 
 The receiver has the transcript with word times (WORD), and once per call a short **voice sample**: 8 s of the

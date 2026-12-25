@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Aletheia, the verifier: decides WHEN the receiver needs a new key photo, by checking itself.
 
 One key photo cannot know that the hair got messed up, a jacket came off or the light changed.

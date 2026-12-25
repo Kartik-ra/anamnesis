@@ -7,8 +7,8 @@
     "build": "node build.js && python strip_dirs.py Anamnesis_Sacred_coders.pptx"
   },
   "keywords": [],
-  "author": "",
-  "license": "ISC",
+  "author": "Team Sacred_coders",
+  "license": "SEE LICENSE IN ../LICENSE",
   "type": "commonjs",
   "dependencies": {
     "pptxgenjs": "^4.0.1",

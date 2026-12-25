@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // Enhancement layer: a tiny real video of only the face, stabilised by the head motion the
 // base layer already measures (so the codec never spends bits on head movement or on the
 // background), and put back in place by the receiver. "Foveated" coding: nearly all bits go

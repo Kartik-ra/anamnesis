@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // Receiver-side 3D cartoon avatar (privacy mode), in the style of animated-film characters:
 // a sculpted head with real lighting and soft shadows, glossy eyes with eyelids, clay-like hair
 // locks, and a face that moves: jaw, lips, smile, cheeks, eyelids, brows, gaze and head pose.

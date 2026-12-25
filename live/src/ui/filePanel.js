@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // "Open the file": search a recorded .anam without decoding any video, and try to forge it.
 import { chunks, forge, readAnam, search, verifyAnam } from '../codec/anamFile.js';
 

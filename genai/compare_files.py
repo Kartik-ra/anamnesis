@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Score several .anam files of the same clip on the same frames, so a codec change is judged on what the viewer sees.
 usage (audio venv): python compare_files.py <run_dir> <step> <out.json> <name=file.anam[:folder of frames already painted]> ...
 Paints every `step`-th frame of each file and compares it with the camera frame: LPIPS and DISTS (lower is better), PSNR,

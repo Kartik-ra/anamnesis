@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Motion layer v2: the same 8-bit values as before, coded in about a third of the bytes.
 
 v1 wrote sparse packets (4-byte header, channel index, value) and ran LZMA over them. LZMA looks for repeated byte

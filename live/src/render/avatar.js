@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // Receiver-side renderer: a 3D head with the 52 standard expression shapes (privacy mode).
 // Also used as a virtual camera for the synthetic talker when no webcam is available.
 

@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Cut matched segments (original vs Anamnesis) for the blind "which one is real?" test in the app.
 usage: python make_blind.py <run_dir>[/file.anam] <start_s> <len_s> [<start_s> <len_s> ...]
 writes live/public/blind/<run>_<start>_{a,b}.mp4 and updates live/public/blind/manifest.json

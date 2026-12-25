@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Voice layer: train on LibriTTS, then a like-for-like test on LibriTTS test-clean. Public data only.
 
   python voice_job.py tok <shard> <shards>    speech -> tokens for every codec

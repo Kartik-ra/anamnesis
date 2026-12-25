@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """LivePortrait expression controls (the key-point directions used by its public expression editors)."""
 import numpy as np
 def delta(open=0,woo=0,smile=0,blink=0,brow=0,px=0,py=0):

@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Evaluation, following the hackathon's framework (section 12 and 14 of the problem statement).
 
   representation  bytes per layer, kb/s, compression ratio against the camera file

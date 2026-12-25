@@ -58,7 +58,7 @@ Then, from `genai/`:
     $P compose.py runs/<name> --anam                  # side by side: original | Anamnesis | AV1 given the same bytes
 
 Options of `encode.py`: `--voice-prior` (same voice, 28 % fewer voice bytes on our clip) and `--tokens 4|8` (learned face tokens
-for very thin links). Both need weights that are too large for git: `models/voice_prior_q4.pt`, `voice_prior_q16.pt` (`voice_prior_q8.pt` for 8 codebooks) and
+for very thin links). Both need weights that are not in this repository (see [the note](../README.md#trained-weights-and-licence)): `models/voice_prior_q4.pt`, `voice_prior_q16.pt` (`voice_prior_q8.pt` for 8 codebooks) and
 `face_tokens_v3.pt`, trained by the notebooks in `../kaggle/codec_v2/`.
 `demo/anam_file/talk.anam` uses the voice prior: inspecting, searching and verifying it work without the weights, decoding its voice needs them.
 

@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Rate-quality chart for the public benchmark (RAVDESS actors 21-24).
 
 Merges bench_summary.json files (Kaggle: ours; Colab: standard codecs) and draws two panels sharing a log kb/s axis:

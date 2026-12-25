@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Stage 2: encode the motion into the Anamnesis bitstream, decode it, and let LivePortrait
 generate every frame from the single source picture plus the decoded numbers.
 usage: python render.py <run_dir> [max_frames] [dead_pose dead_pos dead_exp]"""

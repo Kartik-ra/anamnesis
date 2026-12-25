@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """3D film-style characters for the live avatar. Every picture is drawn from text; no real person is used.
 
   python make_characters.py draw <model> <seeds>    text -> character portraits (run once per GPU)

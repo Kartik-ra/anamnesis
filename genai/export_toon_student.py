@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Export the Kaggle-trained cartoon network (toon_student.pt) to ONNX for the browser.
 
 usage: python export_toon_student.py <toon_student.pt> <out.onnx>

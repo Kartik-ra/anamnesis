@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // The face-sample dictionary: "the codec that remembers you".
 //
 // Borrowed from music samplers: instead of synthesising every sound from scratch, a sampler

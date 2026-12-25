@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Download one LibriTTS archive, resuming and switching mirrors when a server fails.  python fetch_libritts.py <split> <folder>"""
 import os, sys, time
 import requests

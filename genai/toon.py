@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Film-style cartoon portrait of the caller, made on the caller's own device.
 
 A local image model (SD-Turbo, image-to-image) repaints one key photo as an animated-film character while

@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // Anamnesis final deck (team Sacred_coders). node build.js  ->  Anamnesis_Sacred_coders.pptx
 // Palette = the live app's (each colour has one job); infographic shapes drawn natively.
 const pptxgen = require('pptxgenjs');

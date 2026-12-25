@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Cross-modal prediction: the voice predicts the face (Wyner-Ziv style side information).
 
 The receiver already holds the voice tokens. Lip and jaw motion is largely determined by speech, so the receiver

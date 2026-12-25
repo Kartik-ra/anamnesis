@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // The semantic ladder: the same seconds of the same .anam file, decoded at three rungs.
 // Drag the slider while it plays: the rung changes in place, at the same moment, like a call losing bandwidth.
 const $ = (id) => document.getElementById(id);

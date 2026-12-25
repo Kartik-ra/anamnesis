@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 import onnx
 m = onnx.load('models/warping_spade-fix.onnx')
 n3 = 0

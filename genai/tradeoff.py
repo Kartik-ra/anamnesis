@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Size vs quality vs compute trade-off for the motion layer (problem statement sections 6 and 21).
 
 The same extracted motion (motion.npy) is coded at several operating points, from "send everything"

@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { interval, summarise } from './viewerStats.js';

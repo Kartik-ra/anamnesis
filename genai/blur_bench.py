@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Does blurring the background help? Measured on our own clips, locally.
 
 For each clip the person is segmented in every frame (MediaPipe selfie segmenter, the same model

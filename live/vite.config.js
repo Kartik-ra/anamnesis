@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 import { defineConfig } from 'vite';
 
 // "npm run share" serves the page on the local network, so a phone can open a message from its QR code.

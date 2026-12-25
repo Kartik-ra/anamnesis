@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Mneme, the semantic encoder: original clip -> one .anam file.
 Needs extract.py's output (orig frames + motion.npy) and audio.py's output (speech.bin, words.json).
 

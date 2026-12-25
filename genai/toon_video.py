@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Animate the film-style cartoon of the caller with the caller's own motion (LivePortrait).
 
 The cartoon key picture (toon.py) is the source; every frame is driven by the same motion numbers the .anam

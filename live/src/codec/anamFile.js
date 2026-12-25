@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // Reads an .anam file in the browser: its parts, its words and events, its checksum and its signature.
 // The same rules as genai/anam.py and genai/sign.py.
 

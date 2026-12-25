@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // A whole video message small enough for one QR code: how the person looks (14 bytes), the mood, the language and the words.
 // The receiver's device draws the character and speaks the words. The voice is the device's own, never the sender's.
 //

@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // Hair, eyebrows and skin for the 3D avatar, built procedurally and fitted to the head by
 // ray casting, so no extra model files are needed. Two looks: 'masculine' (short hair, straighter
 // thicker brows) and 'feminine' (long hair to the shoulders, thinner arched brows).

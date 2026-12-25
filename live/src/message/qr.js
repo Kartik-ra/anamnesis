@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // QR code encoder (ISO/IEC 18004): byte mode, error correction level L, versions 1 to 40.
 // Written here so the page needs no extra package. qrMatrix(bytes) -> square array of 0/1 rows.
 

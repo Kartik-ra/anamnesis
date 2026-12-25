@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Eikon, the semantic decoder: one .anam file -> a playable video with voice and captions.
 It opens nothing but the .anam file (and the model weights).
 

@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Copy the semantic-ladder videos of a run into the live app, with what each rung costs.
 Rates are measured from the .anam's own chunk sizes (lzma/zlib compressed, as stored), averaged over the clip.
 usage: python publish_ladder.py <run>[/file.anam]   -> live/public/ladder/{full,voice,words}.mp4 + manifest.json"""

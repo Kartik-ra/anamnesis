@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // Binary packet format (all multi-byte fields little-endian).
 //
 //   byte 0   bits 0-2 packet type · bit 3 predictor mode (1 = dead reckoning) · bits 4-6 profile id

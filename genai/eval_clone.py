@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Test the words-only voices against the original microphone.
 
   speaker_sim  WavLM speaker-embedding cosine vs the original (0.86 = that model's same-speaker threshold).

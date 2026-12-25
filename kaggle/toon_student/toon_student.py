@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Fast cartoon: a small network that copies SD-Turbo's film-style cartoon in one pass (knowledge distillation).
 
 SD-Turbo needs ~9 s per picture on a laptop CPU, so it can only make the key picture. A small U-Net trained to

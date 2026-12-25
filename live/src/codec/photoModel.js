@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // Shared geometry of the "photo" profile. The sender uses measure() to turn tracked face
 // points into channel values; the receiver uses pose() to turn channel values back into
 // positions for every vertex of a mesh laid over the caller's reference photo.

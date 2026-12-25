@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Benchmark on public data, scored the way the generative-face-video-coding literature scores (JVET GFVC: LPIPS,
 DISTS; plus identity and PSNR), against standard codecs at matched bitrates.
 

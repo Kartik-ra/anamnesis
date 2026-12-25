@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Words-only rung: the receiver has the transcript (WORD layer, ~0.3 kb/s) but no voice tokens.
 It speaks each sentence with an offline text-to-speech voice and places it at the time the sentence was said,
 so captions, events and the face (Ditto, from this speech) stay on the original timeline.

@@ -1,0 +1,16 @@
+Copyright (c) 2026 Team Sacred_coders: Khushi, Inchara Swamy and Kartik Mishra.
+All rights reserved.
+
+The jury and organisers of the Samsung Innovation Campus Hackathon may view,
+download and run this project to evaluate it.
+
+Any other copying, modification, distribution or reuse of this project, in
+whole or in part, needs prior written permission from the team. Any permitted
+copy must keep this notice and credit "Anamnesis by Team Sacred_coders".
+
+This project is provided "as is", without warranty of any kind.
+
+Third-party models, libraries, datasets and media remain under their own
+licences, including the files in live/public/basis, live/public/mediapipe-wasm
+and live/public/models that come from other projects. The models the codec
+builds on are listed with their licences in genai/README.md.

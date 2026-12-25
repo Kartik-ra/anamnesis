@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 import onnxruntime as ort, numpy as np, time
 so = ort.SessionOptions(); so.log_severity_level = 3
 for prov in (['DmlExecutionProvider'], ['CPUExecutionProvider']):

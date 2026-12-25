@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // A profile is the shared "dictionary" of a stream: which channels exist, their ranges,
 // just-noticeable differences and speed limits. Sender and receiver both hold every profile,
 // so only a 3-bit profile id travels in each packet.

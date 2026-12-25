@@ -138,3 +138,12 @@ trained voice weights are skipped when those are absent).
 - The photoreal decoder is not real time on our laptop (2.7 s per frame; 7.9 frames/s on a T4). Large head turns
   smear, hands are softer than the face, and side by side viewers still tell the picture from the camera (14 of 15 answers).
   The report's section 13 lists every known failure.
+
+## Trained weights and licence
+
+Trained weights for the voice prior and face tokens are withheld until publication. The jury can request them or a live
+demonstration. The live app includes the trained cartoon network.
+
+© 2026 Team Sacred_coders. All rights reserved. The hackathon jury and organisers may view and run this project to evaluate
+it; any other use needs the team's written permission. See [LICENSE](LICENSE). Third-party models, libraries and data keep
+their own licences.

@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // "A video message in one QR code": write, preview, scan.
 import { FilmAvatar } from '../render/film.js';
 import { MessagePlayer, packMessage, toText, unpackMessage } from '../message/message.js';

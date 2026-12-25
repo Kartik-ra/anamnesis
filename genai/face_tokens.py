@@ -1,3 +1,4 @@
+# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 """Face tokens: a learned vocabulary of facial motion, trained by us (team Sacred_coders).
 
 Mimi turns a voice into a few discrete "speech tokens" per second. This does the same for a face: LivePortrait's 69

@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // The live 3D cartoon: a film-style character that moves with the received face.
 //
 // Eight characters were drawn once from text and painted with 20 mouths, 4 blinks, 4 gaze directions and 2 brow

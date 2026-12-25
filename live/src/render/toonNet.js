@@ -1,3 +1,4 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // The trained cartoon network (kaggle/toon_student): a 4.4 M-parameter U-Net that learned to copy
 // SD-Turbo's film-style cartoon in one pass. It runs on the SENDER's device (WebGPU, else WASM),
 // on the key photo and on every face sample, so the receiver only ever gets cartoon pictures,
