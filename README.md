@@ -13,7 +13,7 @@ expressions and the voice from that description alone.
 | | |
 |---|---|
 | **Demo video** (2 min 10 s) | **[Watch on YouTube](https://youtu.be/aiRtYhPGnEg)** · [MP4 file](demo/demo_video.mp4?raw=true) · every demo in [demo/](demo/README.md) |
-| **Report** (26 pages) | [report/REPORT.pdf](report/REPORT.pdf) · [Markdown version](report/REPORT.md) |
+| **Report** (27 pages) | [report/REPORT.pdf](report/REPORT.pdf) · [Markdown version](report/REPORT.md) |
 | **Slides** (14 slides) | [presentation/Anamnesis_Sacred_coders.pptx](presentation/Anamnesis_Sacred_coders.pptx) |
 | **System architecture** | [report/architecture.png](report/architecture.png) |
 | **Results** (all measured numbers) | [results/](results/README.md) |
@@ -117,7 +117,7 @@ computers directly, with no server in between. Details in [live/README.md](live/
 The offline GenAI pipeline (Python 3.12, about 3 GB of models downloaded on first run) is described in
 [genai/README.md](genai/README.md).
 
-Tests: `npm test` in `live/` (20) and `genai/.venv-audio/Scripts/python -m unittest discover -s tests` (23; the 4 that need
+Tests: `npm test` in `live/` (20) and `genai/.venv-audio/Scripts/python -m unittest discover -s tests` (27; the 4 that need
 downloaded or trained models are skipped when those are absent). GitHub runs them on Linux and Windows after every push.
 
 ## Repository map

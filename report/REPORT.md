@@ -67,6 +67,7 @@ link hurts most.
 | Text-driven video calls | **Txt2Vid** (Tandon et al., Stanford, arXiv 2106.14014, 2021; patented) | Sends only the transcript (~100 b/s); a cloned voice and a lip-sync model rebuild the call; 242 viewers rated it equal in experience. **This is our words rung, five years earlier.** We add the levels above it (the real person's voice, then their real motion) in the same file, with fallback between them, and safety locks on the clone. |
 | Audio-visual generative codecs | AVCC (arXiv 2512.15262, Dec 2025); audio-visual talking-head codec (ICMR 2025, arXiv 2506.13419) | Joint coding of voice and face with a large diffusion model, 8–22 % fewer bits than VVC. Confirms that voice and face share information; our ladder uses the same fact with off-the-shelf parts, and a light learned version is future work. |
 | Neural upsampling for calls | Gemino (MIT + Microsoft, NSDI 2024) | Works from ~15 kb/s up and survives big motions; points out that keypoint codecs fail with occlusions. Our **repair layer** (section 6.2) answers exactly that failure, sending pixels only where the generator cannot draw. |
+| Diffusion-based video codecs | ReGenVC (arXiv 2607.28144, July 2026) | A key frame and pose keypoints, decoded by a distilled video diffusion model. About 26 kB for 77 frames of video, near 65 kb/s by our arithmetic (a short clip, so the first frame weighs heavily), at 24 frames/s on **eight GPUs**. Sharper pictures from a far heavier decoder. |
 | Scalable generative coding | Pleno-Generation (arXiv 2502.17085) | Extends GFVC from <10 kb/s up to 10–50 kb/s with "bandwidth intelligence". Our ladder goes the other way, down to words only. |
 | Learned discrete tokens | SoundStream / Mimi residual vector quantisation | We apply the same idea to facial motion: **face tokens** (section 6.3), trained by us on public data. |
 
@@ -74,6 +75,24 @@ link hurts most.
 one file, from words alone (0.18 kb/s after one-time items) through the real voice (3.6 kb/s) to the real motion (4.7 kb/s).
 Every level is decoded from the same file (the level is chosen by hand today). It has a repair layer for what the generator cannot draw, and adds a learned token layer, a
 public benchmark and safeguards against misuse of the cloned voice.
+
+### 2.1 Is there a better face generator now?
+
+We looked again on 25 December 2026. A generator for a codec has to do more than draw well: it must be driven by a few
+numbers per frame, rebuild the caller from one picture, and be cheap to run.
+
+| Generator | Picture quality (published) | Numbers per frame | Speed (published) | For this codec |
+|---|---|---|---|---|
+| **LivePortrait** (2024), ours | LPIPS 0.137, SSIM 0.821, identity 0.723 | **69** | 12.8 ms on an RTX 4090 | in use; MIT |
+| PersonaLive (CVPR 2026) | LPIPS **0.129**, SSIM 0.807, identity 0.698 | 512 for the expression, plus 3D keypoints | 15.8 frames/s on an H100 | slightly closer picture, weaker identity, a larger signal and a much larger GPU; its authors say research use only |
+| PerformRecast (CVPR 2026) | LPIPS 0.159 against 0.165 for LivePortrait, on its own test | keypoints like ours | not given | made to edit an existing video, frame by frame; a codec has only the key photo |
+| ReGenVC (2026) | no shared test | pose keypoints | 24 frames/s on eight GPUs | too heavy for a call |
+| LeapTalk (2026) | driven by sound only | none | up to 200 frames/s (Lite) | a candidate for the voice rung, where Ditto works today; it would not follow the real expression |
+
+The first two rows come from one table (PersonaLive, arXiv 2512.11253: self-reenactment for LPIPS and SSIM,
+cross-reenactment for identity). The other figures come from each paper or project page; we have not run these models
+ourselves. **We keep LivePortrait**: the gain on offer is about 0.01 LPIPS, and the price is several times more data per
+frame or a data-centre GPU. The `.anam` file names its decoder, so a better generator can replace it later.
 
 ## 3. System architecture
 
