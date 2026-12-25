@@ -1,6 +1,6 @@
 # Demo: see Anamnesis working
 
-Start with **[demo_video.mp4](demo_video.mp4?raw=true)** (2 min 10 s, 1080p with sound), produced by the team in Blender and Python.
+Start with the **[demo video on YouTube](https://youtu.be/aiRtYhPGnEg)** (2 min 10 s, with sound; also here as [demo_video.mp4](demo_video.mp4?raw=true)), produced by the team in Blender and Python.
 The faces, the rebuilt voice and every number in it are real project outputs. The person in the videos is a team member, recorded
 with consent. The video links on this page download the file at full quality.
 

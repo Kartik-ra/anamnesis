@@ -10,7 +10,7 @@ Samsung Innovation Campus Hackathon 2026 · AI/GenAI track · Problem Statement 
 
 | | |
 |---|---|
-| **Demo video** (2 min 10 s) | [demo/demo_video.mp4](demo/demo_video.mp4?raw=true) · every demo in [demo/](demo/README.md) |
+| **Demo video** (2 min 10 s) | **[Watch on YouTube](https://youtu.be/aiRtYhPGnEg)** · [MP4 file](demo/demo_video.mp4?raw=true) · every demo in [demo/](demo/README.md) |
 | **Report** (26 pages) | [report/REPORT.pdf](report/REPORT.pdf) · [Markdown version](report/REPORT.md) |
 | **Slides** (14 slides) | [presentation/Anamnesis_Sacred_coders.pptx](presentation/Anamnesis_Sacred_coders.pptx) |
 | **System architecture** | [report/architecture.png](report/architecture.png) |
@@ -21,10 +21,9 @@ Samsung Innovation Campus Hackathon 2026 · AI/GenAI track · Problem Statement 
 
 ## Watch it work
 
-[![Anamnesis demo video, moving preview](demo/screens/demo_video_preview.webp)](demo/demo_video.mp4?raw=true)
+[![Anamnesis demo video, moving preview](demo/screens/demo_video_preview.webp)](https://youtu.be/aiRtYhPGnEg)
 
-**[▶ Get the full demo video](demo/demo_video.mp4?raw=true)** (2 min 10 s, 1080p with sound, 46 MB; it downloads, then plays in
-any player). Produced by the team in Blender and Python; the faces, the rebuilt voice and every number are real project outputs.
+**[▶ Watch the demo video on YouTube](https://youtu.be/aiRtYhPGnEg)** (2 min 10 s, with sound), or [download the MP4](demo/demo_video.mp4?raw=true) (1080p, 46 MB). Produced by the team in Blender and Python; the faces, the rebuilt voice and every number are real project outputs.
 More clips, voice samples and the real 24 kB `.anam` file are in the [demo folder](demo/README.md).
 
 ## What it looks like
