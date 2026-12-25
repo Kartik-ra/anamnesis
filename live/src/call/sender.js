@@ -15,6 +15,7 @@ import { Outbox, packPhoto, packSample, packLook, roundPoints } from './wire.js'
 
 const JAW = BLENDSHAPES.indexOf('jawOpen');
 const SEND_HZ = 12;
+const STAND_IN_MS = 1500; // no picture there by then: a drawn character appears first
 
 export class Sender {
   // link: SimulatedLink, used as the brake on what leaves this device.
@@ -35,12 +36,15 @@ export class Sender {
     this.next = null; // the picture on its way
     this.busy = false;
     this.lookSent = false;
+    this.lookBusy = false;
+    this.standIn = false; // a drawn character moves until the picture has arrived
     this.values = null;
     this.prevL = null;
     this.still = 0;
     this.farSince = 0;
     this.lastPhoto = -1e9;
     this.wantAt = performance.now() + 500;
+    this.since = performance.now();
     this.run = (this.run || 0) + 1; // answers from work started before a reset are thrown away
     this.outbox.abort();
   }
@@ -56,6 +60,8 @@ export class Sender {
     if (this.next?.epoch !== epoch) return;
     this.active = this.next;
     this.next = null;
+    this.standIn = false;
+    this.values = null; // measured on the old picture
     this.encoder.setProfile(PHOTO); // the next packet is a full one
   }
 
@@ -65,6 +71,9 @@ export class Sender {
     this.next = null;
     this.wantAt = performance.now() + 500;
   }
+
+  // Motion packets that never arrived: send those channels again, as they are now.
+  lost(seqs) { this.encoder.lost(seqs); }
 
   resync() { this.encoder.forceI = true; }
 
@@ -86,13 +95,16 @@ export class Sender {
       a[JAW] < (waited > 3000 ? 0.3 : 0.15) && this.still >= (waited > 3000 ? 2 : 6));
     if (this.show === 'cartoon') {
       this.values = a;
-      if (!this.lookSent && !this.busy && good && r.snapshot) this.takeLook(r);
+      if (!this.lookSent && !this.lookBusy && good && r.snapshot) this.takeLook(r);
       return;
     }
     if (!this.active && !this.next && !this.busy && good && r.snapshot) this.takePhoto(r);
     const id = this.active;
-    this.values = id ? id.model.measure(toFrame(L, id.W, id.H)) : null;
-    if (!id) return;
+    this.values = id ? id.model.measure(toFrame(L, id.W, id.H)) : this.standIn ? a : null;
+    if (!id) {
+      if (!this.lookSent && !this.lookBusy && r.snapshot && now - this.since > STAND_IN_MS) this.takeLook(r);
+      return;
+    }
     if (r.snapshot && move < 1.5 && this.show === 'photo') this.learn(r, id);
     // A bent photo looks wrong far from where it was taken: take a new one at the next calm moment.
     const v = this.values, far = Math.abs(v[0]) > 0.5 || Math.abs(v[1]) > 0.45 || Math.abs(v[3]) > 0.2;
@@ -110,20 +122,23 @@ export class Sender {
     return c;
   }
 
+  // Everything behind the person is blurred before a picture is made from this frame.
+  async blurRoom(frame, L) {
+    const W = frame.width, H = frame.height, m = personMask(await this.tracker.segment(frame), L[3] / W, L[4] / H);
+    const copy = document.createElement('canvas');
+    copy.width = W;
+    copy.height = H;
+    copy.getContext('2d').drawImage(frame, 0, 0);
+    blurBackground(copy, m, frame.getContext('2d'), W, H, Math.round(W / 40));
+  }
+
   async takePhoto(r) {
     this.busy = true;
     const run = this.run, W = r.width, H = r.height, show = this.show;
     const frame = this.frame(W, H);
     try {
       const L3 = roundPoints(toFrame(r.landmarks, W, H));
-      if (this.blur) {
-        const m = personMask(await this.tracker.segment(frame), L3[3] / W, L3[4] / H);
-        const copy = document.createElement('canvas');
-        copy.width = W;
-        copy.height = H;
-        copy.getContext('2d').drawImage(frame, 0, 0);
-        blurBackground(copy, m, frame.getContext('2d'), W, H, Math.round(W / 40));
-      }
+      if (this.blur) await this.blurRoom(frame, L3);
       if (show === 'toon') {
         this.note('Painting your cartoon on this device…');
         // Without the cartoon network the call falls back to the drawn character, never to the real face.
@@ -150,20 +165,26 @@ export class Sender {
 
   // Which character looks like the caller: 14 bytes, measured on this device.
   async takeLook(r) {
-    this.busy = true;
+    this.lookBusy = true;
     const run = this.run, W = r.width, H = r.height, frame = this.frame(W, H);
     try {
       const L3 = toFrame(r.landmarks, W, H);
       const look = await measureLook(frame, L3, personMask(await this.tracker.segment(frame), L3[3] / W, L3[4] / H));
       if (run !== this.run) return;
-      this.outbox.push(packLook(encodeLook(look)));
+      if (this.active) return; // the picture was faster
+      this.outbox.quick = packLook(encodeLook(look));
       this.lookSent = true;
-      this.note('Your look was sent once: 15 bytes. No picture of you leaves this device.');
+      if (this.show === 'cartoon') this.note('Your look was sent once: 15 bytes. No picture of you leaves this device.');
+      else {
+        this.standIn = true;
+        this.encoder.setProfile(AVATAR);
+        this.note('A drawn character stands in for you until your picture has arrived.');
+      }
     } catch (e) {
       console.warn('look', e);
       this.wantAt = performance.now() + 1000;
     } finally {
-      if (run === this.run) this.busy = false;
+      if (run === this.run) this.lookBusy = false;
     }
   }
 
@@ -175,14 +196,19 @@ export class Sender {
     if (id.far < 3 || now - id.lastAdd < 1200) return;
     id.far = 0;
     id.lastAdd = now;
-    const xy = xyOf(toFrame(r.landmarks, id.W, id.H)), b = patchBox(id.model, xy, id.W, id.H);
+    const L3 = toFrame(r.landmarks, id.W, id.H), xy = xyOf(L3), b = patchBox(id.model, xy, id.W, id.H);
     if (b.w < 16 || b.h < 16) return;
+    const run = this.run, frame = this.frame(id.W, id.H);
+    id.sent.push({ values: q });
+    try {
+      if (this.blur) await this.blurRoom(frame, L3);
+    } catch { return; } // never send the room when it should be blurred
+    if (run !== this.run) return;
     const patch = document.createElement('canvas');
     patch.width = b.w;
     patch.height = b.h;
-    patch.getContext('2d').drawImage(this.snap, b.x, b.y, b.w, b.h, 0, 0, b.w, b.h);
-    id.sent.push({ values: q });
-    const run = this.run, bytes = new Uint8Array(await (await jpeg(patch, 0.75)).arrayBuffer());
+    patch.getContext('2d').drawImage(frame, b.x, b.y, b.w, b.h, 0, 0, b.w, b.h);
+    const bytes = new Uint8Array(await (await jpeg(patch, 0.75)).arrayBuffer());
     if (run === this.run && this.active === id) this.outbox.push(packSample({ epoch: id.epoch, x: b.x, y: b.y, values: q, xy, jpeg: bytes }));
   }
 
@@ -197,7 +223,7 @@ export class Sender {
       const p = this.encoder.step(this.values, Math.round(now - this.t0));
       if (p) {
         const b = new Uint8Array(1 + p.length);
-        b[0] = this.show === 'cartoon' ? 0 : this.active.epoch;
+        b[0] = this.encoder.profile === AVATAR ? 0 : this.active.epoch;
         b.set(p, 1);
         this.motionBytes = (this.motionBytes || 0) + b.length;
         this.link.send({ motion: b }, b.length, now);

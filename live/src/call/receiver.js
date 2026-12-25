@@ -5,7 +5,7 @@ import { SemanticDecoder } from '../codec/decoder.js';
 import { AVATAR, POSE_OFFSET } from '../codec/schema.js';
 import { PHOTO, KEYPOINTS, GLOBAL_CHANNELS } from '../codec/photoProfile.js';
 import { PhotoModel } from '../codec/photoModel.js';
-import { quantizeValues } from '../codec/samples.js';
+import { MAX_SAMPLES, quantizeValues } from '../codec/samples.js';
 import { decodeLook } from '../capture/faceLook.js';
 import { xyOf } from '../capture/frames.js';
 import { personMask, cutout, cleanPlate, bodyLayer } from '../render/compose.js';
@@ -21,9 +21,11 @@ export class Receiver {
     this.inbox = new Inbox();
     this.decoder = new SemanticDecoder();
     this.decoder.idle = idle;
+    this.decoder.onLost = (seqs) => reply({ lost: seqs });
     this.base = null; // { epoch, model, W, H, picture }
     this.epoch = null; // epoch of the motion now playing (0 = drawn character)
     this.queue = Promise.resolve();
+    this.waiting = 0;
     this.pictures = 0;
     this.closed = false;
   }
@@ -32,16 +34,23 @@ export class Receiver {
     const b = this.inbox.add(chunk);
     const m = b && unpack(b);
     if (!m) return;
+    if (this.waiting >= 4) { // arriving faster than they can be opened
+      if (m.type === M_PHOTO) this.reply({ refused: m.epoch });
+      return;
+    }
     this.pictures++;
+    this.waiting++;
     // One at a time: a face sample needs its key photo in place first.
     this.queue = this.queue.then(() => !this.closed && this.install(m)).catch((e) => {
       console.warn('picture refused', e);
       if (m.type === M_PHOTO) this.reply({ refused: m.epoch });
-    });
+    }).finally(() => { this.waiting--; });
   }
 
   async install(m) {
     if (m.type === M_LOOK) return this.film.setLook(decodeLook(m.look));
+    const base = this.base;
+    if (m.type === M_SAMPLE && (base?.epoch !== m.epoch || base.samples >= MAX_SAMPLES || m.x + m.w > base.W || m.y + m.h > base.H)) return;
     const img = await createImageBitmap(new Blob([m.jpeg], { type: 'image/jpeg' }));
     if (m.type === M_PHOTO) {
       const { W, H, L3 } = m;
@@ -54,7 +63,7 @@ export class Receiver {
       this.photo.setModel(model, cleanPlate(img, mask), bodyLayer(img, mask, chin, chin - L3[10 * 3 + 1]));
       this.photo.addSample({ values: rest, field: model.residualField(xy, rest), src: model.sourcePositions(xy), image: picture });
       this.photo.apply(rest);
-      this.base = { epoch: m.epoch, model, W, H };
+      this.base = { epoch: m.epoch, model, W, H, samples: 1 };
       this.reply({ have: m.epoch });
       return;
     }
@@ -62,6 +71,7 @@ export class Receiver {
       const { model, W, H } = this.base;
       const mask = personMask(await this.tracker.segment(img), (m.xy[2] - m.x) / img.width, (m.xy[3] - m.y) / img.height);
       if (this.closed || this.base?.epoch !== m.epoch) return;
+      this.base.samples++;
       const feather = document.createElement('canvas');
       feather.width = img.width;
       feather.height = img.height;

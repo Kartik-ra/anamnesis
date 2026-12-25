@@ -24,18 +24,30 @@ function random(seed) {
 }
 
 // One call: error is the RMS distance from the truth on screen, in just-noticeable differences.
-export function run(rec, { mode, tauMs, detail, loss = 0, delayMs = 60, seed = 1 }) {
+export function run(rec, { mode, tauMs, detail, loss = 0, delayMs = 60, seed = 1, repair = 'none' }) {
   const P = rec.profile, rnd = random(seed), t0 = rec.t[0];
   const enc = new SemanticEncoder({ profile: P, mode, detail });
   const dec = new SemanticDecoder();
   enc.mirror = new Predictor(P, mode, tauMs);
   dec.setProfile(P, mode);
   dec.predictor = new Predictor(P, mode, tauMs);
+  // repair: 'report' = the receiver reports lost packets (the report itself can be lost and is then sent again);
+  //         'echo'   = every packet also repeats, with fresh values, the channels of the packet before it.
+  const reports = [], rndBack = random(seed + 100);
+  if (repair === 'report') {
+    dec.onLost = (seqs) => {
+      let at = dec.lastArrival + delayMs;
+      while (rndBack() < loss) at += 2 * delayMs + 50;
+      reports.push({ at, seqs });
+      bytes += 1 + seqs.length;
+    };
+  }
   const queue = [];
-  let bytes = 0, err = 0, n = 0, k = 0, last = t0;
+  let repeated = new Set(), bytes = 0, err = 0, n = 0, k = 0, last = t0;
   const end = rec.t[rec.t.length - 1];
   for (let now = t0; now < end; now += 16) {
     while (k < rec.t.length && rec.t[k] <= now) {
+      if (repair === 'echo') { for (const ch of enc.carried[(enc.seq - 1) & 255] || []) if (!repeated.has(ch)) enc.owed.add(ch); repeated = new Set(enc.owed); }
       const pkt = enc.step(rec.v[k], rec.t[k] - t0);
       if (pkt) {
         bytes += pkt.length;
@@ -44,6 +56,7 @@ export function run(rec, { mode, tauMs, detail, loss = 0, delayMs = 60, seed = 1
       k++;
     }
     while (queue.length && queue[0].at <= now) dec.onPacket(queue.shift().pkt, now);
+    for (let i = reports.length - 1; i >= 0; i--) if (reports[i].at <= now) enc.lost(reports.splice(i, 1)[0].seqs);
     const shown = dec.frame(now, (now - last) / 1000);
     last = now;
     if (!shown || now - t0 < 1500) continue;
@@ -83,4 +96,19 @@ export function compare(rec, { rates = [1.5, 3, 6], losses = [0, 0.1, 0.4], taus
     }
   }
   return out;
+}
+
+// Ways to survive loss, at the same bit rate (repair traffic is counted).
+export function compareRepair(rec, { rates = [1.5, 3], losses = [0, 0.05, 0.1, 0.2, 0.35], delayMs = 60 } = {}) {
+  const table = [];
+  for (const loss of losses) {
+    for (const repair of ['none', 'echo', 'report']) {
+      const curve = [0.5, 0.75, 1, 1.5, 2, 3, 4.5, 7, 11].map((detail) => {
+        const r = [1, 2, 3, 4, 5].map((seed) => run(rec, { mode: MODE_DR, tauMs: 30, detail, loss, seed, repair, delayMs }));
+        return { kbps: r.reduce((s, x) => s + x.kbps, 0) / r.length, err: r.reduce((s, x) => s + x.err, 0) / r.length };
+      });
+      table.push({ loss, repair, ...Object.fromEntries(rates.map((k) => [`${k} kb/s`, +(at(curve, k) ?? NaN).toFixed(3)])) });
+    }
+  }
+  return table;
 }

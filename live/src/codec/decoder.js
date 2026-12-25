@@ -19,6 +19,7 @@ export class SemanticDecoder {
     this.lastSeq = null;
     this.stats = { received: 0, lost: 0, bytes: 0 };
     this.onText = null;
+    this.onLost = null; // (sequence numbers that never came) => void, so the sender can repair them
     this.idle = null; // (profile, target, localMs) => void, adds idle motion during outages
   }
 
@@ -39,11 +40,14 @@ export class SemanticDecoder {
     const p = decodePacket(buf);
     this.stats.received++;
     this.stats.bytes += buf.length;
+    if (this.late(p)) return p; // overtaken on the way: its values are older than what is on screen
     if (this.lastSeq !== null) {
       const gap = (p.seq - this.lastSeq - 1 + 256) & 255;
       if (gap < 128) this.stats.lost += gap;
+      if (gap && gap < 128 && this.onLost) this.onLost(Array.from({ length: gap }, (_, k) => (this.lastSeq + 1 + k) & 255));
     }
     this.lastSeq = p.seq;
+    this.lastT16 = p.t16;
     this.lastArrival = localMs;
     const t = this.unwrap.unwrap(p.t16);
     if (p.type === T_TEXT) {
@@ -59,6 +63,12 @@ export class SemanticDecoder {
       this.started = true;
     }
     return p;
+  }
+
+  late(p) {
+    if (this.lastSeq === null || p.type === T_TEXT || ((p.seq - this.lastSeq) & 255) < 128) return false;
+    const age = (this.lastT16 - p.t16) & 0xffff;
+    return age > 0 && age < 2000;
   }
 
   senderNow(localMs) {

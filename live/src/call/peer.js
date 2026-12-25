@@ -1,7 +1,7 @@
 // Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // A direct, encrypted connection between two browsers (WebRTC). No server carries the call.
 
-import { packInvite, unpackInvite } from './invite.js';
+import { packInvite, unpackInvite, safetyCode } from './invite.js';
 
 // Four channels with fixed numbers, so neither side has to announce them.
 // Motion and ordinary-video packets are never sent again: late ones are worthless.
@@ -60,6 +60,9 @@ export class Peer {
     }
     return packInvite(this.pc.localDescription);
   }
+
+  // The same on both screens only if nobody sits between the two devices.
+  safety() { return safetyCode(this.pc.localDescription.sdp, this.pc.remoteDescription.sdp); }
 
   send(name, data) {
     const c = this.ch[name];

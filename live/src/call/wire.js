@@ -3,7 +3,8 @@
 //
 //   motion channel    epoch (1 B) then one motion packet. The epoch names the key photo the numbers
 //                     refer to, so a packet for a picture the receiver does not have is never used.
-//   picture channel   messages cut into chunks: flag (1 B: 1 = last chunk, 2 = forget this message) then bytes
+//   picture channel   messages cut into chunks: flag (1 B: 1 = last chunk, 2 = forget this message,
+//                     3 = a whole small message that may overtake a picture) then bytes
 //     PHOTO   key photo: size, 478 face points (x, y, z), JPEG
 //     SAMPLE  a face sample: position, expression values, face points (x, y), JPEG
 //     LOOK    14 bytes that choose and colour a drawn character
@@ -17,6 +18,7 @@ export const M_PHOTO = 1, M_SAMPLE = 2, M_LOOK = 3;
 const POINTS = 478;
 const MAX_MESSAGE = 1_000_000;
 const MAX_SIDE = 2000;
+const MAX_CHUNKS = 20_000;
 
 // Points are sent as 1/16 pixel; the sender builds its own mesh from the rounded values too,
 // so both ends hold exactly the same mesh.
@@ -52,6 +54,18 @@ export function packLook(bytes) {
   return b;
 }
 
+// Width and height written in a JPEG's header, or null. Read before decoding, so a small file that
+// claims to be an enormous picture is never opened.
+export function jpegSize(b) {
+  if (b[0] !== 0xff || b[1] !== 0xd8) return null;
+  for (let o = 2; o + 9 < b.length && b[o] === 0xff;) {
+    const m = b[o + 1];
+    if (m >= 0xc0 && m <= 0xcf && m !== 0xc4 && m !== 0xc8 && m !== 0xcc) return { w: (b[o + 7] << 8) | b[o + 8], h: (b[o + 5] << 8) | b[o + 6] };
+    o += 2 + ((b[o + 2] << 8) | b[o + 3]);
+  }
+  return null;
+}
+
 // Returns the message, or null if it is not a valid one: the other side is never trusted blindly.
 export function unpack(b) {
   const d = new DataView(b.buffer, b.byteOffset, b.byteLength);
@@ -59,16 +73,20 @@ export function unpack(b) {
   if (b[0] === M_PHOTO && b.length > 6 + POINTS * 6) {
     const W = d.getUint16(2, true), H = d.getUint16(4, true);
     if (W < 64 || H < 64 || W > MAX_SIDE || H > MAX_SIDE) return null;
+    const jpeg = b.slice(6 + POINTS * 6), size = jpegSize(jpeg);
+    if (size?.w !== W || size.h !== H) return null;
     const L3 = new Float32Array(POINTS * 3);
     for (let i = 0; i < L3.length; i++) L3[i] = d.getInt16(6 + i * 2, true) / 16;
-    return { type: M_PHOTO, epoch: b[1], W, H, L3, jpeg: b.slice(6 + POINTS * 6) };
+    return { type: M_PHOTO, epoch: b[1], W, H, L3, jpeg };
   }
   const head = 6 + PHOTO.N + POINTS * 4;
   if (b[0] === M_SAMPLE && b.length > head) {
+    const jpeg = b.slice(head), size = jpegSize(jpeg);
+    if (!size?.w || !size.h || size.w > MAX_SIDE || size.h > MAX_SIDE) return null;
     const values = new Float32Array(PHOTO.N), xy = new Float32Array(POINTS * 2);
     for (let i = 0; i < PHOTO.N; i++) values[i] = PHOTO.dequantize(i, b[6 + i]);
     for (let i = 0; i < xy.length; i++) xy[i] = d.getInt16(6 + PHOTO.N + i * 2, true) / 4;
-    return { type: M_SAMPLE, epoch: b[1], x: d.getUint16(2, true), y: d.getUint16(4, true), values, xy, jpeg: b.slice(head) };
+    return { type: M_SAMPLE, epoch: b[1], x: d.getUint16(2, true), y: d.getUint16(4, true), w: size.w, h: size.h, values, xy, jpeg };
   }
   return null;
 }
@@ -100,6 +118,7 @@ export class Outbox {
     this.link = link; // send(bytes, size, now) → false when the packet was lost, then it is sent again
     this.queue = [];
     this.pos = 0;
+    this.quick = null; // one small message that does not wait for a picture
   }
   get pending() { return this.queue.length; }
   get left() { return this.queue.reduce((n, m) => n + m.length, 0) - this.pos; }
@@ -108,11 +127,18 @@ export class Outbox {
   // glue its first half to the next one.
   cancelWaiting() { this.queue.length = Math.min(this.queue.length, this.pos ? 1 : 0); }
   // Stop at once, even half-way through: the receiver is told to forget what it has of that message.
-  abort() { this.queue = []; this.forget = this.forget || this.pos > 0; this.pos = 0; }
+  abort() { this.queue = []; this.quick = null; this.forget = this.forget || this.pos > 0; this.pos = 0; }
   pump(now) {
     if (this.forget) {
       if (!this.link.send({ picture: new Uint8Array([2]) }, 1, now)) return;
       this.forget = false;
+    }
+    if (this.quick) {
+      const c = new Uint8Array(1 + this.quick.length);
+      c[0] = 3;
+      c.set(this.quick, 1);
+      if (!this.link.send({ picture: c }, c.length, now)) return;
+      this.quick = null;
     }
     // About 50 ms of the link per chunk; several small steps per call on a fast link.
     const size = Math.max(100, Math.min(1000, Math.round((this.link.capacityBps * 0.05) / 8)));
@@ -134,9 +160,10 @@ export class Inbox {
   add(c) {
     if (c[0] === 2) { this.parts = []; this.size = 0; }
     if (c.length < 2) return null;
+    if (c[0] === 3) return c.slice(1);
     this.parts.push(c.subarray(1));
     this.size += c.length - 1;
-    if (this.size > MAX_MESSAGE) { this.parts = []; this.size = 0; return null; }
+    if (this.size > MAX_MESSAGE || this.parts.length > MAX_CHUNKS) { this.parts = []; this.size = 0; return null; }
     if (!c[0]) return null;
     const b = new Uint8Array(this.size);
     let o = 0;

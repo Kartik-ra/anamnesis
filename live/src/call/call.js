@@ -37,9 +37,10 @@ async function openPicture(kind) {
     } catch (e) {
       throw new Error(e.name === 'NotAllowedError' ? 'Camera access was refused. Allow it in the address bar, or choose a test clip.' : 'No camera could be opened. Close other apps that use it, or choose a test clip.');
     }
+    const opened = { video, stop() { stream.getTracks().forEach((t) => t.stop()); video.srcObject = null; } };
     video.srcObject = stream;
-    await video.play();
-    return { video, stop() { stream.getTracks().forEach((t) => t.stop()); video.srcObject = null; } };
+    try { await video.play(); } catch (e) { opened.stop(); throw e; }
+    return opened;
   }
   video.src = asset('test/') + kind;
   video.loop = true;
@@ -56,11 +57,20 @@ async function openPicture(kind) {
 }
 
 // ---- one call ---------------------------------------------------------------------------------
+// Only one at a time, or a second camera stream would be opened and never closed.
+let preparing = false;
 async function prepare() {
+  if (preparing) throw new Error('The camera is still opening. Answer the browser\'s question first.');
+  preparing = true;
+  try { return await open(); } catch (e) { await endCall(); throw e; } finally { preparing = false; }
+}
+async function open() {
   await endCall();
   $('err').textContent = 'Opening the camera and the face tracker…';
   picture = await openPicture($('source').value);
   await (trackerReady ||= tracker.init().catch((e) => { trackerReady = null; throw e; }));
+  // Load the person cut-out now, while the codes are exchanged, not in the first seconds of the call.
+  tracker.segment(Object.assign(document.createElement('canvas'), { width: 64, height: 64 })).catch(() => {});
   $('err').textContent = '';
   const link = new SimulatedLink({ seed: Date.now() & 0xffff }), linkP = new SimulatedLink({ seed: 5 });
   for (const l of [link, linkP]) Object.assign(l, { header: 'payload', latencyMs: 0, jitterMs: 0, maxQueueMs: 300 });
@@ -70,6 +80,7 @@ async function prepare() {
   c.tell = tell;
   c.peer = new Peer({ stun: $('stun').checked, on: { state: (s) => onState(c, s), message: (ch, d) => onMessage(c, ch, d), audio: (s) => { c.audio = new Audio(); c.audio.srcObject = s; c.audio.play().catch(() => {}); } } });
   c.sender = new Sender({ tracker, link, note: (t) => { $('note').textContent = t; } });
+  c.sender.blur = $('blur').checked;
   c.sender.onNoToon = () => { $('note').textContent = 'The cartoon network cannot run on this device; showing the 3D character instead.'; setShow('cartoon'); };
   c.receiver = new Receiver({ tracker, photo, film, reply: tell });
   link.onDeliver = (p) => c.peer.send(p.motion ? 'motion' : 'picture', p.motion || p.picture);
@@ -93,7 +104,7 @@ function onState(c, s) {
   if (s === 'open') return begin(c);
   if (s === 'failed') {
     if (c.open) finish('The connection was lost.');
-    else fail(new Error('The two devices could not reach each other. Put both on the same Wi-Fi or phone hotspot, or tick "different networks", then start again.'));
+    else endCall().then(() => fail(new Error('The two devices could not reach each other. Put both on the same Wi-Fi or phone hotspot, or tick "different networks", then start again.')));
   }
 }
 
@@ -104,6 +115,8 @@ function begin(c) {
   $('setup').hidden = true;
   $('inCall').hidden = false;
   $('wait').hidden = false;
+  $('safety').textContent = '…';
+  c.peer.safety().then((s) => { $('safety').textContent = s; }).catch(() => { $('safety').textContent = 'not available'; });
   $('note').textContent = 'Look at the camera, mouth closed: taking your first picture…';
   $('limit').value = '0';
   applyLimit(0);
@@ -137,11 +150,13 @@ function onMessage(c, channel, data) {
   if (channel === 'control') {
     let m;
     try { m = JSON.parse(data); } catch { return; }
+    if (!m || typeof m !== 'object') return;
     if (m.have) c.sender.confirmed(m.have);
     if (m.refused) c.sender.refused(m.refused);
     if (m.resync) c.sender.resync();
+    if (Array.isArray(m.lost) && m.lost.length < 128) c.sender.lost(m.lost);
     if (m.key) c.pxOut.needKey = true;
-    if (m.limit in LIMITS) { $('limit').value = String(m.limit); applyLimit(+m.limit); }
+    if (Number.isInteger(m.limit) && LIMITS[m.limit]) { $('limit').value = String(m.limit); applyLimit(+m.limit); }
     if (m.compare !== undefined) showCompare(c, !!m.compare);
     if (m.bye) finish('The other person ended the call.');
     return;
@@ -152,6 +167,8 @@ function onMessage(c, channel, data) {
     c.pxLog.push([now, data.length - 13]);
     const d = new DataView(data.buffer, data.byteOffset);
     c.pxIn.receive({ type: data[0] ? 'key' : 'delta', seq: d.getUint32(1, true), ts: d.getFloat64(5, true), data: data.subarray(13) }, now);
+    // The whole picture that was asked for can be lost as well: ask again.
+    if (c.pxIn.waitingKey && now - (c.askedKey || 0) > 1500) c.pxIn.requestKey();
     return;
   }
   c.inLog.push([now, data.length]);
@@ -183,12 +200,20 @@ async function setShow(v) {
 
 async function setCompare(on) {
   const c = call;
+  if (on && c.sender.blur) {
+    $('compare').checked = false;
+    $('note').textContent = 'Ordinary video would show your room. Turn off the blur first to compare.';
+    return;
+  }
   c.compare = on;
   $('compare').checked = on;
   if (on) {
     if (c.sender.show !== 'photo') setShow('photo');
     await c.pxOut.start(picture.video, Math.min(c.link.capacityBps, 700_000));
-  } else c.pxOut.stop();
+  } else {
+    c.pxOut.stop();
+    Object.assign(c.linkP, { inFlight: [], busyUntil: 0, lastDelivery: 0 }); // camera video still waiting is thrown away
+  }
   c.tell({ compare: on });
 }
 
@@ -204,10 +229,11 @@ async function showCompare(c, on) {
 $('showLive').addEventListener('change', () => call && setShow($('showLive').value));
 $('compare').addEventListener('change', () => call && setCompare($('compare').checked).catch(fail));
 $('limit').addEventListener('change', () => { if (call) { applyLimit(+$('limit').value); call.tell({ limit: +$('limit').value }); } });
-$('blur').addEventListener('change', () => { if (call) { call.sender.blur = $('blur').checked; if (call.sender.show !== 'cartoon') call.sender.setShow(call.sender.show); } });
+$('blur').addEventListener('change', async () => { if (call) { call.sender.blur = $('blur').checked; if (call.sender.blur && call.compare) await setCompare(false); if (call && call.sender.show !== 'cartoon') call.sender.setShow(call.sender.show); } });
 $('micBtn').addEventListener('click', async () => {
   const c = call;
   if (!c) return;
+  $('micBtn').disabled = true;
   try {
     if (c.mic) {
       c.mic.getTracks().forEach((t) => t.stop());
@@ -222,6 +248,8 @@ $('micBtn').addEventListener('click', async () => {
     $('micBtn').textContent = c.mic ? 'Turn off microphone' : 'Turn on microphone';
   } catch (e) {
     $('note').textContent = 'The microphone could not be opened: ' + (e.message || e);
+  } finally {
+    $('micBtn').disabled = false;
   }
 });
 $('endBtn').addEventListener('click', () => { call?.tell({ bye: 1 }); setTimeout(() => finish('Call ended. Camera and microphone are off.'), 100); });
@@ -261,6 +289,7 @@ async function endCall() {
   const c = call;
   call = null;
   if (c) {
+    c.sender.reset();
     c.timer?.terminate();
     clearInterval(c.stats);
     c.mic?.getTracks().forEach((t) => t.stop());
@@ -311,10 +340,11 @@ $('replyBtn').onclick = busy($('replyBtn'), async () => {
   $('replyBox').hidden = true;
   await unpackInvite($('inviteIn').value, 'offer'); // a wrong code is refused before the camera opens
   const c = await prepare();
-  $('replyOut').value = await c.peer.reply($('inviteIn').value);
+  try { $('replyOut').value = await c.peer.reply($('inviteIn').value); } catch (e) { await endCall(); throw e; }
   $('replyBox').hidden = false;
 });
 $('connectBtn').onclick = busy($('connectBtn'), async () => {
+  if (!call) throw new Error('This invite is no longer open. Reload the page and make a new one.');
   await call.peer.accept($('replyIn').value);
   $('err').textContent = 'Connecting…';
 });

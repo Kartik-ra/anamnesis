@@ -39,6 +39,22 @@ export class PixelCall {
   async start(sourceEl, bitrateBps) {
     if (!this.supported) return false;
     this.src = sourceEl;
+    this.makeDecoder();
+    this.resetDecoder();
+    this.encoder = new VideoEncoder({
+      output: (chunk) => {
+        const data = new Uint8Array(chunk.byteLength);
+        chunk.copyTo(data);
+        const pkt = { seq: this.seq++, type: chunk.type, ts: chunk.timestamp, data };
+        this.link.send(pkt, chunk.byteLength, performance.now());
+      },
+      error: (e) => console.warn('pixel encoder', e),
+    });
+    this.setBitrate(bitrateBps);
+    return true;
+  }
+
+  makeDecoder() {
     this.decoder = new VideoDecoder({
       output: (frame) => {
         // Show the decoded picture at its own resolution; the page scales it once.
@@ -53,22 +69,13 @@ export class PixelCall {
         this.shown.push(this.lastFrameAt);
       },
       error: () => {
+        // An error closes a decoder for good: go on with a new one.
+        if (!this.decoder) return;
         this.waitingKey = true;
+        this.makeDecoder();
         this.resetDecoder();
       },
     });
-    this.resetDecoder();
-    this.encoder = new VideoEncoder({
-      output: (chunk) => {
-        const data = new Uint8Array(chunk.byteLength);
-        chunk.copyTo(data);
-        const pkt = { seq: this.seq++, type: chunk.type, ts: chunk.timestamp, data };
-        this.link.send(pkt, chunk.byteLength, performance.now());
-      },
-      error: (e) => console.warn('pixel encoder', e),
-    });
-    this.setBitrate(bitrateBps);
-    return true;
   }
 
   // End of call: release the encoder and decoder and blank the picture.

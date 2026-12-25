@@ -9,7 +9,9 @@
 //    plus a periodic full "I-packet" so a receiver that lost packets resynchronises;
 //  * congestion control: a PI controller holds the bitrate under the link capacity, and a
 //    rising queue (delay-based, like WebRTC's congestion control) backs off immediately.
-//    Lag comes from queues, so we never let one build.
+//    Lag comes from queues, so we never let one build;
+//  * selective repeat (TCP SACK), with a twist: when the receiver reports a lost packet, the channels
+//    it carried are sent again with their value *now*. The old value would arrive already wrong.
 
 import { Predictor, MODE_DR } from './predictor.js';
 import { encodeMotion, encodeText } from './packet.js';
@@ -25,17 +27,36 @@ export class SemanticEncoder {
     this.lastI = -Infinity;
     this.forceI = true;
     this.rc = { integral: 0, kp: 0.9, ki: 0.35 };
+    this.carried = new Array(256); // channels each recent packet carried
+    this.newest = new Map(); // channel → the packet that last carried it
+    this.owed = new Set(); // channels the receiver is known to have missed
+  }
+
+  // The receiver reports packets that never came. Channels sent again since then are fine already.
+  lost(seqs) {
+    for (const s of seqs) {
+      for (const ch of this.carried[s] || []) if (this.newest.get(ch) === s) this.owed.add(ch);
+      this.carried[s] = null;
+    }
+  }
+
+  forget() {
+    this.carried.fill(null);
+    this.newest.clear();
+    this.owed.clear();
   }
 
   setMode(mode) {
     this.mode = mode;
     this.mirror = new Predictor(this.profile, mode);
+    this.forget();
     this.forceI = true;
   }
 
   setProfile(profile) {
     this.profile = profile;
     this.mirror = new Predictor(profile, this.mode);
+    this.forget();
     this.forceI = true;
   }
 
@@ -52,7 +73,7 @@ export class SemanticEncoder {
         continue;
       }
       const err = Math.abs(P.dequantize(i, q) - this.mirror.predict(i, tMs));
-      if (err > P.JND[i] * this.detail) updates.push([i, q]);
+      if (err > P.JND[i] * this.detail || this.owed.has(i)) updates.push([i, q]);
     }
     if (updates.length === 0) return null;
     for (const [i, q] of updates) this.mirror.update(i, P.dequantize(i, q), tMs);
@@ -61,6 +82,9 @@ export class SemanticEncoder {
       this.forceI = false;
     }
     const pkt = encodeMotion(P, this.seq, tMs, this.mode, updates, full);
+    this.owed.clear();
+    this.carried[this.seq] = updates.map((u) => u[0]);
+    for (const [i] of updates) this.newest.set(i, this.seq);
     this.seq = (this.seq + 1) & 255;
     return pkt;
   }

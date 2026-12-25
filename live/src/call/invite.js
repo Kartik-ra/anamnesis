@@ -25,3 +25,18 @@ export async function unpackInvite(text, want) {
   if (type !== want) throw new Error(want === 'answer' ? 'That is an invite. Paste the reply code the other person sent back.' : 'That is a reply code. Ask the other person for their invite.');
   return { type, sdp: s.slice(1) };
 }
+
+// 30 digits made from both devices' encryption keys. Someone who swapped the invite codes on the way
+// would hold different keys, so the two screens would show different digits. 30 digits (about 100 bits)
+// because a short code could be matched by trying many keys.
+export async function safetyCode(sdpA, sdpB) {
+  const key = (sdp) => {
+    const m = /^a=fingerprint:(\S+ [0-9A-F:]+)/im.exec(sdp);
+    if (!m) throw new Error('This connection has no encryption key.');
+    return m[1].toUpperCase();
+  };
+  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode([key(sdpA), key(sdpB)].sort().join('|'))));
+  let n = 0n;
+  for (const b of h) n = (n << 8n) | BigInt(b);
+  return (n % 10n ** 30n).toString().padStart(30, '0').match(/.{5}/g).join(' ');
+}
