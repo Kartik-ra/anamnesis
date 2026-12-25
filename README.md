@@ -1,5 +1,7 @@
 # Anamnesis: send the story, not the pixels
 
+[![tests](https://github.com/Kartik-ra/anamnesis/actions/workflows/tests.yml/badge.svg)](https://github.com/Kartik-ra/anamnesis/actions/workflows/tests.yml)
+
 A semantic codec for talking-person video. The sender describes the person (one key photo, 69 motion numbers per
 frame, voice tokens, the words and events such as "smiles"), and a generative decoder rebuilds the face, the
 expressions and the voice from that description alone.
@@ -109,13 +111,14 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173 and press **Start call**. Details in [live/README.md](live/README.md).
+Then open http://localhost:5173 and press **Start call**. **Call another device** on the same page connects two
+computers directly, with no server in between. Details in [live/README.md](live/README.md).
 
 The offline GenAI pipeline (Python 3.12, about 3 GB of models downloaded on first run) is described in
 [genai/README.md](genai/README.md).
 
-Tests: `npm test` in `live/` (13) and `genai/.venv-audio/Scripts/python -m unittest discover -s tests` (22; the 4 that need the
-trained voice weights are skipped when those are absent).
+Tests: `npm test` in `live/` (20) and `genai/.venv-audio/Scripts/python -m unittest discover -s tests` (23; the 4 that need
+downloaded or trained models are skipped when those are absent). GitHub runs them on Linux and Windows after every push.
 
 ## Repository map
 
@@ -125,9 +128,10 @@ trained voice weights are skipped when those are absent).
 | `report/` | technical report (Markdown and PDF), `make_pdf.py` to rebuild the PDF |
 | `presentation/` | the slides and `build.js` that generates them (`npm install`, `node build.js`) |
 | `results/` | measured numbers: public benchmark, trained models, talking clip, hard clips, compute |
-| `live/` | Anamnesis Live, the real-time browser prototype |
+| `live/` | Anamnesis Live, the real-time browser prototype, and the two-device call |
 | `genai/` | the GenAI codec: `encode.py`, `anam.py` (file format), `aletheia.py`, `decode.py`, `ladder.py`, `metrics.py`, benchmarks |
 | `tests/` | tests of the file format and coders |
+| `.github/workflows/` | automatic tests, and the build of the demo site |
 | `kaggle/`, `colab/` | GPU notebooks: face tokens v1 to v3, voice prior, cartoon network, public benchmark |
 
 ## Privacy and limits

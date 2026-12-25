@@ -1,7 +1,8 @@
 # Anamnesis Live: the real-time semantic call in the browser
 
-No GPU and no server: the sender and the receiver both run in one browser tab, joined by a simulated network link, with
-an ordinary VP8 video call beside them on the same link for comparison.
+No GPU and no server. The main page runs the sender and the receiver in one browser tab, joined by a simulated network
+link, with an ordinary VP8 video call beside them on the same link for comparison. A second page, `call.html`, runs the
+same codec between two devices over a real connection.
 
 ## Run
 
@@ -16,7 +17,29 @@ npm run dev
 Open http://localhost:5173, choose **Webcam** (or a test clip) and press **Start call**. The same button becomes
 **End call**, which turns off the camera, microphone and both streams.
 
-Tests: `npm test` (13 tests).
+Tests: `npm test` (20 tests).
+
+## Call between two devices
+
+1. Run the app on both computers and open **Call another device** (`/call.html`). Use the same Wi-Fi or phone hotspot.
+2. On the first, press **Invite someone** and send the code in any chat. On the second, press **Join with an invite**,
+   paste it, and send the reply code back.
+3. Paste the reply code on the first and press **Connect**.
+
+Each side sends one picture (or 15 bytes for the 3D character), then motion packets of about 2 to 4 kb/s. A new picture
+is used only after the other side confirms it. **Link quality** limits both directions, and **Compare with ordinary
+video** adds a VP8 call under the same limit.
+
+| | |
+|---|---|
+| Connection | WebRTC data channels, encrypted, straight between the browsers. The codes replace a signalling server |
+| Different networks | a tick box asks a public server for the device's address; there is no relay, so some networks will still refuse |
+| Internet headers | shown separately: at about 11 packets a second they add about 8 to 10 kb/s to the codec data |
+| Voice | the browser's Opus at up to 16 kb/s, off until switched on; our own voice codec runs only in the offline pipeline |
+| Privacy | in the cartoon modes the camera picture is never sent; the codes contain network addresses, so share them only with the other caller |
+| Tested | between two separate pages on one computer, with recorded clips as cameras |
+
+`ANAMNESIS_BASE=/some/folder/ npm run build` builds the app for a site where it does not sit at the root.
 
 ## What the panels show
 
