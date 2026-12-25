@@ -1,7 +1,7 @@
 [
  {
   "label": "encoder: face crop + motion (extract)",
-  "command": "Semantic Media Codec\\genai\\.venv-audio\\Scripts\\python.exe extract.py Camera Roll/WIN_20261216_21_23_05_Pro.mp4 runs/prof 4",
+  "command": "genai\\.venv-audio\\Scripts\\python.exe extract.py Camera Roll/WIN_20261216_21_23_05_Pro.mp4 runs/prof 4",
   "exit_code": 0,
   "wall_s": 10.43,
   "peak_mem_mb": 2116.7,
@@ -13,7 +13,7 @@
  },
  {
   "label": "encoder: voice tokens + words (audio)",
-  "command": "Semantic Media Codec\\genai\\.venv-audio\\Scripts\\python.exe audio.py Camera Roll/WIN_20261216_21_23_05_Pro.mp4 runs/prof 16",
+  "command": "genai\\.venv-audio\\Scripts\\python.exe audio.py Camera Roll/WIN_20261216_21_23_05_Pro.mp4 runs/prof 16",
   "exit_code": 0,
   "wall_s": 489.33,
   "peak_mem_mb": 5382.3,

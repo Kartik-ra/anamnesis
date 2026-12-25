@@ -1,6 +1,8 @@
 # Anamnesis: a semantic codec for talking-person video
 
-**Team Sacred_coders** · Samsung Innovation Campus GenAI Hackathon · Problem Statement 3, *Semantic Media Codec*
+![Event, track and problem statement](event_banner.png)
+
+**Team Sacred_coders**
 
 Khushi (1DS23EI028) · Inchara Swamy (1DS23EI022) · Kartik Mishra (1DS24EI026)
 
