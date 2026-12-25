@@ -23,6 +23,8 @@ import { FilmAvatar, characters } from './render/film.js';
 import { initFilePanel } from './ui/filePanel.js';
 import { initMessagePanel } from './ui/messagePanel.js';
 import { measureLook, encodeLook, decodeLook } from './capture/faceLook.js';
+import { toFrame, xyOf, jpeg, patchBox } from './capture/frames.js';
+import { asset } from './base.js';
 import { personMask, cutout, cleanPlate, bodyLayer, blurBackground } from './render/compose.js';
 import { CaptionSender, makeTranslator } from './speech/captions.js';
 import { initBlind, initVoice } from './ui/blind.js';
@@ -208,25 +210,6 @@ const transfer = new SampleTransfer(linkA, (s) => installSample(s));
 const bgTransfer = new SampleTransfer(linkA, (s) => installBackground(s));
 const GRID_W = 64, GRID_H = 48;
 
-const toFrame = (L, W, H) => {
-  const out = new Float32Array(L.length);
-  for (let i = 0; i < L.length; i += 3) {
-    out[i] = L[i] * W;
-    out[i + 1] = L[i + 1] * H;
-    out[i + 2] = L[i + 2] * W;
-  }
-  return out;
-};
-const xyOf = (L3) => {
-  const out = new Float32Array((L3.length / 3) * 2);
-  for (let i = 0, j = 0; i < L3.length; i += 3, j += 2) {
-    out[j] = Math.round(L3[i] * 4) / 4; // sent as quarter-pixel integers
-    out[j + 1] = Math.round(L3[i + 1] * 4) / 4;
-  }
-  return out;
-};
-const jpeg = (canvas, q) => new Promise((res) => canvas.toBlob(res, 'image/jpeg', q));
-
 // The film-style cartoon helper (genai/toon.py serve) runs on the sender's own machine.
 const TOON_URL = `http://127.0.0.1:${new URLSearchParams(location.search).get('toonPort') || 8790}/toon`; // ?toonPort= for testing
 async function toonify(canvas) {
@@ -410,18 +393,10 @@ function considerSample(r, values) {
   const L3 = toFrame(r.landmarks, id.W, id.H);
   const xy = xyOf(L3);
   // The patch covers the face plus the hair/neck ring the mesh bends.
-  const src = id.model.sourcePositions(xy);
-  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
-  for (let j = 0; j < id.model.nV; j++) {
-    if (id.model.kind[j] === 3) continue;
-    x0 = Math.min(x0, src[j * 2]); x1 = Math.max(x1, src[j * 2]);
-    y0 = Math.min(y0, src[j * 2 + 1]); y1 = Math.max(y1, src[j * 2 + 1]);
-  }
-  x0 = Math.max(0, Math.floor(x0 - 6)); y0 = Math.max(0, Math.floor(y0 - 6));
-  x1 = Math.min(id.W, Math.ceil(x1 + 6)); y1 = Math.min(id.H, Math.ceil(y1 + 6));
+  const { x: x0, y: y0, w, h } = patchBox(id.model, xy, id.W, id.H);
   const patch = document.createElement('canvas');
-  patch.width = x1 - x0;
-  patch.height = y1 - y0;
+  patch.width = w;
+  patch.height = h;
   id.sent.push({ values: q });
   const sample = { id: id.sent.length - 1, epoch: id.epoch, values: q, xy, patch: { x: x0, y: y0 } };
   Promise.resolve(snapCanvas).then((src) => {
@@ -712,7 +687,7 @@ async function openSource(kind) {
       // A recorded clip, played through a virtual webcam at webcam resolution (640 wide),
       // so it is tested exactly as a live camera would be.
       const clip = document.createElement('video');
-      clip.src = '/test/' + (kind.split(':')[1] || 'me.mp4');
+      clip.src = asset('test/') + (kind.split(':')[1] || 'me.mp4');
       clip.loop = true;
       clip.muted = false; // its sound goes only into the pitch analyser, not the speakers
       clip.playsInline = true;

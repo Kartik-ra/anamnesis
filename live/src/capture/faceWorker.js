@@ -1,5 +1,6 @@
 // Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // Face tracking in a background thread, so the page never stalls while MediaPipe runs.
+import { asset } from '../base.js';
 import { FaceLandmarker, FilesetResolver, ImageSegmenter } from '@mediapipe/tasks-vision';
 
 // MediaPipe loads its wasm glue with a dynamic import. Give it one the dev server will not
@@ -17,7 +18,7 @@ let lastT = -1;
 
 async function create(fileset, delegate) {
   return FaceLandmarker.createFromOptions(fileset, {
-    baseOptions: { modelAssetPath: '/models/face_landmarker.task', delegate },
+    baseOptions: { modelAssetPath: asset('models/face_landmarker.task'), delegate },
     runningMode: 'VIDEO',
     numFaces: 1,
     outputFaceBlendshapes: true,
@@ -29,7 +30,7 @@ self.onmessage = async (e) => {
   const m = e.data;
   if (m.type === 'init') {
     try {
-      fileset = await FilesetResolver.forVisionTasks('/mediapipe-wasm', true);
+      fileset = await FilesetResolver.forVisionTasks(asset('mediapipe-wasm'), true);
       let delegate = 'GPU';
       try {
         landmarker = await create(fileset, 'GPU');
@@ -38,7 +39,7 @@ self.onmessage = async (e) => {
         landmarker = await create(fileset, 'CPU');
       }
       segmenter = await ImageSegmenter.createFromOptions(fileset, {
-        baseOptions: { modelAssetPath: '/models/selfie_segmenter.tflite', delegate: 'CPU' },
+        baseOptions: { modelAssetPath: asset('models/selfie_segmenter.tflite'), delegate: 'CPU' },
         runningMode: 'IMAGE',
         outputConfidenceMasks: true,
         outputCategoryMask: false,
@@ -56,7 +57,7 @@ self.onmessage = async (e) => {
     try {
       if (!stillLandmarker) {
         stillLandmarker = await FaceLandmarker.createFromOptions(fileset, {
-          baseOptions: { modelAssetPath: '/models/face_landmarker.task', delegate: 'CPU' },
+          baseOptions: { modelAssetPath: asset('models/face_landmarker.task'), delegate: 'CPU' },
           runningMode: 'IMAGE',
           numFaces: 1,
         });

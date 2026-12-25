@@ -3,10 +3,11 @@
 // SD-Turbo's film-style cartoon in one pass. It runs on the SENDER's device (WebGPU, else WASM),
 // on the key photo and on every face sample, so the receiver only ever gets cartoon pictures,
 // and they keep the real face's shape: the live mouth, teeth and expressions come through.
+import { asset } from '../base.js';
 import * as ort from 'onnxruntime-web';
 
-const MODEL_URL = '/models/toon_student.onnx';
-ort.env.wasm.wasmPaths = { wasm: '/ort-wasm/ort-wasm-simd-threaded.jsep.wasm' }; // the JS glue is bundled
+const MODEL_URL = asset('models/toon_student.onnx');
+ort.env.wasm.wasmPaths = { wasm: asset('ort-wasm/ort-wasm-simd-threaded.jsep.wasm') }; // the JS glue is bundled
 ort.env.wasm.numThreads = 1; // no cross-origin isolation here, so no threads
 
 let session = null, loading = null, backend = '';

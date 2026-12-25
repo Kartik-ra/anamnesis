@@ -1,5 +1,6 @@
 // Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // "A video message in one QR code": write, preview, scan.
+import { asset } from '../base.js';
 import { FilmAvatar } from '../render/film.js';
 import { MessagePlayer, packMessage, toText, unpackMessage } from '../message/message.js';
 import { drawQr } from '../message/qr.js';
@@ -23,7 +24,7 @@ export function initMessagePanel(callLook) {
     if (!words.trim()) return;
     const bytes = await packMessage({ look, text: words, mood: +$('msgMood').value, lang: +$('msgLang').value });
     if (my !== turn) return;
-    const base = ($('msgBase').value.trim() || location.origin).replace(/\/+$/, '');
+    const base = ($('msgBase').value.trim() || location.origin + asset('')).replace(/\/+$/, '');
     const size = drawQr($('msgQr'), `${base}/message.html#${toText(bytes)}`);
     const secs = Math.max(1, words.trim().length / 14);
     $('msgSize').textContent = `${bytes.length} bytes`;
@@ -35,7 +36,7 @@ export function initMessagePanel(callLook) {
   $('msgPlay').onclick = () => { if (player.playing) player.stop(); else { player.play(); $('msgPlay').textContent = 'Stop'; } };
   const local = /^(localhost|127\.|\[::1\])/.test(location.hostname);
   if (local) {
-    fetch('/lan.json').then((r) => r.json()).then(({ url }) => { if (url) { $('msgBase').value = url; make(); } else $('msgLocal').hidden = false; }).catch(() => { $('msgLocal').hidden = false; });
+    fetch(asset('lan.json')).then((r) => r.json()).then(({ url }) => { if (url) { $('msgBase').value = url; make(); } else $('msgLocal').hidden = false; }).catch(() => { $('msgLocal').hidden = false; });
   }
   document.fonts.ready.then(make);
   return { refresh: make };

@@ -1,17 +1,18 @@
 // Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // The semantic ladder: the same seconds of the same .anam file, decoded at three rungs.
 // Drag the slider while it plays: the rung changes in place, at the same moment, like a call losing bandwidth.
+import { asset } from '../base.js';
 const $ = (id) => document.getElementById(id);
 
 export async function initLadder() {
   const root = $('ladder');
   let m;
-  try { m = await (await fetch('/ladder/manifest.json')).json(); } catch { return; }
+  try { m = await (await fetch(asset('ladder/manifest.json'))).json(); } catch { return; }
   if (!m?.rungs?.length) return;
   const stage = $('ladderStage');
   const vids = m.rungs.map((r) => {
     const v = document.createElement('video');
-    Object.assign(v, { src: `/ladder/${r.file}`, preload: 'auto', playsInline: true, loop: true, muted: true });
+    Object.assign(v, { src: asset(`ladder/${r.file}`), preload: 'auto', playsInline: true, loop: true, muted: true });
     stage.appendChild(v);
     return v;
   });
@@ -59,7 +60,7 @@ export function initGenaiTabs() {
     file.addEventListener('toggle', async () => {
       if (!file.open || file.dataset.loaded) return;
       file.dataset.loaded = '1';
-      try { $('anamText').textContent = (await (await fetch('/demo/talk.anam.txt')).text()).replace(/^runs\/talk\/clip\.anam/, 'talk.anam'); }
+      try { $('anamText').textContent = (await (await fetch(asset('demo/talk.anam.txt'))).text()).replace(/^runs\/talk\/clip\.anam/, 'talk.anam'); }
       catch { $('anamText').textContent = 'could not load the file description'; }
     });
   }

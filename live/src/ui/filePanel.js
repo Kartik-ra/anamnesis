@@ -1,12 +1,13 @@
 // Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // "Open the file": search a recorded .anam without decoding any video, and try to forge it.
+import { asset } from '../base.js';
 import { chunks, forge, readAnam, search, verifyAnam } from '../codec/anamFile.js';
 
 const $ = (id) => document.getElementById(id);
 const el = (tag, cls, text) => Object.assign(document.createElement(tag), { className: cls || '', textContent: text ?? '' });
 const NAMES = { META: 'settings', PHOT: 'key photos', MOTN: 'head and face motion', VOIC: 'voice', WORD: 'words', EVNT: 'events', SIGN: 'signature', HASH: 'checksum' };
 
-export async function initFilePanel(url = '/demo/talk.anam') {
+export async function initFilePanel(url = asset('demo/talk.anam')) {
   let bytes, info;
   try {
     const r = await fetch(url);

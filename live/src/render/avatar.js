@@ -1,6 +1,7 @@
 // Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // Receiver-side renderer: a 3D head with the 52 standard expression shapes (privacy mode).
 // Also used as a virtual camera for the synthetic talker when no webcam is available.
+import { asset } from '../base.js';
 
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -44,8 +45,8 @@ export class AvatarRenderer {
     this.baseTz = null;
   }
 
-  async load(url = '/models/facecap.glb') {
-    const ktx2 = new KTX2Loader().setTranscoderPath('/basis/').detectSupport(this.renderer);
+  async load(url = asset('models/facecap.glb')) {
+    const ktx2 = new KTX2Loader().setTranscoderPath(asset('basis/')).detectSupport(this.renderer);
     const loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
     const gltf = await loader.loadAsync(url);
     const model = gltf.scene;

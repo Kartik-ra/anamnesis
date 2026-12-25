@@ -9,6 +9,7 @@
 // Male/female look is an estimate from a small age/gender network (face-api, MIT licence,
 // 420 kB, run locally) combined with beard and hair length. It can be wrong, it is never stored,
 // and the receiver's menu overrides it.
+import { asset } from '../base.js';
 
 export const LOOK_BYTES = 14;
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
@@ -84,7 +85,7 @@ let genderNet = null;
 async function loadGenderNet() {
   if (genderNet) return genderNet;
   const faceapi = await import('@vladmandic/face-api/dist/face-api.esm.js');
-  await faceapi.nets.ageGenderNet.loadFromUri('/models/face-api');
+  await faceapi.nets.ageGenderNet.loadFromUri(asset('models/face-api'));
   genderNet = faceapi.nets.ageGenderNet;
   return genderNet;
 }

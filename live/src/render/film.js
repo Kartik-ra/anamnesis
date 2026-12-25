@@ -5,13 +5,14 @@
 // positions each (kaggle/avatar_characters, live/tools/build_characters.py). The receiver picks the character from the
 // 14-byte look, recolours hair, skin and clothes to the caller's, blends the painted mouths and eyes to the received
 // expression, and turns the head by moving a depth grid. The caller's own picture is never needed.
+import { asset } from '../base.js';
 
 import * as THREE from 'three';
 import { AVATAR } from '../codec/schema.js';
 
 const I = Object.fromEntries(AVATAR.names.map((n, i) => [n, i]));
 const clamp = (x, a, b) => Math.max(a, Math.min(b, x));
-const DIR = '/characters';
+const DIR = asset('characters');
 
 const VERT = /* glsl */`
 attribute float follow, depth;

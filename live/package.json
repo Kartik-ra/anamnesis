@@ -12,7 +12,7 @@
     "share": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test src/codec/codec.test.js src/ui/viewerStats.test.js src/render/pick.test.js"
+    "test": "node --test src/call/call.test.js src/codec/codec.test.js src/ui/viewerStats.test.js src/render/pick.test.js"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.4.0",

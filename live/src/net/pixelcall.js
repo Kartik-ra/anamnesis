@@ -135,7 +135,7 @@ export class PixelCall {
     if (pkt.seq !== this.expectSeq) {
       // Gap: the decoding chain is broken until the next keyframe arrives.
       this.waitingKey = true;
-      setTimeout(() => { this.needKey = true; }, this.link.latencyMs); // keyframe request
+      this.requestKey();
     }
     this.expectSeq = pkt.seq + 1;
     if (this.waitingKey && pkt.type !== 'key') return;
@@ -145,6 +145,11 @@ export class PixelCall {
     } catch {
       this.waitingKey = true;
     }
+  }
+
+  // Ask the sender for a keyframe (in a two-device call this goes over the network).
+  requestKey() {
+    setTimeout(() => { this.needKey = true; }, this.link.latencyMs);
   }
 
   fps(nowMs) {

@@ -1,0 +1,148 @@
+// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// What travels between two devices, besides the motion packets of codec/packet.js.
+//
+//   motion channel    epoch (1 B) then one motion packet. The epoch names the key photo the numbers
+//                     refer to, so a packet for a picture the receiver does not have is never used.
+//   picture channel   messages cut into chunks: flag (1 B: 1 = last chunk, 2 = forget this message) then bytes
+//     PHOTO   key photo: size, 478 face points (x, y, z), JPEG
+//     SAMPLE  a face sample: position, expression values, face points (x, y), JPEG
+//     LOOK    14 bytes that choose and colour a drawn character
+
+import { PHOTO } from '../codec/photoProfile.js';
+import { getProfile } from '../codec/profile.js';
+import '../codec/schema.js';
+import { HEADER_BYTES, T_P_PAIRS, T_P_MASK, T_I_FULL } from '../codec/packet.js';
+
+export const M_PHOTO = 1, M_SAMPLE = 2, M_LOOK = 3;
+const POINTS = 478;
+const MAX_MESSAGE = 1_000_000;
+const MAX_SIDE = 2000;
+
+// Points are sent as 1/16 pixel; the sender builds its own mesh from the rounded values too,
+// so both ends hold exactly the same mesh.
+export const roundPoints = (L3) => Float32Array.from(L3, (v) => Math.round(v * 16) / 16);
+
+export function packPhoto({ epoch, W, H, L3, jpeg }) {
+  const b = new Uint8Array(6 + POINTS * 6 + jpeg.length), d = new DataView(b.buffer);
+  b[0] = M_PHOTO;
+  b[1] = epoch;
+  d.setUint16(2, W, true);
+  d.setUint16(4, H, true);
+  for (let i = 0; i < POINTS * 3; i++) d.setInt16(6 + i * 2, Math.round(L3[i] * 16), true);
+  b.set(jpeg, 6 + POINTS * 6);
+  return b;
+}
+
+export function packSample({ epoch, x, y, values, xy, jpeg }) {
+  const b = new Uint8Array(6 + PHOTO.N + POINTS * 4 + jpeg.length), d = new DataView(b.buffer);
+  b[0] = M_SAMPLE;
+  b[1] = epoch;
+  d.setUint16(2, x, true);
+  d.setUint16(4, y, true);
+  for (let i = 0; i < PHOTO.N; i++) b[6 + i] = PHOTO.quantize(i, values[i]);
+  for (let i = 0; i < POINTS * 2; i++) d.setInt16(6 + PHOTO.N + i * 2, Math.round(xy[i] * 4), true);
+  b.set(jpeg, 6 + PHOTO.N + POINTS * 4);
+  return b;
+}
+
+export function packLook(bytes) {
+  const b = new Uint8Array(1 + bytes.length);
+  b[0] = M_LOOK;
+  b.set(bytes, 1);
+  return b;
+}
+
+// Returns the message, or null if it is not a valid one: the other side is never trusted blindly.
+export function unpack(b) {
+  const d = new DataView(b.buffer, b.byteOffset, b.byteLength);
+  if (b[0] === M_LOOK) return b.length === 15 ? { type: M_LOOK, look: b.slice(1) } : null;
+  if (b[0] === M_PHOTO && b.length > 6 + POINTS * 6) {
+    const W = d.getUint16(2, true), H = d.getUint16(4, true);
+    if (W < 64 || H < 64 || W > MAX_SIDE || H > MAX_SIDE) return null;
+    const L3 = new Float32Array(POINTS * 3);
+    for (let i = 0; i < L3.length; i++) L3[i] = d.getInt16(6 + i * 2, true) / 16;
+    return { type: M_PHOTO, epoch: b[1], W, H, L3, jpeg: b.slice(6 + POINTS * 6) };
+  }
+  const head = 6 + PHOTO.N + POINTS * 4;
+  if (b[0] === M_SAMPLE && b.length > head) {
+    const values = new Float32Array(PHOTO.N), xy = new Float32Array(POINTS * 2);
+    for (let i = 0; i < PHOTO.N; i++) values[i] = PHOTO.dequantize(i, b[6 + i]);
+    for (let i = 0; i < xy.length; i++) xy[i] = d.getInt16(6 + PHOTO.N + i * 2, true) / 4;
+    return { type: M_SAMPLE, epoch: b[1], x: d.getUint16(2, true), y: d.getUint16(4, true), values, xy, jpeg: b.slice(head) };
+  }
+  return null;
+}
+
+// True if a motion packet is complete and names only channels that exist.
+export function motionOk(b) {
+  if (b.length < HEADER_BYTES + 1) return false;
+  let P;
+  try { P = getProfile((b[0] >> 4) & 7); } catch { return false; }
+  const type = b[0] & 7;
+  if (type === T_I_FULL) return b.length === HEADER_BYTES + P.N;
+  if (type === T_P_PAIRS) {
+    if (b.length !== HEADER_BYTES + 1 + 2 * b[HEADER_BYTES]) return false;
+    for (let o = HEADER_BYTES + 1; o < b.length; o += 2) if (b[o] >= P.N) return false;
+    return true;
+  }
+  if (type === T_P_MASK) {
+    let n = 0;
+    for (let ch = 0; ch < P.N; ch++) n += (b[HEADER_BYTES + (ch >> 3)] >> (ch & 7)) & 1;
+    return b.length === HEADER_BYTES + P.maskBytes + n;
+  }
+  return false;
+}
+
+// Sender: sends pictures a chunk at a time, only when the link has nothing more urgent to carry,
+// so a photo never delays a motion packet.
+export class Outbox {
+  constructor(link) {
+    this.link = link; // send(bytes, size, now) → false when the packet was lost, then it is sent again
+    this.queue = [];
+    this.pos = 0;
+  }
+  get pending() { return this.queue.length; }
+  get left() { return this.queue.reduce((n, m) => n + m.length, 0) - this.pos; }
+  push(message) { this.queue.push(message); }
+  // Drop what has not started. A message half-way through must finish, or the receiver would
+  // glue its first half to the next one.
+  cancelWaiting() { this.queue.length = Math.min(this.queue.length, this.pos ? 1 : 0); }
+  // Stop at once, even half-way through: the receiver is told to forget what it has of that message.
+  abort() { this.queue = []; this.forget = this.forget || this.pos > 0; this.pos = 0; }
+  pump(now) {
+    if (this.forget) {
+      if (!this.link.send({ picture: new Uint8Array([2]) }, 1, now)) return;
+      this.forget = false;
+    }
+    // About 50 ms of the link per chunk; several small steps per call on a fast link.
+    const size = Math.max(100, Math.min(1000, Math.round((this.link.capacityBps * 0.05) / 8)));
+    for (let k = 0; k < 8 && this.queue.length && this.link.queueDelay(now) < 10; k++) {
+      const m = this.queue[0], end = Math.min(m.length, this.pos + size);
+      const c = new Uint8Array(1 + end - this.pos);
+      c[0] = end === m.length ? 1 : 0;
+      c.set(m.subarray(this.pos, end), 1);
+      if (!this.link.send({ picture: c }, c.length, now)) return;
+      this.pos = end;
+      if (end === m.length) { this.queue.shift(); this.pos = 0; }
+    }
+  }
+}
+
+// Receiver: chunks arrive complete and in order; returns the message when its last chunk is in.
+export class Inbox {
+  constructor() { this.parts = []; this.size = 0; }
+  add(c) {
+    if (c[0] === 2) { this.parts = []; this.size = 0; }
+    if (c.length < 2) return null;
+    this.parts.push(c.subarray(1));
+    this.size += c.length - 1;
+    if (this.size > MAX_MESSAGE) { this.parts = []; this.size = 0; return null; }
+    if (!c[0]) return null;
+    const b = new Uint8Array(this.size);
+    let o = 0;
+    for (const p of this.parts) { b.set(p, o); o += p.length; }
+    this.parts = [];
+    this.size = 0;
+    return b;
+  }
+}

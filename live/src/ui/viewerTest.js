@@ -3,19 +3,20 @@
 // person sees a given moment in one version only in part 1, so nothing can be learned from one question to the next.
 //   Part 1, as in a real call (one picture, nothing to compare with): quality 1-5, and camera or computer?
 //   Part 2, the hardest case: original and Anamnesis side by side, which one is the camera?
+import { asset } from '../base.js';
 import { summarise } from './viewerStats.js';
 
 const KEY = 'anamnesis.viewers.v1';
 const app = document.getElementById('app');
 const stored = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
 const shuffle = (a) => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
-const clips = await (await fetch('/blind/manifest.json')).json();
+const clips = await (await fetch(asset('blind/manifest.json'))).json();
 
 // Shows questions and resolves with the answers once all are given and the video has been played.
 function ask(title, step, videos, questions, button = 'Next') {
   return new Promise((done) => {
     app.innerHTML = `<h2>${title}</h2><p class="steps">${step}</p>` +
-      (videos.length ? `<div class="clips ${videos.length === 1 ? 'one' : ''}">${videos.map((v, i) => `<figure style="margin:0">${videos.length > 1 ? `<figcaption><b>${'AB'[i]}</b></figcaption>` : ''}<video controls playsinline preload="auto" controlslist="nodownload" src="/blind/${v}"></video></figure>`).join('')}</div>` : '') +
+      (videos.length ? `<div class="clips ${videos.length === 1 ? 'one' : ''}">${videos.map((v, i) => `<figure style="margin:0">${videos.length > 1 ? `<figcaption><b>${'AB'[i]}</b></figcaption>` : ''}<video controls playsinline preload="auto" controlslist="nodownload" src="${asset('blind/')}${v}"></video></figure>`).join('')}</div>` : '') +
       questions.map((q, i) => `<div class="q"><p>${q.text}</p>${q.options.map(([value, label]) => `<button data-q="${i}" data-v="${value}">${label}</button>`).join('')}</div>`).join('') +
       `<button class="primary" id="go" disabled>${button}</button>`;
     const answers = {}, played = new Set(), vids = [...app.querySelectorAll('video')], go = app.querySelector('#go');
