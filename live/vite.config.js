@@ -12,7 +12,17 @@ const lan = {
   },
 };
 
+// Links to public files that Vite does not rewrite itself, for a site in a subfolder.
+let base = '/';
+const subfolder = {
+  name: 'subfolder-links',
+  configResolved(c) { base = c.base; },
+  transformIndexHtml: { order: 'post', handler: (html) => html.replace(/(data-src|href)="\/(demo\/)/g, `$1="${base}$2`) },
+};
+
+// ANAMNESIS_BASE: where the built app will live, e.g. /anamnesis/live/ (default: the site root).
 export default defineConfig({
-  plugins: [lan],
-  build: { rollupOptions: { input: ['index.html', 'message.html', 'viewer-test.html'] } },
+  base: process.env.ANAMNESIS_BASE || '/',
+  plugins: [lan, subfolder],
+  build: { rollupOptions: { input: ['index.html', 'call.html', 'message.html', 'viewer-test.html'] } },
 });
