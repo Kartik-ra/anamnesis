@@ -201,6 +201,16 @@ class Events(unittest.TestCase):
         self.assertEqual(anam.speaking_turns([]), [])
 
 
+class DemoFile(unittest.TestCase):
+    def test_the_file_we_ship_reads_the_same_on_every_system(self):
+        a = anam.read(os.path.join(ROOT, 'demo', 'anam_file', 'talk.anam'))
+        v = anam.motion_values(a)
+        self.assertEqual(v.shape, (1024, 69))
+        # The coder adapts as it reads, so one wrong symbol anywhere would spoil the last frame.
+        self.assertTrue(np.allclose(v[-1, :6], [2.294, 8.294, -1.941, -.129, .106, 1.265], atol=1e-3))
+        self.assertTrue(np.allclose(v[:, :6].mean(0), [3.639, 3.128, -1.156, -.076, .115, 1.367], atol=1e-3))
+
+
 class Photo(unittest.TestCase):
     def test_photo_round_trip(self):
         import cv2

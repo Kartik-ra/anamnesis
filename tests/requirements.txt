@@ -1,0 +1,7 @@
+# What the tests need. Tests of the trained models are skipped when PyTorch or the weights are absent.
+numpy==2.5.5
+scipy==1.18.1
+pillow==13.0.0
+opencv-contrib-python-headless==5.1.0.95
+imageio-ffmpeg==0.8.2
+soundfile==0.14.0
