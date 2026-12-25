@@ -837,7 +837,7 @@ matched exactly. Our numbers are ours; the rival rows are copied from their pape
 ViSQOL is the speech mode with the polynomial mapping, the one that reproduces the published FocalCodec number.
 Data: `results/training/voice_libritts_test_clean.json`; code: `kaggle/codec_v2/voice_job.py`.
 
-### 11.8 Two smaller additions
+### 11.8 Smaller additions
 
 **Signed files.** `genai/sign.py` adds an Ed25519 signature over every byte of a file, so any later change is caught. It proves
 who sent a file only to someone who already has that person's public key; a stranger's key is reported as unknown. The code follows RFC 8032
@@ -847,6 +847,22 @@ and passes its test vectors.
 and 2 kb/s with 0, 10 and 40 % loss, looking 30 ms ahead beat the earlier 140 ms in 11 of 12 cases (0.01 worse in one),
 and beat simply holding the last position in 10 of 12 (one tie, one worse). The gains over holding are small, up to
 0.07 of a just-noticeable difference. Both clips show the same person (`results/codec_v2/live_predictor.json`).
+
+**Repairing lost motion in a call.** The receiver reports which packets never came, and the sender sends those channels
+again with their value at that moment, because the old value would arrive already wrong. This is TCP's selective repeat, changed
+for data that goes stale. At equal bit rate, with 10, 20 and 35 % loss, the face on screen was closer to the truth in all
+22 comparisons, by 1 to 9 % (4 % on average); without loss nothing changes. We also tried the idea behind Opus's
+[DRED](https://bloggeek.me/webrtcglossary/dred/), repeating past data in every packet, in its simplest form: it was
+worse in 7 of 8 cases, because our packets are so small that the repeats cost more than the losses
+(`results/codec_v2/live_loss_repair.json`).
+
+**A face within seconds on a very weak link.** At 5 kb/s with 35 % loss the key photo needed 86 and 159 s in our test call. If
+the photo has not arrived after 1.5 s, the sender now describes the caller in 15 bytes and a drawn character moves in their place
+until it has. The first moving face appeared after 9 and 10 s, and after 2 and 3 s in a second call with the
+models already loaded. One call each, both ends on one laptop.
+
+**Safety code.** Both callers see 30 digits made from the two devices' encryption keys. If someone had swapped the invite codes
+on the way, the digits would differ. The callers have to compare them; the app cannot do it for them.
 
 ## 12. Compute and memory analysis
 

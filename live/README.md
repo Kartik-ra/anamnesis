@@ -17,7 +17,7 @@ npm run dev
 Open http://localhost:5173, choose **Webcam** (or a test clip) and press **Start call**. The same button becomes
 **End call**, which turns off the camera, microphone and both streams.
 
-Tests: `npm test` (20 tests).
+Tests: `npm test` (26 tests).
 
 ## Call between two devices
 
@@ -30,13 +30,17 @@ Each side sends one picture (or 15 bytes for the 3D character), then motion pack
 is used only after the other side confirms it. **Link quality** limits both directions, and **Compare with ordinary
 video** adds a VP8 call under the same limit.
 
+If the picture needs longer than 1.5 s, a drawn character moves in the caller's place until it arrives. Motion packets the
+other side reports as lost are repaired with the current values.
+
 | | |
 |---|---|
 | Connection | WebRTC data channels, encrypted, straight between the browsers. The codes replace a signalling server |
 | Different networks | a tick box asks a public server for the device's address; there is no relay, so some networks will still refuse |
 | Internet headers | shown separately: at about 11 packets a second they add about 8 to 10 kb/s to the codec data |
+| Safety code | 30 digits from both devices' encryption keys. Read them aloud: the same digits mean nobody sits in between |
 | Voice | the browser's Opus at up to 16 kb/s, off until switched on; our own voice codec runs only in the offline pipeline |
-| Privacy | in the cartoon modes the camera picture is never sent; the codes contain network addresses, so share them only with the other caller |
+| Privacy | in the cartoon modes the camera picture is never sent; with blur on, neither the key photo nor the face samples show the room; the codes contain network addresses, so share them only with the other caller |
 | Tested | between two separate pages on one computer, with recorded clips as cameras |
 
 `ANAMNESIS_BASE=/some/folder/ npm run build` builds the app for a site where it does not sit at the root.
@@ -78,7 +82,8 @@ with averages per person and 95 % ranges.
 
 **Prediction setting**: `tools/predictorBench.js` replays recorded face motion through the real encoder and decoder. On
 two clips, at 1 and 2 kb/s, a 30 ms prediction window gave a lower error than the earlier 140 ms in 11 of 12 comparisons
-(4 to 10 % lower at 40 % packet loss) and 0.01 higher in one (`results/codec_v2/live_predictor.json`).
+(4 to 10 % lower at 40 % packet loss) and 0.01 higher in one (`results/codec_v2/live_predictor.json`). `compareRepair` in the same file measures the repair of lost
+packets (`results/codec_v2/live_loss_repair.json`).
 
 ## Demo moves
 

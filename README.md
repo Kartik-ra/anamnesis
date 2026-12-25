@@ -117,7 +117,7 @@ computers directly, with no server in between. Details in [live/README.md](live/
 The offline GenAI pipeline (Python 3.12, about 3 GB of models downloaded on first run) is described in
 [genai/README.md](genai/README.md).
 
-Tests: `npm test` in `live/` (20) and `genai/.venv-audio/Scripts/python -m unittest discover -s tests` (27; the 4 that need
+Tests: `npm test` in `live/` (26) and `genai/.venv-audio/Scripts/python -m unittest discover -s tests` (27; the 4 that need
 downloaded or trained models are skipped when those are absent). GitHub runs them on Linux and Windows after every push.
 
 ## Repository map

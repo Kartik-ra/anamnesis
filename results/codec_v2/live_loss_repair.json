@@ -1,0 +1,52 @@
+{
+ "what": "RMS distance on screen between the shown and the true face, in just-noticeable differences, at equal bit rate (loss reports counted in the rate)",
+ "tool": "live/tools/predictorBench.js, 60 ms delay each way, 20 loss patterns, reports lost at the same rate and sent again",
+ "columns": [
+  "loss",
+  "kb/s",
+  "no repair",
+  "lost packets reported and repaired"
+ ],
+ "talk clip (17 s, 170 frames)": [
+  [0.0, 1.0, 1.065, 1.065],
+  [0.0, 1.5, 0.911, 0.911],
+  [0.0, 2.0, 0.814, 0.814],
+  [0.0, 3.0, 0.72, 0.72],
+  [0.1, 1.0, 1.194, 1.176],
+  [0.1, 1.5, 1.052, 1.03],
+  [0.1, 2.0, 0.974, 0.944],
+  [0.1, 3.0, 0.846, 0.835],
+  [0.2, 1.0, 1.349, 1.296],
+  [0.2, 1.5, 1.205, 1.168],
+  [0.2, 2.0, 1.128, 1.079],
+  [0.2, 3.0, 1.033, 0.987],
+  [0.35, 1.0, 1.602, 1.544],
+  [0.35, 1.5, 1.428, 1.402],
+  [0.35, 2.0, 1.36, 1.294],
+  [0.35, 3.0, 1.244, 1.188]
+ ],
+ "second clip (17 s, 170 frames)": [
+  [0.0, 1.0, 1.742, 1.742],
+  [0.0, 1.5, 1.519, 1.519],
+  [0.0, 2.0, 1.371, 1.371],
+  [0.0, 3.0, 1.271, 1.271],
+  [0.1, 1.0, 1.966, 1.872],
+  [0.1, 1.5, 1.728, 1.652],
+  [0.1, 2.0, 1.579, 1.506],
+  [0.1, 3.0, 1.434, 1.402],
+  [0.2, 1.5, 1.993, 1.867],
+  [0.2, 2.0, 1.84, 1.741],
+  [0.2, 3.0, 1.624, 1.585],
+  [0.35, 1.5, 2.388, 2.372],
+  [0.35, 2.0, 2.306, 2.094],
+  [0.35, 3.0, 1.936, 1.87]
+ ],
+ "left_out": "second clip at 1 kb/s with 20 and 35 % loss: the repaired stream could not be made that small with the settings tried",
+ "also_tried": "repeating each packet's channels in the next packet: worse than no repair in 7 of 8 cases at 2 kb/s (5 loss patterns)",
+ "stand_in": {
+  "link": "5 kb/s, 35 % loss, two pages on one laptop, one call",
+  "seconds to the first moving face": [8.7, 9.9],
+  "seconds to the real photo": [159.1, 86.1],
+  "second call, models already loaded": [2.0, 3.3]
+ }
+}
