@@ -245,7 +245,7 @@ Resemble's inaudible Perth watermark: its detector reads 1.0 on the cloned track
 synthetic speech can always be told apart, an important safeguard for a codec that can make anyone say anything
 that is typed.
 
-A rung can be chosen per call, or a receiver can fall to a lower rung when a layer stops arriving: if the motion
+A rung can be chosen per call, or a receiver could fall to a lower rung when a layer stops arriving (chosen by hand today): if the motion
 stream is lost, the picture keeps talking from the voice; if the voice is lost, the words still arrive.
 `genai/ladder.py` renders any rung; the live app has a slider that switches rungs while the clip plays.
 
@@ -939,10 +939,10 @@ sending over a bad link to a stronger receiver, or archives that are rendered on
    ±0.24 range, so the uniform 8-bit step is coarser than their natural movement. A fixed G.711-style curve would give
    fine steps near zero at no extra side information (section 11).
 3. **Adaptive voice rate**: fewer codebooks for silence and steady vowels, more for consonants.
-5. **Hands as motion, not pixels**: the repair layer (6.2) sends hand pixels; MediaPipe hand landmarks as a second motion stream would cost far less once a generator can draw hands.
-6. **Learned key-photo policy** and per-person fine-tuning (a small LoRA) for better turns.
+4. **Hands as motion, not pixels**: the repair layer (6.2) sends hand pixels; MediaPipe hand landmarks as a second motion stream would cost far less once a generator can draw hands.
+5. **Learned key-photo policy** and per-person fine-tuning (a small LoRA) for better turns.
 
-7. **Lip-reading as a check, not a channel.** Visual speech recognition maps mouth shapes (visemes) to words; it is
+6. **Lip-reading as a check, not a channel.** Visual speech recognition maps mouth shapes (visemes) to words; it is
    hard because several sounds share one viseme (p/b/m look the same). The recent claim that "GPT-6.3 Astra reads
    lips" is weaker than it sounds: in the one reported test (Alex Volkov, 16 Dec 2026, a 53 s silent clip of 184
    words) the model **alone got 15 words right (8.2 %)**, and **71.7 %** came only after adding four specialist

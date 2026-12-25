@@ -384,6 +384,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     const uses = [
       ['2G and patchy links', 'a recognisable face and voice at the rate of a voice call', I.signal, C.primary],
       ['Disaster zones', 'the words rung still works when almost nothing gets through', I.bolt, C.crit],
+      ['Calls across languages', 'words travel as text, so the phone or laptop can translate the captions', I.font, C.good],
       ['Lectures and archives', 'the .anam file is captioned and searchable for free', I.book, C.warn],
     ];
     uses.forEach(([t, d, ic, col], i) => {
@@ -395,7 +396,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     });
     card(s, 0.6, 4.6, 12.15, 2.15);
     s.addText('NEXT', { x: 0.85, y: 4.75, w: 2, h: 0.3, fontFace: BODY, fontSize: 11, bold: true, color: C.good, charSpacing: 2, margin: 0, isTextBox: true });
-    const next = ['A blind test with 10+ new viewers, picture and voice', 'Real-time photoreal decoder on an RTX 3060-class GPU', 'Test on many more people and cameras'];
+    const next = ['A blind test with 10+ new viewers, picture and voice', 'Real-time photoreal decoder on an RTX 3060-class GPU', 'Test on many more people and cameras', 'Hands sent as motion points instead of pixels'];
     next.forEach((t, i) => {
       const x = 0.85 + i * 3.0;
       circleNum(s, x + 0.25, 5.55, 0.45, STEP[i], String(i + 1), 13);
