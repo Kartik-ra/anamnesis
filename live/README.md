@@ -17,14 +17,18 @@ npm run dev
 Open http://localhost:5173, choose **Webcam** (or a test clip) and press **Start call**. The same button becomes
 **End call**, which turns off the camera, microphone and both streams.
 
-Tests: `npm test` (26 tests).
+On Windows, double-clicking `start.bat` in the main folder does all of this.
+
+Tests: `npm test` (44 tests).
 
 ## Call between two devices
 
-1. Run the app on both computers and open **Call another device** (`/call.html`). Use the same Wi-Fi or phone hotspot.
-2. On the first, press **Invite someone** and send the code in any chat. On the second, press **Join with an invite**,
-   paste it, and send the reply code back.
-3. Paste the reply code on the first and press **Connect**.
+1. Open **Call another device** (`/call.html`) and press **Start a meeting**. Send the link to one person.
+2. They open the link and press **Join the call**. While the app runs on `localhost`, a link only opens on the same
+   computer: on a second computer, run the app there too and paste the link into **Paste a meeting link**.
+
+Without internet, on one Wi-Fi or phone hotspot: **Swap codes by hand** connects the two devices with an invite code
+and a reply code sent in any chat.
 
 Each side sends one picture (or 15 bytes for the 3D character), then motion packets of about 2 to 4 kb/s. A new picture
 is used only after the other side confirms it. **Link quality** limits both directions, and **Compare with ordinary
@@ -35,12 +39,14 @@ other side reports as lost are repaired with the current values.
 
 | | |
 |---|---|
-| Connection | WebRTC data channels, encrypted, straight between the browsers. The codes replace a signalling server |
-| Different networks | a tick box asks a public server for the device's address; there is no relay, so some networks will still refuse |
+| Connection | WebRTC data channels, encrypted, straight between the browsers |
+| Meeting links | the part after `#` holds a 128-bit secret that browsers never send to a website. Two public message services (EMQX, HiveMQ) pass on the introduction, sealed with AES-256-GCM under a key made from that secret; either one is enough. They see each device's address, not what is said |
+| Different networks | meeting links ask a public Google server for the device's address; there is no relay, so some networks will still refuse |
 | Internet headers | shown separately: at about 11 packets a second they add about 8 to 10 kb/s to the codec data |
 | Safety code | 30 digits from both devices' encryption keys. Read them aloud: the same digits mean nobody sits in between |
 | Voice | the browser's Opus at up to 16 kb/s, off until switched on; our own voice codec runs only in the offline pipeline |
 | Privacy | in the cartoon modes the camera picture is never sent; with blur on, neither the key photo nor the face samples show the room; the codes contain network addresses, so share them only with the other caller |
+| Hostile callers | `attack.test.js` sends about 360,000 random, damaged and crafted messages at every input of the call. All are refused or shown as an ordinary face; none crashes it or fills the memory |
 | Tested | between two separate pages on one computer, with recorded clips as cameras |
 
 `ANAMNESIS_BASE=/some/folder/ npm run build` builds the app for a site where it does not sit at the root.

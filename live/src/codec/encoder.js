@@ -35,6 +35,7 @@ export class SemanticEncoder {
   // The receiver reports packets that never came. Channels sent again since then are fine already.
   lost(seqs) {
     for (const s of seqs) {
+      if (!Number.isInteger(s) || s < 0 || s > 255) continue; // from the other side: not trusted
       for (const ch of this.carried[s] || []) if (this.newest.get(ch) === s) this.owed.add(ch);
       this.carried[s] = null;
     }

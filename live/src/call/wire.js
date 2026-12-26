@@ -12,6 +12,7 @@
 import { PHOTO } from '../codec/photoProfile.js';
 import { getProfile } from '../codec/profile.js';
 import '../codec/schema.js';
+import '../codec/faceProfile.js';
 import { HEADER_BYTES, T_P_PAIRS, T_P_MASK, T_I_FULL } from '../codec/packet.js';
 
 export const M_PHOTO = 1, M_SAMPLE = 2, M_LOOK = 3;
@@ -66,6 +67,42 @@ export function jpegSize(b) {
   return null;
 }
 
+// The face points must describe a face of some size whose middle is in the picture.
+function faceInside(L3, W, H) {
+  let x0 = Infinity, y0 = Infinity, x1 = -Infinity, y1 = -Infinity;
+  for (let i = 0; i < L3.length; i += 3) {
+    x0 = Math.min(x0, L3[i]); x1 = Math.max(x1, L3[i]);
+    y0 = Math.min(y0, L3[i + 1]); y1 = Math.max(y1, L3[i + 1]);
+  }
+  const x = (x0 + x1) / 2, y = (y0 + y1) / 2;
+  return x1 - x0 > 16 && y1 - y0 > 16 && x > 0 && x < W && y > 0 && y < H;
+}
+
+// A control message: only the fields this program knows, each in the shape it should have.
+const byte = (v) => Number.isInteger(v) && v >= 0 && v < 256;
+const CONTROL = {
+  have: byte, face: byte, refused: byte, limit: byte, ask: Number.isFinite, asked: Number.isFinite, clock: Number.isFinite,
+  lost: (v) => Array.isArray(v) && v.length < 128,
+};
+export function readControl(text) {
+  let m;
+  try { m = typeof text === 'string' && text.length <= 4000 ? JSON.parse(text) : null; } catch { return null; }
+  if (!m || typeof m !== 'object' || Array.isArray(m)) return null;
+  const out = {};
+  for (const [k, ok] of Object.entries(CONTROL)) if (Object.hasOwn(m, k) && ok(m[k])) out[k] = m[k];
+  if (out.lost) out.lost = out.lost.filter(byte);
+  for (const k of ['plain', 'resync', 'key', 'bye', 'compare']) if (Object.hasOwn(m, k)) out[k] = !!m[k];
+  return out;
+}
+
+// A piece of comparison video (VP8): whole pictures carry their size, which is read before anything opens them.
+export function videoOk(key, b) {
+  if (!b.length || (b[0] & 1) === (key ? 1 : 0)) return false;
+  if (!key) return true;
+  const w = (b[6] | (b[7] << 8)) & 0x3fff, h = (b[8] | (b[9] << 8)) & 0x3fff;
+  return b.length > 10 && b[3] === 0x9d && b[4] === 1 && b[5] === 0x2a && w > 0 && h > 0 && w <= 1280 && h <= 1280;
+}
+
 // Returns the message, or null if it is not a valid one: the other side is never trusted blindly.
 export function unpack(b) {
   const d = new DataView(b.buffer, b.byteOffset, b.byteLength);
@@ -77,7 +114,7 @@ export function unpack(b) {
     if (size?.w !== W || size.h !== H) return null;
     const L3 = new Float32Array(POINTS * 3);
     for (let i = 0; i < L3.length; i++) L3[i] = d.getInt16(6 + i * 2, true) / 16;
-    return { type: M_PHOTO, epoch: b[1], W, H, L3, jpeg };
+    return faceInside(L3, W, H) ? { type: M_PHOTO, epoch: b[1], W, H, L3, jpeg } : null;
   }
   const head = 6 + PHOTO.N + POINTS * 4;
   if (b[0] === M_SAMPLE && b.length > head) {

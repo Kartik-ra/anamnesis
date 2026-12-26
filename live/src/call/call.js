@@ -7,10 +7,15 @@ import { SimulatedLink } from '../net/channel.js';
 import { PixelCall } from '../net/pixelcall.js';
 import { PhotoRenderer } from '../render/photoRenderer.js';
 import { FilmAvatar } from '../render/film.js';
+import { FaceNet } from '../render/faceNet.js';
 import { Peer } from './peer.js';
 import { Sender } from './sender.js';
 import { Receiver } from './receiver.js';
 import { unpackInvite } from './invite.js';
+import { DelayMeter } from './delay.js';
+import { readControl, videoOk } from './wire.js';
+import { Meeting, newSecret, secretOf } from './meeting.js';
+import { drawQr } from '../message/qr.js';
 
 const $ = (id) => document.getElementById(id);
 const LIMITS = [[2_000_000, 0], [100_000, 0], [30_000, 0.05], [8000, 0.2], [5000, 0.35]];
@@ -19,12 +24,14 @@ const fmt = (b) => (b >= 1e6 ? (b / 1e6).toFixed(2) + ' Mb/s' : b >= 1e4 ? Math.
 const tracker = new FaceTracker((r) => call?.sender.onTrack(r));
 const photo = new PhotoRenderer($('photoCanvas'));
 const film = new FilmAvatar($('filmCanvas'));
+const net = new FaceNet();
 let trackerReady = null;
 let call = null; // everything that belongs to one call
 let picture = null; // { video, stop() }
+let meeting = null; // open until the two devices have found each other
 
 const fail = (e) => { console.error(e); $('err').textContent = e.message || String(e); };
-const step = (id) => { for (const s of ['step1', 'stepInvite', 'stepJoin']) $(s).hidden = s !== id; $('err').textContent = ''; };
+const step = (id) => { for (const s of ['step1', 'stepMeet', 'stepInvite', 'stepJoin']) $(s).hidden = s !== id; $('err').textContent = ''; };
 
 // ---- this device's picture ------------------------------------------------------------------
 async function openPicture(kind) {
@@ -78,11 +85,14 @@ async function open() {
   const c = (call = { link, linkP, open: false, inLog: [], pxLog: [], timer: null, mic: null, compare: false, theyCompare: false });
   const tell = (m) => c.peer.send('control', JSON.stringify(m));
   c.tell = tell;
-  c.peer = new Peer({ stun: $('stun').checked, on: { state: (s) => onState(c, s), message: (ch, d) => onMessage(c, ch, d), audio: (s) => { c.audio = new Audio(); c.audio.srcObject = s; c.audio.play().catch(() => {}); } } });
-  c.sender = new Sender({ tracker, link, note: (t) => { $('note').textContent = t; } });
+  c.peer = new Peer({ stun: !!meeting || $('stun').checked, on: { state: (s) => onState(c, s), message: (ch, d) => onMessage(c, ch, d), audio: (s) => { c.audio = new Audio(); c.audio.srcObject = s; c.audio.play().catch(() => {}); } } });
+  c.delay = new DelayMeter();
+  c.sender = new Sender({ tracker, link, net, note: (t) => { $('note').textContent = t; } });
   c.sender.blur = $('blur').checked;
   c.sender.onNoToon = () => { $('note').textContent = 'The cartoon network cannot run on this device; showing the 3D character instead.'; setShow('cartoon'); };
-  c.receiver = new Receiver({ tracker, photo, film, reply: tell });
+  const draws = !new URLSearchParams(location.search).has('mesh'); // call.html?mesh: always the bent photo
+  if (!draws) net.load(); // it can still send the numbers
+  c.receiver = new Receiver({ tracker, photo, film, net: draws ? net : null, face: $('faceCanvas'), delay: c.delay, reply: tell });
   link.onDeliver = (p) => c.peer.send(p.motion ? 'motion' : 'picture', p.motion || p.picture);
   // Ordinary video for comparison: one half encodes here, the other half decodes what they send.
   c.pxOut = new PixelCall(document.createElement('canvas'), linkP);
@@ -104,14 +114,15 @@ function onState(c, s) {
   if (s === 'open') return begin(c);
   if (s === 'failed') {
     if (c.open) finish('The connection was lost.');
-    else endCall().then(() => fail(new Error('The two devices could not reach each other. Put both on the same Wi-Fi or phone hotspot, or tick "different networks", then start again.')));
+    else leave(new Error('The two devices could not reach each other. Some networks block direct calls: put both on the same Wi-Fi or phone hotspot, then start again.'));
   }
 }
 
 function begin(c) {
   c.open = true;
+  closeMeeting();
   $('err').textContent = '';
-  for (const id of ['sOut', 'sIn', 'sWire', 'sRtt', 'inRate']) $(id).textContent = '–';
+  for (const id of ['sOut', 'sIn', 'sWire', 'sRtt', 'sDelay', 'inRate']) $(id).textContent = '–';
   $('setup').hidden = true;
   $('inCall').hidden = false;
   $('wait').hidden = false;
@@ -135,6 +146,7 @@ function begin(c) {
       $('wait').hidden = true;
       $('photoCanvas').hidden = mode !== 'photo';
       $('filmCanvas').hidden = mode !== 'film';
+      $('faceCanvas').hidden = mode !== 'face';
       photo.resize();
     }
     const t = performance.now();
@@ -148,22 +160,26 @@ function onMessage(c, channel, data) {
   if (c !== call) return;
   const now = performance.now();
   if (channel === 'control') {
-    let m;
-    try { m = JSON.parse(data); } catch { return; }
-    if (!m || typeof m !== 'object') return;
+    const m = readControl(data);
+    if (!m) return;
     if (m.have) c.sender.confirmed(m.have);
+    if (m.face) c.sender.realistic(m.face);
+    if (m.plain) c.sender.plain();
+    // Clock comparison for the delay meter: our question comes back with their clock, set back to their camera frame.
+    if (m.ask !== undefined) c.tell({ asked: m.ask, clock: now - c.sender.t0 + (c.sender.age || 0) });
+    if (m.asked !== undefined) c.delay.pong(m.asked, m.clock, now);
     if (m.refused) c.sender.refused(m.refused);
     if (m.resync) c.sender.resync();
-    if (Array.isArray(m.lost) && m.lost.length < 128) c.sender.lost(m.lost);
+    if (m.lost) c.sender.lost(m.lost);
     if (m.key) c.pxOut.needKey = true;
-    if (Number.isInteger(m.limit) && LIMITS[m.limit]) { $('limit').value = String(m.limit); applyLimit(+m.limit); }
-    if (m.compare !== undefined) showCompare(c, !!m.compare);
+    if (LIMITS[m.limit]) { $('limit').value = String(m.limit); applyLimit(+m.limit); }
+    if (m.compare !== undefined) showCompare(c, m.compare);
     if (m.bye) finish('The other person ended the call.');
     return;
   }
   if (typeof data === 'string') return;
   if (channel === 'pixels') {
-    if (data.length < 14 || !c.theyCompare) return;
+    if (data.length < 14 || !c.theyCompare || !videoOk(!!data[0], data.subarray(13))) return;
     c.pxLog.push([now, data.length - 13]);
     const d = new DataView(data.buffer, data.byteOffset);
     c.pxIn.receive({ type: data[0] ? 'key' : 'delta', seq: d.getUint32(1, true), ts: d.getFloat64(5, true), data: data.subarray(13) }, now);
@@ -245,13 +261,17 @@ $('micBtn').addEventListener('click', async () => {
       c.mic = mic;
       await c.peer.setVoice(mic.getAudioTracks()[0]);
     }
-    $('micBtn').textContent = c.mic ? 'Turn off microphone' : 'Turn on microphone';
+    showMic(!!c.mic);
   } catch (e) {
     $('note').textContent = 'The microphone could not be opened: ' + (e.message || e);
   } finally {
     $('micBtn').disabled = false;
   }
 });
+const showMic = (on) => { $('micText').textContent = on ? 'Turn off microphone' : 'Turn on microphone'; $('micBtn').setAttribute('aria-pressed', on); };
+const toggle = (button, box) => { $(button).onclick = () => { $(box).hidden = !$(box).hidden; $(button).setAttribute('aria-expanded', !$(box).hidden); }; };
+toggle('infoBtn', 'info');
+toggle('handBtn', 'hand');
 $('endBtn').addEventListener('click', () => { call?.tell({ bye: 1 }); setTimeout(() => finish('Call ended. Camera and microphone are off.'), 100); });
 window.addEventListener('pagehide', () => call?.tell?.({ bye: 1 }));
 window.addEventListener('resize', () => photo.resize());
@@ -263,6 +283,13 @@ const rate = (log, now, ms = 2000) => {
 };
 async function showStats(c) {
   const now = performance.now(), inBps = rate(c.inLog, now), s = c.link.stats;
+  c.tell({ ask: now });
+  const late = c.delay.median();
+  $('sDelay').textContent = late === null ? '–' : `${Math.round(late)} ms`;
+  if (c.receiver.mode === 'face') $('sDelay2').textContent = `realistic face, ${((((c.receiver.faces || 0) - (c.faces || 0)) * 1000) / (now - (c.facesAt || now - 500))).toFixed(0)} pictures/s`;
+  else $('sDelay2').textContent = 'their camera frame to your screen';
+  c.faces = c.receiver.faces || 0;
+  c.facesAt = now;
   $('sOut').textContent = fmt(c.link.bitrate(now));
   $('sOut2').textContent = c.sender.outbox.pending ? `picture on its way, ${(c.sender.outbox.left / 1024).toFixed(1)} kB left` : `${s.lostRandom + s.lostOverflow} of ${s.sent} packets lost to the limit`;
   $('sIn').textContent = $('inRate').textContent = fmt(inBps);
@@ -311,7 +338,8 @@ async function finish(message) {
   $('screen').classList.remove('two');
   $('compare').checked = false;
   $('replyBox').hidden = true;
-  $('micBtn').textContent = 'Turn on microphone';
+  greet(null);
+  showMic(false);
   for (const id of ['inviteOut', 'replyIn', 'inviteIn', 'replyOut']) $(id).value = '';
   history.replaceState(null, '', location.pathname);
   step('step1');
@@ -352,12 +380,78 @@ $('copyInvite').onclick = () => copy($('copyInvite'), $('inviteOut').value);
 $('copyInviteCode').onclick = () => copy($('copyInviteCode'), code);
 $('copyReply').onclick = () => copy($('copyReply'), $('replyOut').value);
 
-// Opened from an invite link: the source and look can still be chosen before replying.
-if (location.hash.startsWith('#i=')) {
-  $('inviteIn').value = location.hash.slice(3);
-  $('joinBtn').className = 'primary';
-  $('inviteBtn').className = '';
-  $('joinBtn').textContent = 'Join this call';
+// ---- meeting links ----------------------------------------------------------------------------
+function closeMeeting() { meeting?.close(); meeting = null; }
+async function leave(error) {
+  closeMeeting();
+  await endCall();
+  step('step1');
+  if (error) fail(error);
 }
+
+let invited = null; // the secret of the link this page was opened with
+function greet(secret) {
+  invited = secret;
+  $('hello').textContent = secret ? 'You are invited to a call' : 'Video calls for a weak signal';
+  $('newBtn').textContent = secret ? 'Join the call' : 'Start a meeting';
+  $('joinRow').hidden = !!secret;
+}
+
+async function meet(role, secret) {
+  closeMeeting();
+  const url = `${location.origin}${location.pathname}#m=${secret}`;
+  const says = {
+    host: { waiting: 'Waiting for the other person to open the link…', found: 'They are here. Connecting…' },
+    guest: { waiting: 'Waiting for the person who sent the link. Keep this page open…', found: 'Found them. Connecting…' },
+  }[role];
+  let used = false;
+  const m = (meeting = new Meeting({ secret, role, on: {
+    state: (s) => { $('meetState').textContent = says[s]; },
+    error: leave,
+    // Every visitor gets a connection of their own, so one who reloads the page can come in again.
+    guest: async () => {
+      const c = used ? await prepare() : call;
+      used = true;
+      return c.peer.invite();
+    },
+    invite: (code) => call.peer.reply(code),
+    reply: (code) => call.peer.accept(code),
+  } }));
+  try { await prepare(); } catch (e) { closeMeeting(); throw e; }
+  if (m !== meeting) return;
+  $('meetTitle').textContent = role === 'host' ? 'Your meeting is ready' : 'Joining the call';
+  $('shareBox').hidden = role !== 'host';
+  $('meetState').textContent = 'Opening the meeting…';
+  if (role === 'host') {
+    $('meetUrl').textContent = url;
+    drawQr($('meetQr'), url);
+    $('shareMeet').hidden = !navigator.share;
+  }
+  step('stepMeet');
+  await m.open();
+}
+$('newBtn').onclick = busy($('newBtn'), () => (invited ? meet('guest', invited) : meet('host', newSecret())));
+$('joinLinkBtn').onclick = busy($('joinLinkBtn'), async () => {
+  const secret = secretOf($('linkIn').value);
+  if (!secret) throw new Error('That is not a complete meeting link. Copy all of it and paste it again.');
+  await meet('guest', secret);
+});
+$('linkIn').addEventListener('keydown', (e) => { if (e.key === 'Enter') $('joinLinkBtn').click(); });
+$('copyMeet').onclick = () => copy($('copyMeet'), $('meetUrl').textContent);
+$('shareMeet').onclick = () => navigator.share({ title: 'Anamnesis Call', url: $('meetUrl').textContent }).catch(() => {});
+$('cancelMeet').onclick = () => leave();
+
+// Opened from a link: the source and look can still be chosen before joining.
+function fromLink() {
+  if (call || meeting) return;
+  greet(location.hash.startsWith('#m=') ? secretOf(location.hash) : null);
+  if (location.hash.startsWith('#m=') && !invited) fail(new Error('That meeting link is not complete. Ask for it again.'));
+  if (location.hash.startsWith('#i=')) {
+    $('inviteIn').value = location.hash.slice(3);
+    step('stepJoin');
+  }
+}
+window.addEventListener('hashchange', fromLink);
+fromLink();
 
 if (import.meta.env.DEV) window.anamnesisCall = { get call() { return call; } };

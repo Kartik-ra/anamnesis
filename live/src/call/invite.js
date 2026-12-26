@@ -2,7 +2,18 @@
 // The two callers find each other without any server: the browser's connection description is squeezed
 // into a code that one person sends to the other in any chat, and the other sends one back.
 
-const pipe = async (bytes, through) => new Uint8Array(await new Response(new Blob([bytes]).stream().pipeThrough(through)).arrayBuffer());
+// A code can unpack to far more than it weighs, so reading stops at the limit.
+const MAX_TEXT = 200_000;
+async function pipe(bytes, through, max = Infinity) {
+  const parts = [];
+  let n = 0;
+  const reader = new Blob([bytes]).stream().pipeThrough(through).getReader();
+  for (let r; !(r = await reader.read()).done;) {
+    if ((n += r.value.length) > max) { reader.cancel().catch(() => {}); throw new Error('too long'); }
+    parts.push(r.value);
+  }
+  return new Uint8Array(await new Blob(parts).arrayBuffer());
+}
 
 export async function packInvite({ type, sdp }) {
   const z = await pipe(new TextEncoder().encode((type === 'offer' ? 'O' : 'A') + sdp), new CompressionStream('deflate-raw'));
@@ -16,7 +27,7 @@ export async function unpackInvite(text, want) {
   try {
     if (!code || code.length > 20000) throw 0;
     const z = Uint8Array.from(atob(code.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0));
-    s = new TextDecoder().decode(await pipe(z, new DecompressionStream('deflate-raw')));
+    s = new TextDecoder().decode(await pipe(z, new DecompressionStream('deflate-raw'), MAX_TEXT));
   } catch {
     throw new Error('That code is not complete. Copy all of it and paste it again.');
   }

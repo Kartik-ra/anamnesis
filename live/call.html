@@ -4,137 +4,139 @@
 <head>
   <meta charset="utf-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <title>Anamnesis: call between two devices</title>
-  <link rel="stylesheet" href="/src/style.css" />
-  <style>
-    .call-main { max-width: 1240px; margin: 0 auto; padding: 20px 28px 0; display: grid; gap: 16px; }
-    .setup { max-width: 720px; margin: 24px auto; width: 100%; font-size: 15px; }
-    .setup h2 { font-size: 20px; display: block; }
-    .setup .choices { display: flex; flex-wrap: wrap; gap: 14px; margin: 14px 0; }
-    .setup .choices label { display: grid; gap: 4px; font-size: 13px; color: var(--muted); }
-    .setup label.check { display: flex; gap: 8px; align-items: center; margin: 6px 0 14px; }
-    .setup .go { display: flex; gap: 12px; flex-wrap: wrap; }
-    .setup .go button { flex: 1 1 220px; padding: 14px; font-size: 16px; }
-    .setup textarea { width: 100%; height: 84px; margin: 8px 0; padding: 10px; border: 1px solid var(--line); border-radius: 8px; font: 12px var(--mono); resize: vertical; background: var(--bg); }
-    .setup .err { color: var(--chip-crit); min-height: 1.4em; margin: 8px 0 0; }
-    .setup ol { padding-left: 22px; margin: 10px 0; }
-    .screen { display: grid; grid-template-columns: 1fr; gap: 16px; }
-    .screen.two { grid-template-columns: 1fr 1fr; }
-    .screen .stage { max-height: 68vh; width: 100%; margin: 0 auto; }
-    .self { position: absolute !important; inset: auto 14px 14px auto !important; width: 22% !important; height: auto !important; aspect-ratio: 4/3; border-radius: 8px; border: 2px solid #fff; transform: scaleX(-1); z-index: 4; }
-    .wait { position: absolute; inset: 0; display: grid; place-content: center; text-align: center; color: #C3D2E0; padding: 24px; font-size: 16px; z-index: 2; }
-    .bar { display: flex; flex-wrap: wrap; gap: 12px; align-items: end; }
-    .bar label { display: grid; gap: 4px; font-size: 12px; color: var(--muted); }
-    .bar label.check { display: flex; gap: 8px; align-items: center; padding-bottom: 8px; color: var(--ink); }
-    .bar .end { margin-left: auto; }
-    @media (max-width: 760px) { .screen.two { grid-template-columns: 1fr; } .call-main { padding: 12px 12px 0; } }
-  </style>
+  <meta name="theme-color" content="#17101A" />
+  <meta name="referrer" content="no-referrer" />
+  <title>Anamnesis Call</title>
+  <link rel="stylesheet" href="/src/call/call.css" />
 </head>
 <body>
-  <header class="top">
-    <div class="brand">
-      <div class="logo">ἀ</div>
-      <div>
-        <h1>Anamnesis <span>Call</span></h1>
-        <p>Two devices, one direct connection, no server.</p>
+  <div class="lobby" id="setup">
+    <header class="top">
+      <div class="brand"><span class="logo" aria-hidden="true">ἀ</span>Anamnesis Call</div>
+      <a href="./">Back to the demo</a>
+    </header>
+    <main class="setup">
+      <div id="intro">
+        <h1 id="hello">Video calls for a weak signal</h1>
+        <p class="lead" id="lead">Your face travels as one picture and a stream of small numbers, about 2 to 4 kb/s, and is drawn again on the other side.</p>
       </div>
-    </div>
-    <a href="./" style="color:#fff">Back to the demo</a>
-  </header>
-  <main class="call-main">
-    <section class="panel setup" id="setup">
-      <div id="step1">
-        <h2>Call someone</h2>
-        <p class="note">Both people open this page. One invites, the other joins.</p>
-        <div class="choices">
-          <label>Your picture comes from
-            <select id="source"><option value="camera">Webcam</option><option value="talk.mp4">Test clip (talking)</option><option value="me.mp4">Test clip 1</option></select>
-          </label>
-          <label>The other person sees
-            <select id="show"><option value="photo">Your real face</option><option value="toon">A film-style cartoon of you</option><option value="cartoon">A 3D cartoon character</option></select>
-          </label>
+      <section class="glass card">
+        <div id="step1" class="stack">
+          <button class="primary big" id="newBtn">Start a meeting</button>
+          <div class="or" id="joinRow">
+            <input type="text" id="linkIn" placeholder="Paste a meeting link" aria-label="Meeting link" autocomplete="off" spellcheck="false" />
+            <button id="joinLinkBtn">Join</button>
+          </div>
+          <div class="pair">
+            <label class="field">Your picture comes from
+              <select id="source"><option value="camera">Webcam</option><option value="talk.mp4">Test clip (talking)</option><option value="me.mp4">Test clip 1</option></select>
+            </label>
+            <label class="field">The other person sees
+              <select id="show"><option value="photo">Your real face</option><option value="toon">A film-style cartoon of you</option><option value="cartoon">A 3D cartoon character</option></select>
+            </label>
+          </div>
+          <button class="link" id="handBtn" aria-expanded="false" style="justify-self:start">No internet? Swap codes by hand</button>
+          <div id="hand" class="stack" hidden>
+            <label class="check"><input type="checkbox" id="stun" /> We are on different networks (asks a public Google server for this device's address)</label>
+            <div class="row"><button id="inviteBtn">Make an invite code</button><button id="joinBtn">I have a code</button></div>
+          </div>
         </div>
-        <label class="check"><input type="checkbox" id="stun" /> We are on different networks (asks a public Google server for this device's address)</label>
-        <div class="go"><button class="primary" id="inviteBtn">Invite someone</button><button id="joinBtn">Join with an invite</button></div>
-      </div>
-      <div id="stepInvite" hidden>
-        <h2>Send this invite</h2>
-        <ol><li>Copy the link and send it to the other person in any chat.</li><li>They open it and send you a reply code.</li><li>Paste the reply code below.</li></ol>
-        <textarea id="inviteOut" readonly aria-label="Your invite"></textarea>
-        <button id="copyInvite">Copy invite link</button> <button id="copyInviteCode">Copy code only</button>
-        <textarea id="replyIn" placeholder="Paste the reply code here" aria-label="Reply code"></textarea>
-        <button class="primary" id="connectBtn">Connect</button>
-      </div>
-      <div id="stepJoin" hidden>
-        <h2>Join a call</h2>
-        <textarea id="inviteIn" placeholder="Paste the invite here" aria-label="Invite"></textarea>
-        <button class="primary" id="replyBtn">Make my reply code</button>
-        <div id="replyBox" hidden>
-          <p>Send this reply code back. The call starts when they paste it.</p>
-          <textarea id="replyOut" readonly aria-label="Your reply code"></textarea>
-          <button id="copyReply">Copy reply code</button>
-        </div>
-      </div>
-      <p class="err" id="err" role="alert"></p>
-      <p class="note">Codes contain this device's network address, so send them only to the person you are calling. The call is encrypted and goes straight between the two devices.</p>
-    </section>
 
-    <div id="inCall" hidden>
-      <div class="screen" id="screen">
-        <section class="panel hero">
-          <h2>The other person <small>rebuilt on this device from one picture and motion numbers</small></h2>
-          <div class="stage">
-            <canvas id="photoCanvas"></canvas>
-            <canvas id="filmCanvas" hidden></canvas>
-            <div class="wait" id="wait">Connected. Waiting for their picture…</div>
-            <span class="tag ai">AI-REGENERATED</span>
-            <span class="rate" id="inRate" style="background:var(--chip-good-bg);color:var(--chip-good)">–</span>
-            <div class="linkstate" id="silent"></div>
-            <video class="self" id="self" muted playsinline></video>
+        <div id="stepMeet" class="stack" hidden>
+          <h2 id="meetTitle">Your meeting is ready</h2>
+          <div class="share" id="shareBox">
+            <div class="stack">
+              <p class="note">Send this link to one person. Anyone who has it can join, so share it only with them.</p>
+              <div class="url" id="meetUrl"></div>
+              <div class="row"><button class="primary" id="copyMeet">Copy link</button><button id="shareMeet" hidden>Share</button></div>
+            </div>
+            <canvas id="meetQr" role="img" aria-label="The meeting link as a QR code"></canvas>
           </div>
-        </section>
-        <section class="panel" id="pixelPanel" hidden>
-          <h2>The same person, ordinary video <small>VP8, same limit</small></h2>
-          <div class="stage">
-            <canvas id="pixelCanvas" width="320" height="240"></canvas>
-            <span class="tag px">PIXELS</span>
-            <span class="rate" id="pxRate" style="background:var(--chip-warn-bg);color:var(--chip-warn)">–</span>
-            <div class="linkstate" id="pxState"></div>
+          <p class="waiting" role="status"><i></i><span id="meetState"></span></p>
+          <button id="cancelMeet" style="justify-self:start">Cancel</button>
+        </div>
+
+        <div id="stepInvite" class="stack" hidden>
+          <h2>Send this invite</h2>
+          <ol><li>Copy the link and send it to the other person in any chat.</li><li>They open it and send you a reply code.</li><li>Paste the reply code below.</li></ol>
+          <textarea id="inviteOut" readonly aria-label="Your invite"></textarea>
+          <div class="row"><button id="copyInvite">Copy invite link</button><button id="copyInviteCode">Copy code only</button></div>
+          <textarea id="replyIn" placeholder="Paste the reply code here" aria-label="Reply code"></textarea>
+          <button class="primary" id="connectBtn">Connect</button>
+        </div>
+        <div id="stepJoin" class="stack" hidden>
+          <h2>Join with a code</h2>
+          <textarea id="inviteIn" placeholder="Paste the invite here" aria-label="Invite"></textarea>
+          <button class="primary" id="replyBtn">Make my reply code</button>
+          <div id="replyBox" class="stack" hidden>
+            <p>Send this reply code back. The call starts when they paste it.</p>
+            <textarea id="replyOut" readonly aria-label="Your reply code"></textarea>
+            <button id="copyReply">Copy reply code</button>
           </div>
-        </section>
-      </div>
-      <section class="panel" style="margin-top:16px">
-        <div class="bar">
-          <button id="micBtn">Turn on microphone</button>
-          <label>The other person sees
-            <select id="showLive"><option value="photo">Your real face</option><option value="toon">A film-style cartoon of you</option><option value="cartoon">A 3D cartoon character</option></select>
-          </label>
-          <label>Link quality, both directions
-            <select id="limit">
-              <option value="0">Full speed</option>
-              <option value="1">100 kb/s</option>
-              <option value="2">30 kb/s, 5 % lost</option>
-              <option value="3">8 kb/s, 20 % lost</option>
-              <option value="4">5 kb/s, 35 % lost</option>
-            </select>
-          </label>
-          <label class="check"><input type="checkbox" id="blur" /> Blur my background</label>
-          <label class="check" title="Also sends your real camera picture as ordinary video, so the two can be compared"><input type="checkbox" id="compare" /> Compare with ordinary video</label>
-          <button class="primary end" id="endBtn">End call</button>
+          <p class="note">Codes contain this device's network address, so send them only to the person you are calling.</p>
         </div>
-        <p class="identity" id="note" style="margin-top:12px"></p>
-        <div class="cards" style="margin-top:12px">
-          <div class="card accent"><span>You send (Anamnesis data)</span><b id="sOut">–</b><small id="sOut2"></small></div>
-          <div class="card accent"><span>You receive (Anamnesis data)</span><b id="sIn">–</b><small id="sIn2"></small></div>
-          <div class="card"><span>Whole connection, you send</span><b id="sWire">–</b><small>with internet headers, sound and comparison</small></div>
-          <div class="card" style="grid-column:1/-1"><span>Safety code</span><b id="safety" style="font-family:var(--mono);font-size:18px">–</b><small>Read it aloud to each other. If both screens show the same digits, nobody sits between you.</small></div>
-          <div class="card"><span>Round trip</span><b id="sRtt">–</b><small id="sRoute"></small></div>
-        </div>
-        <p class="note">Link quality limits the picture data only; internet headers come on top. Your voice uses the browser's own Opus codec (up to 16 kb/s) and is not slowed by it. The Anamnesis voice codec needs the offline pipeline.</p>
+        <p class="err" id="err" role="alert"></p>
+        <p class="note">The call is encrypted and goes straight between the two devices. Two public message services only introduce them, and cannot read the introduction; a Google server tells each device its own address.</p>
       </section>
+    </main>
+  </div>
+
+  <div class="room" id="inCall" hidden>
+    <header class="top">
+      <div class="brand"><span class="logo" aria-hidden="true">ἀ</span>Anamnesis Call</div>
+    </header>
+    <main class="screen" id="screen">
+      <section class="seat" aria-label="The other person">
+        <div class="stage">
+          <canvas id="photoCanvas"></canvas>
+          <canvas id="filmCanvas" hidden></canvas>
+          <canvas id="faceCanvas" hidden></canvas>
+          <div class="wait" id="wait">Connected. Waiting for their picture…</div>
+          <span class="chip l">Redrawn by AI</span>
+          <span class="chip r" id="inRate">–</span>
+          <div class="linkstate" id="silent"></div>
+          <video id="self" muted playsinline></video>
+        </div>
+      </section>
+      <section class="seat" id="pixelPanel" aria-label="The same person in ordinary video" hidden>
+        <div class="stage">
+          <canvas id="pixelCanvas" width="320" height="240"></canvas>
+          <span class="chip l">Ordinary video (VP8), same limit</span>
+          <span class="chip r" id="pxRate">–</span>
+          <div class="linkstate" id="pxState"></div>
+        </div>
+      </section>
+    </main>
+    <p id="note" role="status"></p>
+    <div class="glass dock" role="toolbar" aria-label="Call controls">
+      <button id="micBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg><span id="micText">Turn on microphone</span></button>
+      <select id="showLive" aria-label="The other person sees"><option value="photo">Your real face</option><option value="toon">Film-style cartoon</option><option value="cartoon">3D character</option></select>
+      <select id="limit" aria-label="Link quality, both directions">
+        <option value="0">Full speed link</option>
+        <option value="1">100 kb/s link</option>
+        <option value="2">30 kb/s, 5 % lost</option>
+        <option value="3">8 kb/s, 20 % lost</option>
+        <option value="4">5 kb/s, 35 % lost</option>
+      </select>
+      <button id="infoBtn" aria-expanded="false" aria-controls="info"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V4M19 20v-9" /></svg>Details</button>
+      <button class="end" id="endBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14c5-5 13-5 18 0l-2.5 3-4-1.6v-3a14 14 0 0 0-5 0v3l-4 1.6z" /></svg>End call</button>
     </div>
-  </main>
-  <footer>© 2026 Team Sacred_coders · Anamnesis</footer>
+    <section class="glass info" id="info" hidden>
+      <div class="row" style="gap:24px">
+        <label class="check"><input type="checkbox" id="blur" /> Blur my background</label>
+        <label class="check"><input type="checkbox" id="compare" /> Compare with ordinary video (also sends your real camera picture)</label>
+      </div>
+      <div class="nums">
+        <div class="ours"><span>You send</span><b id="sOut">–</b><span id="sOut2"></span></div>
+        <div class="ours"><span>You receive</span><b id="sIn">–</b><span id="sIn2"></span></div>
+        <div><span>Whole connection, you send</span><b id="sWire">–</b><span>with internet headers, sound and comparison</span></div>
+        <div><span>Delay of the face you see</span><b id="sDelay">–</b><span id="sDelay2"></span></div>
+        <div><span>Round trip</span><b id="sRtt">–</b><span id="sRoute"></span></div>
+      </div>
+      <div><p class="note">Safety code. Read it aloud to each other: the same digits on both screens mean nobody sits between you.</p><span id="safety">–</span></div>
+      <p class="note">Link quality limits the picture data only; internet headers come on top. Your voice uses the browser's own Opus codec (up to 16 kb/s) and is not slowed by it. The Anamnesis voice codec needs the offline pipeline.</p>
+    </section>
+  </div>
   <script type="module" src="/src/call/call.js"></script>
 </body>
 </html>
