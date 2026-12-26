@@ -55,6 +55,21 @@ export class FaceNet {
     return this.ready;
   }
 
+  // A second drawer with a photo of its own, on the same loaded networks. It draws one picture now and then,
+  // so it also works on a device that is too slow to draw a whole call.
+  twin() {
+    const t = Object.create(this);
+    Object.assign(t, { photo: null, buf: null, busy: false });
+    t.load = async () => {
+      await this.load();
+      if (!this.alpha) return false; // the networks are not there
+      t.out = canvas(S, S).getContext('2d');
+      t.image = t.out.createImageData(S, S);
+      return (t.ready = true);
+    };
+    return t;
+  }
+
   pixels(ctx, source, box, n) {
     ctx.drawImage(source, box.x, box.y, box.side, box.side, 0, 0, n, n);
     const px = ctx.getImageData(0, 0, n, n).data, k = n * n, x = new Float32Array(3 * k);

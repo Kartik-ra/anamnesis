@@ -82,6 +82,7 @@ function faceInside(L3, W, H) {
 const byte = (v) => Number.isInteger(v) && v >= 0 && v < 256;
 const CONTROL = {
   have: byte, face: byte, refused: byte, limit: byte, ask: Number.isFinite, asked: Number.isFinite, clock: Number.isFinite,
+  match: (v) => byte(v) && v <= 100,
   lost: (v) => Array.isArray(v) && v.length < 128,
 };
 export function readControl(text) {

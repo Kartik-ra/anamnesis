@@ -20,8 +20,9 @@ const STAND_IN_MS = 1500; // no picture there by then: a drawn character appears
 
 export class Sender {
   // link: SimulatedLink, used as the brake on what leaves this device. net: FaceNet, for the realistic face.
-  constructor({ tracker, link, note, net = null }) {
-    Object.assign(this, { tracker, link, note, net });
+  // truth: TruthMeter, gets now and then a camera frame together with the packet made from it.
+  constructor({ tracker, link, note, net = null, truth = null }) {
+    Object.assign(this, { tracker, link, note, net, truth });
     this.snap = document.createElement('canvas'); // the exact frame the tracker last analysed
     this.outbox = new Outbox(link);
     this.encoder = new SemanticEncoder({ profile: PHOTO });
@@ -48,6 +49,7 @@ export class Sender {
     this.since = performance.now();
     this.run = (this.run || 0) + 1; // answers from work started before a reset are thrown away
     this.outbox.abort();
+    this.truth?.drop();
   }
 
   setShow(show) {
@@ -118,7 +120,8 @@ export class Sender {
     if (!this.active && !this.next && !this.busy && good && r.snapshot) this.takePhoto(r);
     const id = this.active, mesh = id && id.model.measure(toFrame(L, id.W, id.H));
     if (id?.box) this.readFace(r, id);
-    else this.see(id ? mesh : this.standIn ? a : null);
+    else if (id) this.see(mesh, undefined, this.proof(r, id));
+    else this.see(this.standIn ? a : null);
     if (!id) {
       if (!this.lookSent && !this.lookBusy && r.snapshot && now - this.since > STAND_IN_MS) this.takeLook(r);
       return;
@@ -133,18 +136,25 @@ export class Sender {
   }
 
   // New values for the encoder, and when their camera frame was taken.
-  see(values, taken = this.tracker.taken) {
+  see(values, taken = this.tracker.taken, proof = null) {
     this.values = values;
     this.taken = taken;
+    if (proof) this.truth.offer(proof);
+  }
+
+  // A copy of this camera frame, when the truth meter wants one.
+  proof(r, id) {
+    const wanted = this.show === 'photo' && r.snapshot && r.width === id.W && r.height === id.H && this.truth?.due(performance.now());
+    return wanted ? this.frame(id.W, id.H) : null;
   }
 
   async readFace(r, id) {
     if (this.reading || !r.snapshot) return;
     this.reading = true;
-    const taken = this.tracker.taken;
+    const taken = this.tracker.taken, proof = this.proof(r, id);
     try {
       const { v } = await this.net.read(this.snap, id.box);
-      if (this.active === id) this.see(v, taken);
+      if (this.active === id) this.see(v, taken, proof);
     } catch (e) {
       console.warn('face reader', e);
     } finally {
@@ -266,8 +276,8 @@ export class Sender {
         b[0] = this.encoder.profile === AVATAR ? 0 : this.active.epoch;
         b.set(p, 1);
         this.motionBytes = (this.motionBytes || 0) + b.length;
-        this.link.send({ motion: b }, b.length, now);
-      }
+        this.truth?.sent(this.link.send({ motion: b }, b.length, now) && b);
+      } else this.truth?.sent(null);
     }
     if (now - (this.lastRate || 0) > 500) {
       const s = (now - (this.lastRate || now - 500)) / 1000;

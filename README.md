@@ -118,7 +118,7 @@ the two devices, with sealed messages they cannot read. Details in [live/README.
 The offline GenAI pipeline (Python 3.12, about 3 GB of models downloaded on first run) is described in
 [genai/README.md](genai/README.md).
 
-Tests: `npm test` in `live/` (44) and `genai/.venv-audio/Scripts/python -m unittest discover -s tests` (27; the 4 that need
+Tests: `npm test` in `live/` (51) and `genai/.venv-audio/Scripts/python -m unittest discover -s tests` (27; the 4 that need
 downloaded or trained models are skipped when those are absent). GitHub runs them on Linux and Windows after every push.
 
 ## Repository map
@@ -141,6 +141,7 @@ downloaded or trained models are skipped when those are absent). GitHub runs the
 |---|---|---|
 | Face reading, motion packets, loss repair | yes, on the device | |
 | Call between two devices | yes, a real encrypted connection | tested so far between two pages on one computer |
+| Truth meter in a call | yes: every few seconds the sender's device redraws the face from the bytes it sent and compares it with the camera | |
 | Weak link | the brake on the data is real: packets are held back and dropped | its speed and loss are chosen in a menu, not measured on a mobile network |
 | Photoreal face in the demo video | no: made offline, 2.7 s per frame on our laptop | recorded |
 | Our voice codec | no: offline pipeline; live calls use the browser's Opus | recorded |

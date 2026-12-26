@@ -74,6 +74,7 @@ label.check { display: flex; gap: 10px; align-items: center; font-size: 14px; co
 .chip { position: absolute; z-index: 3; top: 14px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(23, 14, 22, 0.78); border: 1px solid var(--rim); }
 .chip.l { left: 14px; }
 .chip.r { right: 14px; font-family: var(--mono); color: var(--lamp); }
+.chip.m { top: 52px; right: 14px; color: var(--ok); }
 .linkstate { display: none; position: absolute; z-index: 3; left: 50%; bottom: 16px; transform: translateX(-50%); white-space: nowrap; padding: 5px 12px; border-radius: 999px; font-size: 13px; background: rgba(23, 14, 22, 0.85); }
 .linkstate.on { display: block; }
 .linkstate.ok { color: var(--ok); }
@@ -92,6 +93,24 @@ label.check { display: flex; gap: 10px; align-items: center; font-size: 14px; co
 .nums div { display: grid; font-size: 13px; color: var(--soft); align-content: start; }
 .nums b { font: 650 25px/1.3 var(--mono); color: var(--ink); }
 .nums .ours b { color: var(--lamp); }
+.minute { --sent: #D06A28; --match: #12A587; --back: #A58F92; }
+.keys { display: flex; flex-wrap: wrap; gap: 6px 20px; font-size: 13px; color: var(--soft); }
+.keys b { color: var(--ink); font-size: 15px; }
+.keys span { display: inline-flex; align-items: center; gap: 8px; }
+.keys i { width: 18px; border-top: 3px solid var(--sent); }
+.keys i.match { border-color: var(--match); }
+.keys i.back { border-top: 2px dashed var(--back); }
+#graph { display: block; width: 100%; margin: 10px 0 6px; touch-action: pan-y; }
+#graph path { fill: none; stroke-width: 2; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+#graph .sent { stroke: var(--sent); }
+#graph .match { stroke: var(--match); }
+#graph .back { stroke: var(--back); stroke-width: 1.5; stroke-dasharray: 5 5; }
+#graph .grid { stroke: rgba(255, 226, 204, 0.12); }
+#graph .cross { stroke: var(--ink); stroke-opacity: 0.6; }
+#graph .tick { fill: var(--soft); font-size: 14px; }
+.truth { display: grid; grid-template-columns: 120px 120px 190px minmax(0, 1fr); gap: 18px; align-items: center; }
+.truth figure { margin: 0; font-size: 13px; color: var(--soft); }
+.truth canvas { display: block; width: 100%; border-radius: 14px; margin-bottom: 6px; }
 #safety { font: 600 19px var(--mono); color: var(--ink); overflow-wrap: anywhere; }
 
 @media (max-width: 760px) {
@@ -100,5 +119,8 @@ label.check { display: flex; gap: 10px; align-items: center; font-size: 14px; co
   .screen .seat, .screen.two .seat { width: 100%; }
   .dock select { max-width: 160px; }
   .stage #self { width: 28%; }
+  #graph .tick { font-size: 25px; }
+  .truth { grid-template-columns: 1fr 1fr; }
+  .truth > :nth-child(n + 3) { grid-column: 1 / -1; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }

@@ -7,12 +7,14 @@ import { SimulatedLink } from '../net/channel.js';
 import { PixelCall } from '../net/pixelcall.js';
 import { PhotoRenderer } from '../render/photoRenderer.js';
 import { FilmAvatar } from '../render/film.js';
-import { FaceNet } from '../render/faceNet.js';
+import { FaceNet, TOO_SLOW_MS } from '../render/faceNet.js';
 import { Peer } from './peer.js';
 import { Sender } from './sender.js';
 import { Receiver } from './receiver.js';
 import { unpackInvite } from './invite.js';
 import { DelayMeter } from './delay.js';
+import { TruthMeter } from './truth.js';
+import { Graph } from './graph.js';
 import { readControl, videoOk } from './wire.js';
 import { Meeting, newSecret, secretOf } from './meeting.js';
 import { drawQr } from '../message/qr.js';
@@ -25,6 +27,7 @@ const tracker = new FaceTracker((r) => call?.sender.onTrack(r));
 const photo = new PhotoRenderer($('photoCanvas'));
 const film = new FilmAvatar($('filmCanvas'));
 const net = new FaceNet();
+const graph = new Graph($('graph'), $('graphNow'));
 let trackerReady = null;
 let call = null; // everything that belongs to one call
 let picture = null; // { video, stop() }
@@ -87,13 +90,17 @@ async function open() {
   c.tell = tell;
   c.peer = new Peer({ stun: !!meeting || $('stun').checked, on: { state: (s) => onState(c, s), message: (ch, d) => onMessage(c, ch, d), audio: (s) => { c.audio = new Audio(); c.audio.srcObject = s; c.audio.play().catch(() => {}); } } });
   c.delay = new DelayMeter();
-  c.sender = new Sender({ tracker, link, net, note: (t) => { $('note').textContent = t; } });
+  c.truth = new TruthMeter({ tracker, net, result: (r) => showTruth(c, r), strained: () => c.receiver.mode === 'face' && c.receiver.slow > TOO_SLOW_MS });
+  c.sender = new Sender({ tracker, link, net, truth: c.truth, note: (t) => { $('note').textContent = t; } });
   c.sender.blur = $('blur').checked;
   c.sender.onNoToon = () => { $('note').textContent = 'The cartoon network cannot run on this device; showing the 3D character instead.'; setShow('cartoon'); };
   const draws = !new URLSearchParams(location.search).has('mesh'); // call.html?mesh: always the bent photo
   if (!draws) net.load(); // it can still send the numbers
   c.receiver = new Receiver({ tracker, photo, film, net: draws ? net : null, face: $('faceCanvas'), delay: c.delay, reply: tell });
-  link.onDeliver = (p) => c.peer.send(p.motion ? 'motion' : 'picture', p.motion || p.picture);
+  link.onDeliver = (p) => {
+    c.peer.send(p.motion ? 'motion' : 'picture', p.motion || p.picture);
+    c.truth.left(p, performance.now());
+  };
   // Ordinary video for comparison: one half encodes here, the other half decodes what they send.
   c.pxOut = new PixelCall(document.createElement('canvas'), linkP);
   linkP.onDeliver = (p) => {
@@ -123,6 +130,8 @@ function begin(c) {
   closeMeeting();
   $('err').textContent = '';
   for (const id of ['sOut', 'sIn', 'sWire', 'sRtt', 'sDelay', 'inRate']) $(id).textContent = '–';
+  $('truth').hidden = $('theirMatch').hidden = true;
+  graph.clear();
   $('setup').hidden = true;
   $('inCall').hidden = false;
   $('wait').hidden = false;
@@ -171,6 +180,7 @@ function onMessage(c, channel, data) {
     if (m.refused) c.sender.refused(m.refused);
     if (m.resync) c.sender.resync();
     if (m.lost) c.sender.lost(m.lost);
+    if (m.match !== undefined) { c.theirMatch = [now, m.match]; showTheirMatch(c); }
     if (m.key) c.pxOut.needKey = true;
     if (LIMITS[m.limit]) { $('limit').value = String(m.limit); applyLimit(+m.limit); }
     if (m.compare !== undefined) showCompare(c, m.compare);
@@ -281,9 +291,29 @@ const rate = (log, now, ms = 2000) => {
   while (log.length && log[0][0] < now - ms) log.shift();
   return (log.reduce((n, x) => n + x[1], 0) * 8000) / ms;
 };
+// The truth meter's last check: the score, and the two pictures it is about.
+function showTruth(c, r) {
+  if (c !== call) return;
+  c.tell({ match: r.score });
+  c.match = { at: performance.now(), score: r.score, still: r.still };
+  $('truth').hidden = false;
+  $('sMatch').textContent = `${r.score} %`;
+  $('sMatch2').textContent = Number.isFinite(r.error) ? `last picture: points off by ${(100 * r.error).toFixed(1)} % of the eye distance, whole face by ${(100 * r.shift).toFixed(1)} %` : 'no face found in the drawing';
+  $('sStill').textContent = r.still === null ? '' : `a photo that never moves: ${r.still} %`;
+  for (const [id, from] of [['truthCam', r.camera], ['truthDrawn', r.drawn]]) $(id).getContext('2d').drawImage(from, 0, 0, 192, 192);
+}
+function showTheirMatch(c) {
+  const [at, score] = c.theirMatch || [], fresh = at && performance.now() - at < 15_000 && ['photo', 'face'].includes(c.receiver.mode);
+  $('theirMatch').hidden = !fresh;
+  if (fresh) $('theirMatch').textContent = `${score} % match with their camera`;
+}
 async function showStats(c) {
+  showTheirMatch(c);
   const now = performance.now(), inBps = rate(c.inLog, now), s = c.link.stats;
   c.tell({ ask: now });
+  const m = c.sender.show === 'photo' && c.match && now - c.match.at < 15_000 ? c.match : null;
+  graph.data.add(now, { sent: c.link.bitrate(now), limit: c.link.capacityBps, match: m && m.score, still: m && m.still });
+  if (!$('info').hidden) graph.draw();
   const late = c.delay.median();
   $('sDelay').textContent = late === null ? '–' : `${Math.round(late)} ms`;
   if (c.receiver.mode === 'face') $('sDelay2').textContent = `realistic face, ${((((c.receiver.faces || 0) - (c.faces || 0)) * 1000) / (now - (c.facesAt || now - 500))).toFixed(0)} pictures/s`;
@@ -317,6 +347,7 @@ async function endCall() {
   call = null;
   if (c) {
     c.sender.reset();
+    c.truth.close();
     c.timer?.terminate();
     clearInterval(c.stats);
     c.mic?.getTracks().forEach((t) => t.stop());
