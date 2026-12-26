@@ -4,6 +4,8 @@
 import { SemanticDecoder } from '../codec/decoder.js';
 import { AVATAR, POSE_OFFSET } from '../codec/schema.js';
 import { PHOTO, KEYPOINTS, GLOBAL_CHANNELS } from '../codec/photoProfile.js';
+import { FACE, faceBox } from '../codec/faceProfile.js';
+import { TOO_SLOW_MS } from '../render/faceNet.js';
 import { PhotoModel } from '../codec/photoModel.js';
 import { MAX_SAMPLES, quantizeValues } from '../codec/samples.js';
 import { decodeLook } from '../capture/faceLook.js';
@@ -12,12 +14,14 @@ import { personMask, cutout, cleanPlate, bodyLayer } from '../render/compose.js'
 import { T_I_FULL } from '../codec/packet.js';
 import { Inbox, unpack, motionOk, M_PHOTO, M_SAMPLE, M_LOOK } from './wire.js';
 
+const SMOOTH_MS = 2000 / 34; // how far the decoder's spring (stiffness 34) trails behind a steady movement
 const LIDS = [160, 159, 158, 387, 386, 385].map((k) => GLOBAL_CHANNELS + 2 * KEYPOINTS.indexOf(k) + 1);
 
 export class Receiver {
   // photo: PhotoRenderer, film: FilmAvatar; reply(message) answers the sender.
-  constructor({ tracker, photo, film, reply }) {
-    Object.assign(this, { tracker, photo, film, reply });
+  // net: FaceNet and face: its canvas, for the realistic face where the device can draw it.
+  constructor({ tracker, photo, film, reply, net = null, face = null, delay = null }) {
+    Object.assign(this, { tracker, photo, film, reply, net, face, delay });
     this.inbox = new Inbox();
     this.decoder = new SemanticDecoder();
     this.decoder.idle = idle;
@@ -28,6 +32,18 @@ export class Receiver {
     this.waiting = 0;
     this.pictures = 0;
     this.closed = false;
+    this.shows = null; // the profile now playing
+    net?.load().then((ok) => { if (ok) this.queue = this.queue.then(() => this.offerFace()).catch((e) => console.warn('realistic face', e)); });
+  }
+
+  // Prepares the realistic face for the picture now on the screen, then asks the sender for its numbers.
+  async offerFace() {
+    const b = this.base;
+    if (!this.net?.ready || !b || b.ready || this.closed) return;
+    await this.net.setPhoto(b.picture, faceBox(b.L3, b.W, b.H));
+    if (this.closed || this.base !== b) return;
+    b.ready = true;
+    this.reply({ face: b.epoch });
   }
 
   onPicture(chunk) {
@@ -63,8 +79,9 @@ export class Receiver {
       this.photo.setModel(model, cleanPlate(img, mask), bodyLayer(img, mask, chin, chin - L3[10 * 3 + 1]));
       this.photo.addSample({ values: rest, field: model.residualField(xy, rest), src: model.sourcePositions(xy), image: picture });
       this.photo.apply(rest);
-      this.base = { epoch: m.epoch, model, W, H, samples: 1 };
+      this.base = { epoch: m.epoch, model, W, H, L3, samples: 1, picture: img };
       this.reply({ have: m.epoch });
+      await this.offerFace().catch((e) => console.warn('realistic face', e));
       return;
     }
     if (m.type === M_SAMPLE && this.base?.epoch === m.epoch) {
@@ -90,31 +107,56 @@ export class Receiver {
     const p = b.subarray(1), epoch = b[0];
     if (!motionOk(p)) return;
     if (epoch !== 0 && epoch !== this.base?.epoch) return; // about a picture that is not on the screen
-    if (((p[0] >> 4) & 7) !== (epoch === 0 ? AVATAR.id : PHOTO.id)) return;
-    if (epoch !== this.epoch) {
+    const id = (p[0] >> 4) & 7;
+    if (epoch === 0 ? id !== AVATAR.id : id !== PHOTO.id && !(id === FACE.id && this.base.ready)) return;
+    if (epoch !== this.epoch || id !== this.shows) {
       // A new picture: motion starts again from a full packet, asked for again if it was lost.
       if ((p[0] & 7) !== T_I_FULL) { if (now - (this.asked || 0) > 300) { this.asked = now; this.reply({ resync: 1 }); } return; }
       this.epoch = epoch;
+      this.shows = id;
       this.decoder.profile = null;
       this.decoder.predictor = null;
     }
     this.decoder.onPacket(p, now);
+    this.delay?.packet(this.decoder.unwrap.last);
   }
 
-  get mode() { return this.epoch === null ? null : this.epoch === 0 ? 'film' : 'photo'; }
+  get mode() { return this.epoch === null ? null : this.epoch === 0 ? 'film' : this.shows === FACE.id ? 'face' : 'photo'; }
 
   frame(now, dt) {
     const v = this.epoch === null ? null : this.decoder.frame(now, dt);
     if (!v) return;
-    if (this.epoch === 0) { this.film.resize(); this.film.apply(v); this.film.render(); }
+    const newest = this.delay?.newest; // drawing can take a while; later packets are not in this picture
+    const shown = () => this.delay?.shown(performance.now(), SMOOTH_MS, newest);
+    if (this.epoch === 0) { this.film.resize(); this.film.apply(v); this.film.render(); shown(); }
+    else if (this.shows === FACE.id) this.drawFace(v, shown);
     else {
       if (this.base?.epoch === this.epoch) this.photo.apply(v); // else: a new picture is up, its motion is on the way
       this.photo.render();
+      shown();
     }
+  }
+
+  // The network draws into its own square; the rest of the picture is the key photo.
+  async drawFace(v, shown) {
+    const b = this.base;
+    if (this.net.busy || !b?.ready || b.epoch !== this.epoch) return;
+    if (!(await this.net.draw(v).catch((e) => { console.warn('face drawer', e); return false; })) || this.closed || this.base !== b) return;
+    const c = this.face, box = (b.box ||= faceBox(b.L3, b.W, b.H));
+    if (c.width !== b.W || c.height !== b.H) { c.width = b.W; c.height = b.H; }
+    const g = c.getContext('2d');
+    g.drawImage(b.picture, 0, 0);
+    g.drawImage(this.net.out.canvas, box.x, box.y, box.side, box.side);
+    this.faces = (this.faces || 0) + 1;
+    // Too slow for about ten pictures in a row: ask for the numbers of the bent photo again.
+    this.slow = 0.9 * (this.slow || 0) + 0.1 * this.net.drawMs;
+    if (this.slow > 1.6 * TOO_SLOW_MS) { b.ready = this.net.ready = false; this.slow = 0; this.reply({ plain: 1 }); }
+    shown();
   }
 
   close() {
     this.closed = true;
+    this.net?.free();
     this.photo.clear();
     this.photo.render();
     this.film.clear();
@@ -128,6 +170,8 @@ function idle(profile, target, ms) {
     target[8] = Math.max(target[8], blink);
     target[9] = Math.max(target[9], blink);
     target[POSE_OFFSET] += 0.015 * Math.sin(s * 1.6);
+  } else if (profile === FACE) {
+    target[0] += 0.7 * Math.sin(s * 1.6);
   } else {
     for (const c of LIDS) target[c] += 0.07 * blink;
     target[5] += 0.012 * Math.sin(s * 1.6);

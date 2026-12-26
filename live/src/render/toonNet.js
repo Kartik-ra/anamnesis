@@ -4,11 +4,9 @@
 // on the key photo and on every face sample, so the receiver only ever gets cartoon pictures,
 // and they keep the real face's shape: the live mouth, teeth and expressions come through.
 import { asset } from '../base.js';
-import * as ort from 'onnxruntime-web';
+import { ort, inTurn, fileExists } from './ort.js';
 
 const MODEL_URL = asset('models/toon_student.onnx');
-ort.env.wasm.wasmPaths = { wasm: asset('ort-wasm/ort-wasm-simd-threaded.jsep.wasm') }; // the JS glue is bundled
-ort.env.wasm.numThreads = 1; // no cross-origin isolation here, so no threads
 
 let session = null, loading = null, backend = '';
 
@@ -23,11 +21,10 @@ export function toonNetBackend() {
 export function loadToonNet() {
   if (!loading) {
     loading = (async () => {
-      const head = await fetch(MODEL_URL, { method: 'HEAD' }).catch(() => null);
-      if (!head || !head.ok) return false;
+      if (!(await fileExists(MODEL_URL))) return false;
       for (const ep of navigator.gpu ? ['webgpu', 'wasm'] : ['wasm']) {
         try {
-          session = await ort.InferenceSession.create(MODEL_URL, { executionProviders: [ep] });
+          session = await inTurn(() => ort.InferenceSession.create(MODEL_URL, { executionProviders: [ep] }));
           backend = ep;
           return true;
         } catch (e) {
@@ -58,7 +55,7 @@ export async function stylize(src, W, H) {
     x[n + i] = px[i * 4 + 1] / 255;
     x[2 * n + i] = px[i * 4 + 2] / 255;
   }
-  const out = await session.run({ image: new ort.Tensor('float32', x, [1, 3, h, w]) });
+  const out = await inTurn(() => session.run({ image: new ort.Tensor('float32', x, [1, 3, h, w]) }));
   const y = out.cartoon.data;
   const img = g.createImageData(w, h);
   for (let i = 0; i < n; i++) {

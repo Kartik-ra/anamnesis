@@ -4,6 +4,7 @@
 import { SemanticEncoder } from '../codec/encoder.js';
 import { AVATAR, BLENDSHAPES, POSE_OFFSET } from '../codec/schema.js';
 import { PHOTO, STABLE } from '../codec/photoProfile.js';
+import { FACE, faceBox } from '../codec/faceProfile.js';
 import { PhotoModel } from '../codec/photoModel.js';
 import { MAX_SAMPLES, ADD_DISTANCE, nearestSample, quantizeValues } from '../codec/samples.js';
 import { avatarValues } from '../capture/face.js';
@@ -18,9 +19,9 @@ const SEND_HZ = 12;
 const STAND_IN_MS = 1500; // no picture there by then: a drawn character appears first
 
 export class Sender {
-  // link: SimulatedLink, used as the brake on what leaves this device.
-  constructor({ tracker, link, note }) {
-    Object.assign(this, { tracker, link, note });
+  // link: SimulatedLink, used as the brake on what leaves this device. net: FaceNet, for the realistic face.
+  constructor({ tracker, link, note, net = null }) {
+    Object.assign(this, { tracker, link, note, net });
     this.snap = document.createElement('canvas'); // the exact frame the tracker last analysed
     this.outbox = new Outbox(link);
     this.encoder = new SemanticEncoder({ profile: PHOTO });
@@ -53,6 +54,22 @@ export class Sender {
     this.show = show;
     this.reset();
     this.encoder.setProfile(show === 'cartoon' ? AVATAR : PHOTO);
+  }
+
+  // The receiver can draw the realistic face of this picture: send the 69 numbers it needs instead.
+  realistic(epoch) {
+    if (this.active?.epoch !== epoch || this.active.box || this.show !== 'photo' || !this.net?.canRead) return;
+    this.active.box = faceBox(this.active.L3, this.active.W, this.active.H);
+    this.values = null;
+    this.encoder.setProfile(FACE);
+  }
+
+  // The receiver could not keep up after all: back to the bent photo.
+  plain() {
+    if (!this.active?.box) return;
+    this.active.box = null;
+    this.values = null;
+    this.encoder.setProfile(PHOTO);
   }
 
   // The receiver says the picture is on its screen: motion may now refer to it.
@@ -99,19 +116,40 @@ export class Sender {
       return;
     }
     if (!this.active && !this.next && !this.busy && good && r.snapshot) this.takePhoto(r);
-    const id = this.active;
-    this.values = id ? id.model.measure(toFrame(L, id.W, id.H)) : this.standIn ? a : null;
+    const id = this.active, mesh = id && id.model.measure(toFrame(L, id.W, id.H));
+    if (id?.box) this.readFace(r, id);
+    else this.see(id ? mesh : this.standIn ? a : null);
     if (!id) {
       if (!this.lookSent && !this.lookBusy && r.snapshot && now - this.since > STAND_IN_MS) this.takeLook(r);
       return;
     }
-    if (r.snapshot && move < 1.5 && this.show === 'photo') this.learn(r, id);
+    if (r.snapshot && move < 1.5 && this.show === 'photo' && !id.box) this.learn(r, id, mesh);
     // A bent photo looks wrong far from where it was taken: take a new one at the next calm moment.
-    const v = this.values, far = Math.abs(v[0]) > 0.5 || Math.abs(v[1]) > 0.45 || Math.abs(v[3]) > 0.2;
+    const v = mesh, far = Math.abs(v[0]) > 0.5 || Math.abs(v[1]) > 0.45 || Math.abs(v[3]) > 0.2;
     if (!far) this.farSince = 0;
     else if (!this.farSince) this.farSince = now;
     else if (now - this.farSince > 1500 && now - this.lastPhoto > 8000 && this.still >= 4 && a[JAW] < 0.2 && !this.next && !this.busy &&
       Math.abs(a[POSE_OFFSET]) < 0.25 && Math.abs(a[POSE_OFFSET + 1]) < 0.25 && r.snapshot) this.takePhoto(r);
+  }
+
+  // New values for the encoder, and when their camera frame was taken.
+  see(values, taken = this.tracker.taken) {
+    this.values = values;
+    this.taken = taken;
+  }
+
+  async readFace(r, id) {
+    if (this.reading || !r.snapshot) return;
+    this.reading = true;
+    const taken = this.tracker.taken;
+    try {
+      const { v } = await this.net.read(this.snap, id.box);
+      if (this.active === id) this.see(v, taken);
+    } catch (e) {
+      console.warn('face reader', e);
+    } finally {
+      this.reading = false;
+    }
   }
 
   frame(W, H) {
@@ -150,7 +188,7 @@ export class Sender {
       const model = new PhotoModel(L3, W, H), epoch = (this.epoch = (this.epoch % 255) + 1);
       this.outbox.cancelWaiting(); // samples of the old picture
       const msg = packPhoto({ epoch, W, H, L3, jpeg: bytes });
-      this.next = { epoch, model, W, H, sent: [{ values: quantizeValues(model.measure(L3)) }], far: 0, lastAdd: performance.now() };
+      this.next = { epoch, model, W, H, L3, sent: [{ values: quantizeValues(model.measure(L3)) }], far: 0, lastAdd: performance.now() };
       this.lastPhoto = performance.now();
       this.farSince = 0;
       this.outbox.push(msg);
@@ -189,9 +227,9 @@ export class Sender {
   }
 
   // Send a real face sample when an expression is new and held for a moment.
-  async learn(r, id) {
+  async learn(r, id, values) {
     if (id.sent.length >= MAX_SAMPLES || this.outbox.pending || this.next) return;
-    const now = performance.now(), q = quantizeValues(this.values);
+    const now = performance.now(), q = quantizeValues(values);
     id.far = nearestSample(id.sent, q).dist > ADD_DISTANCE ? id.far + 1 : 0;
     if (id.far < 3 || now - id.lastAdd < 1200) return;
     id.far = 0;
@@ -216,11 +254,13 @@ export class Sender {
   tick(now, video) {
     if (video.readyState >= 2 && !this.tracker.busy && video.currentTime !== this.lastTime) {
       this.lastTime = video.currentTime;
+      this.tracker.taken = now;
       this.tracker.offer(video, now, this.snap);
     }
     if (this.values && now - (this.lastSend || 0) >= 1000 / SEND_HZ) {
       this.lastSend = now;
       const p = this.encoder.step(this.values, Math.round(now - this.t0));
+      this.age = 0.9 * (this.age ?? now - this.taken) + 0.1 * (now - this.taken); // camera frame to packet
       if (p) {
         const b = new Uint8Array(1 + p.length);
         b[0] = this.encoder.profile === AVATAR ? 0 : this.active.epoch;

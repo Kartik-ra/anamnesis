@@ -29,3 +29,8 @@ Thumbs.db
 ~$*
 # Large video masters
 demo/*_master.mp4
+# Networks for the realistic live face: trained by us, not published during the competition
+live/public/models/face_draw.onnx
+live/public/models/face_photo.onnx
+live/public/models/motion_fast.onnx
+live/public/models/stitching.onnx
