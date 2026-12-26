@@ -103,7 +103,7 @@ The open models we build on: LivePortrait, Mimi, Whisper, Ditto, Chatterbox, SD-
 
 ## Try it
 
-Live call (Node.js 18+, Chrome or Edge):
+Live call (Node.js 18+, Chrome or Edge). On Windows, double-click `start.bat`. Anywhere else:
 
 ```powershell
 cd live
@@ -111,13 +111,14 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173 and press **Start call**. **Call another device** on the same page connects two
-computers directly, with no server in between. Details in [live/README.md](live/README.md).
+Then open http://localhost:5173 and press **Start call**. **Call another device** on the same page makes a
+meeting link for a call between two people. The call itself goes straight between them; public services only introduce
+the two devices, with sealed messages they cannot read. Details in [live/README.md](live/README.md).
 
 The offline GenAI pipeline (Python 3.12, about 3 GB of models downloaded on first run) is described in
 [genai/README.md](genai/README.md).
 
-Tests: `npm test` in `live/` (26) and `genai/.venv-audio/Scripts/python -m unittest discover -s tests` (27; the 4 that need
+Tests: `npm test` in `live/` (44) and `genai/.venv-audio/Scripts/python -m unittest discover -s tests` (27; the 4 that need
 downloaded or trained models are skipped when those are absent). GitHub runs them on Linux and Windows after every push.
 
 ## Repository map
@@ -133,6 +134,18 @@ downloaded or trained models are skipped when those are absent). GitHub runs the
 | `tests/` | tests of the file format and coders |
 | `.github/workflows/` | automatic tests, and the build of the demo site |
 | `kaggle/`, `colab/` | GPU notebooks: face tokens v1 to v3, voice prior, cartoon network, public benchmark |
+
+## What is live and what is recorded
+
+| Part | Live in the browser | Recorded or simulated |
+|---|---|---|
+| Face reading, motion packets, loss repair | yes, on the device | |
+| Call between two devices | yes, a real encrypted connection | tested so far between two pages on one computer |
+| Weak link | the brake on the data is real: packets are held back and dropped | its speed and loss are chosen in a menu, not measured on a mobile network |
+| Photoreal face in the demo video | no: made offline, 2.7 s per frame on our laptop | recorded |
+| Our voice codec | no: offline pipeline; live calls use the browser's Opus | recorded |
+| Film-style cartoon | yes, with our trained network | |
+| Ordinary-video comparison (VP8) | yes, encoded live under the same limit | |
 
 ## Privacy and limits
 
