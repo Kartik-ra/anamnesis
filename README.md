@@ -11,16 +11,14 @@ side, generative models redraw the face and speak the voice again.
 **A 41-second clip of 92.9 MB becomes 23.9 kB, voice included.** That is 4.7 kb/s; a normal phone call
 uses about 12 kb/s for the sound alone.
 
-![Event, track and problem statement](report/event_banner.png)
-
-**Team Sacred_coders:** Khushi (1DS23EI028) · Inchara Swamy (1DS23EI022) · Kartik Mishra (1DS24EI026)
+![Event, track, problem statement, team and members](report/event_banner.png)
 
 | | |
 |---|---|
 | **Live demo** (Chrome or Edge) | **[Open the website](https://kartik-ra.github.io/anamnesis/)**: test clips and a live call by link |
 | **Demo video** (2 min 10 s) | **[Watch on YouTube](https://youtu.be/aiRtYhPGnEg)** · [MP4 file](demo/demo_video.mp4?raw=true) · [all demos](demo/README.md) |
 | **Report** (31 pages) | [PDF](report/REPORT.pdf) · [Markdown](report/REPORT.md) |
-| **Slides** (19 slides) | [Anamnesis_Sacred_coders.pptx](presentation/Anamnesis_Sacred_coders.pptx) |
+| **Slides** (19 slides) | [Anamnesis_slides.pptx](presentation/Anamnesis_slides.pptx) |
 | **System architecture** | [architecture.png](report/architecture.png) |
 | **Results** (all measured numbers) | [results/](results/README.md) |
 | **Live prototype** (runs in a browser) | [live/](live/README.md) |
@@ -230,6 +228,6 @@ The networks of the live face are in the repository as encrypted files (`*.onnx.
 a copy of the repository runs the call with the bent photo. Trained weights for the voice prior and face tokens are withheld until publication. The jury can request them or a live
 demonstration. The live app includes the trained cartoon network.
 
-© 2026 Team Sacred_coders. All rights reserved. The hackathon jury and organisers may view and run this project to evaluate
+© 2026 the Anamnesis team, named in the banner above. All rights reserved. The competition jury and organisers may view and run this project to evaluate
 it; any other use needs the team's written permission. See [LICENSE](LICENSE). Third-party models, libraries and data keep
 their own licences.
