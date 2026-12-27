@@ -396,6 +396,26 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     s.addText([{ text: 'Shrink a talking video  ', options: { bold: true, fontSize: 16, color: C.good } }, { text: 'Our 41 s clip: 9.7 MB becomes 86.7 kB, voice included. 112 times smaller, on the device. One person facing the camera; the page says so when it finds no face.', options: { fontSize: 14, color: C.ink } }], { x: 0.85, y: 5.8, w: 11.65, h: 0.95, fontFace: BODY, valign: 'middle', margin: 0, isTextBox: true });
   }
 
+  // ---------------------------------------------------------------- How models, calls and files are protected
+  {
+    const s = pres.addSlide({ masterName: 'CONTENT' });
+    header(s, 'Protected by design', 'Our models, calls and files are encrypted or signed');
+    const col = [
+      ['The models', C.primary, I.shield, ['Our four live-face networks are published only as AES-128-GCM encrypted files', 'The key is never in the repository; our website gets it when it is built', 'It is tied to the website\'s address, so a copied page cannot open them', 'A swapped or changed file does not open']],
+      ['The call', C.good, I.users, ['Direct: WebRTC encryption, plus a 30-digit safety code to compare', 'Relay: AES-256-GCM with new keys for every call, one per direction', 'Keys come from the link\'s 128-bit secret and fresh random numbers', 'Recorded or altered messages do nothing']],
+      ['The file', C.warn, I.bolt, ['An optional Ed25519 signature covers every byte', 'Any later change is caught by whoever has the sender\'s public key', 'A voice cloned from the words alone carries an inaudible watermark']],
+    ];
+    col.forEach(([t, c, ic, rows], i) => {
+      const x = 0.6 + i * 4.1;
+      card(s, x, 1.65, 3.95, 4.5);
+      s.addShape(pres.shapes.OVAL, { x: x + 0.25, y: 1.9, w: 0.6, h: 0.6, fill: { color: c }, line: { type: 'none' } });
+      s.addImage({ data: ic, x: x + 0.4, y: 2.05, w: 0.3, h: 0.3 });
+      s.addText(t, { x: x + 1.0, y: 1.9, w: 2.8, h: 0.6, fontFace: HEAD, fontSize: 20, bold: true, color: c, valign: 'middle', margin: 0, isTextBox: true });
+      s.addText(rows.map((r, k) => ({ text: r, options: { bullet: { indent: 12 }, breakLine: k < rows.length - 1 } })), { x: x + 0.25, y: 2.75, w: 3.5, h: 3.3, fontFace: BODY, fontSize: 15, color: C.ink, paraSpaceAfter: 9, valign: 'top', margin: 0, isTextBox: true });
+    });
+    s.addText('The limit: what a browser can open, an expert can in the end extract. The encryption prevents easy copying; it is not a perfect lock.', { x: 0.6, y: 6.4, w: 12.1, h: 0.35, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
+  }
+
   // ---------------------------------------------------------------- First version and now
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
