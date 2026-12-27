@@ -13,7 +13,7 @@ import { asset } from '../base.js';
 import { ort, inTurn } from './ort.js';
 import { fileExists, openLocked, LOCKED } from './faceFiles.js';
 import { siteKey } from './locked.js';
-import { facePoints, packDetail, unpackDetail } from '../codec/faceProfile.js';
+import { facePoints, packDetail, unpackDetail, tamed } from '../codec/faceProfile.js';
 
 const FIRST = { reader: 'motion_fast', encoder: 'face_photo', drawer: 'face_draw', stitch: 'stitching' };
 const BEST = { ...FIRST, encoder: 'detail_photo', drawer: 'detail_draw', writer: 'detail_write' };
@@ -183,7 +183,7 @@ export class FaceEngine {
         have: new ort.Tensor('float32', new Float32Array([detail ? 1 : 0, 0, 0]), [1, 3]),
       };
       const frame = await inTurn(async () => {
-        const kd = await this.keepAttached(this.ks, facePoints(v, this.kp));
+        const kd = await this.keepAttached(this.ks, facePoints(tamed(v, this.v0), this.kp));
         const t = (x) => new ort.Tensor('float32', x, [1, 21, 3]);
         return this.photo && (await this.drawer.run({ ...this.photo, ks: t(this.ks), kd: t(kd), ...more })).frame.data;
       });

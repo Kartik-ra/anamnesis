@@ -42,6 +42,18 @@ export function unpackDetail(b, out = new Float32Array(15)) {
   return out;
 }
 
+// One photo does not show the far side of a head. Beyond about 20 degrees from it the drawing smears, so the drawn head
+// turns less and less, and never further than MOST. [pitch, yaw, roll] in degrees; v0: the numbers of the photo.
+const FREE = [9, 9, 8], MOST = [17, 17, 14];
+export function tamed(v, v0) {
+  const o = Float32Array.from(v);
+  for (let i = 0; i < 3; i++) {
+    const d = v[i] - v0[i], over = Math.abs(d) - FREE[i], room = MOST[i] - FREE[i];
+    if (over > 0) o[i] = v0[i] + Math.sign(d) * (FREE[i] + room * (1 - Math.exp(-over / room)));
+  }
+  return o;
+}
+
 const RAD = Math.PI / 180;
 // Motion numbers and the key photo's 21 points -> where those points are now (as fastface.py's keypoints()).
 export function facePoints(v, kp, out = new Float32Array(63)) {
