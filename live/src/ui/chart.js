@@ -33,12 +33,12 @@ export class BitrateChart {
     if (canvas.width !== w * dpr) { canvas.width = w * dpr; canvas.height = h * dpr; }
     ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
     ctx.clearRect(0, 0, w, h);
-    ctx.font = '10px ui-monospace, monospace';
+    ctx.font = '12px ui-monospace, monospace';
     for (const [v, label] of [[1e2, '100 b/s'], [1e3, '1 kb/s'], [1e4, '10 kb/s'], [1e5, '100 kb/s'], [1e6, '1 Mb/s']]) {
       const yy = this.y(v, h);
-      ctx.strokeStyle = 'rgba(31,45,41,0.08)';
+      ctx.strokeStyle = 'rgba(255,226,204,0.12)';
       ctx.beginPath(); ctx.moveTo(0, yy); ctx.lineTo(w, yy); ctx.stroke();
-      ctx.fillStyle = 'rgba(111,137,125,0.9)';
+      ctx.fillStyle = '#D3BDB3';
       ctx.fillText(label, 4, yy - 3);
     }
     for (const r of references) {

@@ -1,5 +1,6 @@
 // Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 import { defineConfig } from 'vite';
+import { facePart } from './scripts/face-part.mjs';
 
 // "npm run share" serves the page on the local network, so a phone can open a message from its QR code.
 const lan = {
@@ -21,7 +22,10 @@ const subfolder = {
 };
 
 // ANAMNESIS_BASE: where the built app will live, e.g. /anamnesis/live/ (default: the site root).
+// ANAMNESIS_FACE_KEY and ANAMNESIS_ORIGIN: the published site only, so it can open the encrypted networks of the realistic face.
+const { ANAMNESIS_FACE_KEY: key, ANAMNESIS_ORIGIN: origin, ANAMNESIS_BASE: at = '/' } = process.env;
 export default defineConfig({
+  define: { __FACE_PART__: JSON.stringify(key && origin ? facePart(key, origin, at) : null) },
   base: process.env.ANAMNESIS_BASE || '/',
   plugins: [lan, subfolder],
   build: { rollupOptions: { input: ['index.html', 'call.html', 'message.html', 'viewer-test.html'] } },

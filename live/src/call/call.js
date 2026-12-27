@@ -7,7 +7,7 @@ import { SimulatedLink } from '../net/channel.js';
 import { PixelCall } from '../net/pixelcall.js';
 import { PhotoRenderer } from '../render/photoRenderer.js';
 import { FilmAvatar } from '../render/film.js';
-import { FaceNet, TOO_SLOW_MS } from '../render/faceNet.js';
+import { FaceNet, TOO_SLOW_MS, faceNetState } from '../render/faceNet.js';
 import { Peer } from './peer.js';
 import { Sender } from './sender.js';
 import { Receiver } from './receiver.js';
@@ -495,5 +495,6 @@ function fromLink() {
 }
 window.addEventListener('hashchange', fromLink);
 fromLink();
+faceNetState().then((s) => { $('lockNote').hidden = s !== 'locked'; });
 
 if (import.meta.env.DEV) window.anamnesisCall = { get call() { return call; } };

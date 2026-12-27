@@ -88,7 +88,7 @@ const photo = new PhotoRenderer($('photoCanvas'));
 const blurOn = () => $('blurBg').checked;
 let bgMask = null, bgMaskAt = 0, bgMaskBusy = false;
 const pixel = new PixelCall($('pixelCanvas'), linkP);
-const chart = new BitrateChart($('chart'), [{ color: '#1B6FB8' }, { color: '#D9601A' }]);
+const chart = new BitrateChart($('chart'), [{ color: '#D06A28' }, { color: '#12A587' }]);
 avatar.load().catch((e) => console.error('avatar load failed', e));
 
 let lastPacket = null;
@@ -754,7 +754,7 @@ async function start() {
 function setCallButton(inCall) {
   const b = $('startBtn');
   b.disabled = false;
-  b.textContent = inCall ? 'End call' : 'Start call';
+  b.textContent = inCall ? 'Stop the demo' : 'Start the demo';
   b.classList.toggle('end', inCall);
   $('callState').textContent = inCall ? 'In call' : '';
   $('callState').hidden = !inCall;
@@ -783,7 +783,7 @@ function endCall() {
   resetLook();
   octx.clearRect(0, 0, overlay.width, overlay.height);
   $('srcPlaceholder').style.display = '';
-  $('srcPlaceholder').innerHTML = 'Call ended. Press <b>Start call</b>';
+  $('srcPlaceholder').innerHTML = 'Call ended. Press <b>Start the demo</b>';
   $('retakeBtn').hidden = true;
   $('identityNote').textContent = 'Call ended: camera, microphone and both streams are off.';
   $('caption').textContent = '';
@@ -1049,7 +1049,7 @@ function updateStats(now) {
   $('sN2').textContent = `${s.lostRandom + s.lostOverflow} lost on the link · ${linkA.queueDelay(now).toFixed(0)} ms queue`;
   $('trackMs').textContent = tracker.ready ? `${tracker.lastMs.toFixed(0)} ms/frame (${tracker.delegate}, background thread)` : '–';
   chart.push([a, p]);
-  chart.draw([{ value: linkA.capacityBps, label: 'capacity ' + fmtBps(linkA.capacityBps), color: '#56687A' }]);
+  chart.draw([{ value: linkA.capacityBps, label: 'capacity ' + fmtBps(linkA.capacityBps), color: '#A58F92' }]);
 
   const silent = decoder.silenceMs(now);
   const st = $('anamState');

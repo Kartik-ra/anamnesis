@@ -14,16 +14,16 @@ npm install
 npm run dev
 ```
 
-Open http://localhost:5173, choose **Webcam** (or a test clip) and press **Start call**. The same button becomes
-**End call**, which turns off the camera, microphone and both streams.
+Open http://localhost:5173, choose a test clip (or your webcam) and press **Start the demo**. The same button becomes
+**Stop the demo**, which turns off the camera, microphone and both streams.
 
 On Windows, double-clicking `start.bat` in the main folder does all of this.
 
-Tests: `npm test` (56 tests).
+Tests: `npm test` (58 tests).
 
 ## Call between two devices
 
-1. Open **Call another device** (`/call.html`) and press **Start a meeting**. Send the link to one person.
+1. Press **Try a live call** (`/call.html`) and press **Start a meeting**. Send the link to one person.
 2. They open the link and press **Join the call**. While the app runs on `localhost`, a link only opens on the same
    computer: on a second computer, run the app there too and paste the link into **Paste a meeting link**.
 
@@ -48,7 +48,7 @@ other side reports as lost are repaired with the current values.
 | Privacy | in the cartoon modes the camera picture is never sent; with blur on, neither the key photo nor the face samples show the room; the codes contain network addresses, so share them only with the other caller |
 | Truth meter | a second receiver on the sender's device gets the same bytes that leave for the other side. About every 4 s it draws one face, and the face tracker, which has no part in drawing, compares 478 points with the camera frame. 100 % is every point in place; 0 % is a mean error of a tenth of the eye distance. A sideways shift of the whole face is shown separately. On the talking clip (17 checks in one call): 89 % on average with the realistic face, 84 % at 8 kb/s with 20 % loss; 80 % with the bent photo in a shorter call. The key photo alone, never moving, gets about 60 to 75 %. It checks the drawing, not who sits at the camera, and a changed program could report a false score. It runs on the device and is off for cartoons |
 | Not sure | with fewer than three checks, or when the last five differ by more than 40 points, the truth meter says "not sure yet" instead of a number |
-| Realistic face | where the device can run them, two networks trained by us replace the bent photo: one reads the motion from the camera, one draws the face at 512 × 512. On one laptop doing both ends: 4 to 6 pictures/s, 0.5 to 0.8 s from camera to screen, about 3 kb/s. The weights are not in the repository; without them the call uses the bent photo. `call.html?mesh` turns it off |
+| Realistic face | where the device can run them, two networks trained by us replace the bent photo: one reads the motion from the camera, one draws the face at 512 × 512. On one laptop doing both ends: 4 to 6 pictures/s, 0.5 to 0.8 s from camera to screen, about 3 kb/s. The networks are published encrypted (AES-128-GCM, `scripts/lock-models.mjs`): only our website's build gets the key, from a repository secret, mixed with the site's address. A copy of the repository uses the bent photo. Encryption stops copying from the repository; an expert could still take the networks out of the running page. `call.html?mesh` turns it off |
 | Detail code | an experiment, on with `call.html?detail`: two bytes up to five times a second describe what the motion numbers cannot, such as teeth and creases. It is closer to the camera on public studio video, but softer around the mouth on our own webcam clip, so it is off by default (report, section 6.8) |
 | Try a fault | three buttons under Details break the call on purpose. Measured in test calls: link cut for 3 s, 31 messages lost, match 85 % before and after; 6,960 random messages, all refused; checked face frozen, the truth meter fell from 84 % to 64 %, said "not sure yet", and recovered to 90 % |
 | Last minute | **Details** draws the data sent, the limit of the link and the match score over the last minute |

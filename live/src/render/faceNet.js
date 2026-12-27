@@ -6,18 +6,34 @@
 //   detail_write  sender, five times a second: two bytes about teeth, creases and light
 // The detail networks are an experiment, on with call.html?detail: closer to the camera on studio video, but softer than
 // face_photo and face_draw on our own webcam clip (results/training/live_face_webcam.json). So those two are the normal choice.
-// Without the network files, or without WebGPU, the call uses the bent photo (photoRenderer.js) instead.
+// Without the network files or the key that opens them (locked.js), or without WebGPU, the call uses the bent photo (photoRenderer.js) instead.
 
 import { asset } from '../base.js';
 import { ort, inTurn, fileExists } from './ort.js';
+import { siteKey, unlock } from './locked.js';
 import { facePoints, packDetail, unpackDetail } from '../codec/faceProfile.js';
 
 const FIRST = { reader: 'motion_fast', encoder: 'face_photo', drawer: 'face_draw', stitch: 'stitching' };
 const BEST = { ...FIRST, encoder: 'detail_photo', drawer: 'detail_draw', writer: 'detail_write' };
+const LOCKED = '.locked'; // published encrypted: locked.js
 const S = 512, R = 256, EDGE = 40; // drawn square, square that is read, soft border in pixels
 export const TOO_SLOW_MS = 250;
 
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
+
+async function openLocked(name, key) {
+  const r = await fetch(asset(`models/${name}.onnx${LOCKED}`));
+  if (!r.ok) throw new Error('network file missing');
+  return unlock(new Uint8Array(await r.arrayBuffer()), name, key);
+}
+
+// 'open': the networks can be used here. 'locked': only encrypted, and this copy cannot open them. 'none': not there.
+export async function faceNetState() {
+  if (await fileExists(asset('models/stitching.onnx'))) return 'open';
+  if (!(await fileExists(asset('models/stitching.onnx' + LOCKED)))) return 'none';
+  const key = await siteKey();
+  return key && (await openLocked('stitching', key).then(() => true, () => false)) ? 'open' : 'locked';
+}
 
 export class FaceNet {
   // wantDetail: use the experimental networks with the detail code.
@@ -33,12 +49,15 @@ export class FaceNet {
   async open() {
     if (!navigator.gpu) return false;
     const url = (n) => asset(`models/${n}.onnx`);
-    const there = async (set) => (await Promise.all(Object.values(set).map((n) => fileExists(url(n))))).every(Boolean);
-    const FILES = this.wantDetail && (await there(BEST)) ? BEST : (await there(FIRST)) ? FIRST : null;
-    if (!FILES) return false;
+    const there = async (set, end = '') => (await Promise.all(Object.values(set).map((n) => fileExists(url(n) + end)))).every(Boolean);
+    let FILES = this.wantDetail && (await there(BEST)) ? BEST : (await there(FIRST)) ? FIRST : null;
+    const key = FILES ? null : await siteKey();
+    if (!FILES && !(key && (await there(FIRST, LOCKED)))) return false;
+    FILES ||= FIRST;
     this.detailed = FILES === BEST;
     const gpu = { executionProviders: ['webgpu'] };
-    const make = (n, o) => inTurn(() => ort.InferenceSession.create(url(n), o));
+    const file = async (n) => (key ? openLocked(n, key) : url(n));
+    const make = async (n, o) => { const f = await file(n); return inTurn(() => ort.InferenceSession.create(f, o)); };
     this.reader = await make(FILES.reader, gpu);
     const blank = canvas(S, S), all = { x: 0, y: 0, side: S };
     this.small = canvas(R, R).getContext('2d', { willReadFrequently: true });
@@ -63,8 +82,12 @@ export class FaceNet {
     }
     // The graphics chip starts slowly and needs up to 20 pictures to reach its speed (770 ms, then 110 ms, measured).
     await this.setPhoto(blank, all);
+    // A start that was too slow, because the device was busy, gets a second try a little later.
     let good = 0;
-    for (let i = 0; i < 30 && good < 3; i++) { await this.draw(this.v0); good += this.drawMs < TOO_SLOW_MS; }
+    for (let round = 0; round < 2 && good < 3; round++) {
+      if (round) await new Promise((r) => setTimeout(r, 6000));
+      for (let i = 0; i < 30 && good < 3; i++) { await this.draw(this.v0); good += this.drawMs < TOO_SLOW_MS; }
+    }
     this.free();
     this.ready = good >= 3;
     return this.ready;

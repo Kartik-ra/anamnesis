@@ -4,27 +4,44 @@
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
-    <title>Anamnesis Live: send the story, not the pixels</title>
+    <meta name="theme-color" content="#17101A" />
+    <title>Anamnesis: send the story, not the pixels</title>
     <link rel="stylesheet" href="/src/style.css" />
   </head>
   <body>
-    <header class="top">
-      <div class="brand">
-        <div class="logo">ἀ</div>
+    <div class="intro">
+      <header class="top">
+        <div class="brand"><span class="logo" aria-hidden="true">ἀ</span>Anamnesis</div>
+        <nav>
+          <a href="https://youtu.be/aiRtYhPGnEg">Demo video</a>
+          <a href="https://github.com/Kartik-ra/anamnesis/blob/main/report/REPORT.pdf">Report</a>
+          <a href="https://github.com/Kartik-ra/anamnesis/blob/main/presentation/Anamnesis_Sacred_coders.pptx">Slides</a>
+          <a href="https://github.com/Kartik-ra/anamnesis">Code</a>
+        </nav>
+      </header>
+      <div class="welcome">
         <div>
-          <h1>Anamnesis <span>Live</span></h1>
-          <p>A video call that sends the story, not the pixels. <a href="./call.html" style="color:#FFC857">Call another device</a></p>
+          <h1>Send the story, not the pixels</h1>
+          <p>A video call for links too weak for video. One photo and a stream of small numbers travel, and the face is drawn again on the other side.</p>
+          <p><a href="#demo">Watch it run on our test clips</a></p>
         </div>
+        <a class="livecall" href="./call.html" id="liveCall">
+          <b>Call someone with it, now</b>
+          <span>Start a meeting, send the link to another laptop, and talk. No account and nothing to install.</span>
+          <span class="go"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.5" y="6" width="13" height="12" rx="3" /><path d="m15.5 11 6-3.5v9l-6-3.5" /></svg>Try a live call</span>
+        </a>
       </div>
-      <div class="start">
+    </div>
+    <div class="start glass" id="demo">
+        <div class="what"><b>The demo on this page</b><small>Both ends of a call side by side, next to an ordinary one</small></div>
         <label>Sender
           <select id="sourceSelect">
-            <option value="camera">Webcam</option>
-            <option value="file">Video file…</option>
+            <option value="clip:talk.mp4">Test clip 3: talking, with sound</option>
+            <option value="clip:me.mp4">Test clip 1</option>
+            <option value="clip:me2.mp4">Test clip 2: silent, looking around</option>
+            <option value="camera">Your webcam</option>
+            <option value="file">A video file…</option>
             <option value="synthetic">Synthetic talker (no camera)</option>
-            <option value="clip:me.mp4">Test clip 1 (me.mp4)</option>
-            <option value="clip:me2.mp4">Test clip 2 (me2.mp4)</option>
-            <option value="clip:talk.mp4">Test clip 3 (talking, with sound)</option>
           </select>
         </label>
         <label>Receiver shows
@@ -45,9 +62,8 @@
         <label class="check" title="Blurs the room behind you before anything is encoded"><input type="checkbox" id="blurBg" /> Blur background</label>
         <input type="file" id="fileInput" accept="video/*" hidden />
         <span class="callstate" id="callState" hidden></span>
-        <button id="startBtn" class="primary">Start call</button>
-      </div>
-    </header>
+        <button id="startBtn" class="primary">Start the demo</button>
+    </div>
 
     <main class="stages">
       <section class="panel">
@@ -55,8 +71,8 @@
         <div class="stage mirrored">
           <video id="srcVideo" playsinline muted loop></video>
           <canvas id="srcOverlay"></canvas>
-          <div class="placeholder" id="srcPlaceholder">Press <b>Start call</b></div>
-          <span class="tag">ORIGINAL</span>
+          <div class="placeholder" id="srcPlaceholder">Press <b>Start the demo</b></div>
+          <span class="tag">Original</span>
         </div>
         <div class="readout"><h3>Expression read on the sender <small>(≈ FACS action units) · tracking <span id="trackMs">–</span></small></h3><div id="auList" class="aus"></div></div>
       </section>
@@ -68,7 +84,7 @@
           <canvas id="avatarCanvas" hidden></canvas>
           <canvas id="cartoonCanvas" hidden></canvas>
           <button id="retakeBtn" class="mini" hidden>Retake photo</button>
-          <span class="tag ai">AI-REGENERATED</span>
+          <span class="tag ai">Redrawn by AI</span>
           <span class="rate" id="anamRate">0 kb/s</span>
           <div class="linkstate" id="anamState"></div>
           <div class="caption" id="caption"></div>
@@ -80,7 +96,7 @@
         <h2>Ordinary video call <small>VP8 pixels · same link</small></h2>
         <div class="stage mirrored-canvas">
           <canvas id="pixelCanvas" width="320" height="240"></canvas>
-          <span class="tag px">PIXELS</span>
+          <span class="tag px">Pixels</span>
           <span class="rate" id="pixelRate">0 kb/s</span>
           <div class="linkstate" id="pixelState"></div>
         </div>
