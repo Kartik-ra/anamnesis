@@ -204,7 +204,7 @@ export class Sender {
         if (!(await loadToonNet())) { if (run === this.run) this.onNoToon(); return; }
         frame.getContext('2d').drawImage(await stylize(frame, W, H), 0, 0);
       }
-      const bytes = new Uint8Array(await (await jpeg(frame, 0.8)).arrayBuffer());
+      const bytes = new Uint8Array(await (await jpeg(frame, this.quality || 0.8)).arrayBuffer());
       if (run !== this.run) return;
       const model = new PhotoModel(L3, W, H), epoch = (this.epoch = (this.epoch % 255) + 1);
       this.outbox.cancelWaiting(); // samples of the old picture
@@ -290,7 +290,8 @@ export class Sender {
         b[0] = this.encoder.profile === AVATAR ? 0 : this.active.epoch;
         b.set(p, 1);
         this.motionBytes = (this.motionBytes || 0) + b.length;
-        this.truth?.sent(this.link.send({ motion: b }, b.length, now) && b);
+        const left = this.link.send({ motion: b }, b.length, now);
+        this.truth?.sent(left && b);
       } else this.truth?.sent(null);
     }
     if (now - (this.lastRate || 0) > 500) {

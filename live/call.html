@@ -18,7 +18,7 @@
     <main class="setup">
       <div id="intro">
         <h1 id="hello">Video calls for a weak signal</h1>
-        <p class="lead" id="lead">Your face travels as one picture and a stream of small numbers, about 2 to 4 kb/s, and is drawn again on the other side.</p>
+        <p class="lead" id="lead">On a strong link this is an ordinary video call. When the link gets weak, your face travels as one picture and a stream of small numbers, about 2 to 4 kb/s, and is drawn again on the other side.</p>
       </div>
       <section class="glass card">
         <div id="step1" class="stack">
@@ -87,46 +87,58 @@
       <div class="brand"><span class="logo" aria-hidden="true">ἀ</span>Anamnesis Call</div>
     </header>
     <main class="screen" id="screen">
+      <section class="slide" id="slidePanel" aria-label="Shared slide" hidden>
+        <canvas id="slideCanvas"></canvas>
+      </section>
       <section class="seat" aria-label="The other person">
-        <div class="stage">
+        <div class="stage" id="faceStage">
+          <canvas id="pixelCanvas" width="320" height="240"></canvas>
           <canvas id="photoCanvas"></canvas>
           <canvas id="filmCanvas" hidden></canvas>
           <canvas id="faceCanvas" hidden></canvas>
           <div class="wait" id="wait">Connected. Waiting for their picture…</div>
-          <span class="chip l">Redrawn by AI</span>
-          <span class="chip r" id="inRate">–</span>
+          <span class="chip l" id="kind" hidden>Redrawn by AI</span>
+          <span class="chip r" id="inRate" hidden>–</span>
           <span class="chip m" id="theirMatch" hidden></span>
           <div class="linkstate" id="silent"></div>
           <video id="self" muted playsinline></video>
         </div>
       </section>
       <section class="seat" id="pixelPanel" aria-label="The same person in ordinary video" hidden>
-        <div class="stage">
-          <canvas id="pixelCanvas" width="320" height="240"></canvas>
+        <div class="stage" id="pixelStage">
           <span class="chip l">Ordinary video (VP8), same limit</span>
           <span class="chip r" id="pxRate">–</span>
           <div class="linkstate" id="pxState"></div>
         </div>
       </section>
     </main>
+    <p id="slideState" role="status"></p>
     <p id="note" role="status"></p>
+    <div class="glass lever">
+      <label for="limit"><b>Internet</b> <span id="limitSays">Strong</span></label>
+      <div class="pull"><span>Almost gone</span><input type="range" id="limit" min="0" max="4" step="1" value="4" aria-describedby="limitSays limitDoes" /><span>Strong</span></div>
+      <span id="limitDoes"></span>
+      <button id="compareBtn" aria-pressed="false" title="Also sends your real camera picture" hidden></button>
+    </div>
     <div class="glass dock" role="toolbar" aria-label="Call controls">
       <button id="micBtn" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="9" y="3" width="6" height="11" rx="3" /><path d="M5 11a7 7 0 0 0 14 0M12 18v3" /></svg><span id="micText">Turn on microphone</span></button>
       <select id="showLive" aria-label="The other person sees"><option value="photo">Your real face</option><option value="toon">Film-style cartoon</option><option value="cartoon">3D character</option></select>
-      <select id="limit" aria-label="Link quality, both directions">
-        <option value="0">Full speed link</option>
-        <option value="1">100 kb/s link</option>
-        <option value="2">30 kb/s, 5 % lost</option>
-        <option value="3">8 kb/s, 20 % lost</option>
-        <option value="4">5 kb/s, 35 % lost</option>
-      </select>
+      <div class="share-slide">
+        <button id="slideBtn" aria-pressed="false" aria-controls="slideMenu"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="12" rx="2" /><path d="M12 16v4M8 20h8" /></svg><span id="slideText">Share a slide</span></button>
+        <div class="menu" id="slideMenu" hidden>
+          <button id="slideWindow">Share a window<small>PowerPoint, a PDF, a web page</small></button>
+          <button id="slideFiles">Open pictures<small>slides saved as PNG or JPEG</small></button>
+          <input type="file" id="slideInput" accept="image/*" multiple hidden />
+        </div>
+      </div>
+      <div class="turn" id="slideTurn" hidden><button id="slideBack" aria-label="Slide before">‹</button><span id="slidePage"></span><button id="slideNext" aria-label="Next slide">›</button></div>
       <button id="infoBtn" aria-expanded="false" aria-controls="info"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 20v-6M12 20V4M19 20v-9" /></svg>Details</button>
       <button class="end" id="endBtn"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14c5-5 13-5 18 0l-2.5 3-4-1.6v-3a14 14 0 0 0-5 0v3l-4 1.6z" /></svg>End call</button>
     </div>
     <section class="glass info" id="info" hidden>
       <div class="row" style="gap:24px">
         <label class="check"><input type="checkbox" id="blur" /> Blur my background</label>
-        <label class="check"><input type="checkbox" id="compare" /> Compare with ordinary video (also sends your real camera picture)</label>
+        <p class="note">On a strong link your real camera picture is sent, as in any call. With the blur or a cartoon it never is.</p>
       </div>
       <div class="nums">
         <div class="ours"><span>You send</span><b id="sOut">–</b><span id="sOut2"></span></div>
@@ -151,7 +163,7 @@
         <p class="note">Break it on purpose. <span id="faultNote" role="status"></span></p>
       </div>
       <div><p class="note">Safety code. Read it aloud to each other: the same digits on both screens mean nobody sits between you.</p><span id="safety">–</span></div>
-      <p class="note">Link quality limits the picture data only; internet headers come on top. Your voice uses the browser's own Opus codec (up to 16 kb/s) and is not slowed by it. The Anamnesis voice codec needs the offline pipeline.</p>
+      <p class="note">The internet lever limits the picture data only, in both directions; internet headers come on top. Your voice uses the browser's own Opus codec (up to 16 kb/s) and is not slowed by it. The Anamnesis voice codec needs the offline pipeline.</p>
     </section>
   </div>
   <script type="module" src="/src/call/call.js"></script>

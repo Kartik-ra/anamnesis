@@ -67,8 +67,8 @@ label.check { display: flex; gap: 10px; align-items: center; font-size: 14px; co
 /* The call */
 .room { min-height: 100%; display: flex; flex-direction: column; background: radial-gradient(90% 70% at 50% 0, #4A3038, var(--night) 75%); }
 .screen { flex: 1; display: flex; justify-content: center; align-items: center; gap: 16px; padding: 0 16px; }
-.seat { width: min(100%, (100dvh - 236px) * 4 / 3); }
-.screen.two .seat { width: min(50%, (100dvh - 236px) * 4 / 3); }
+.seat { width: min(100%, (100dvh - 310px) * 4 / 3); }
+.screen.two .seat { width: min(50%, (100dvh - 310px) * 4 / 3); }
 .stage { position: relative; aspect-ratio: 4 / 3; border-radius: 24px; overflow: hidden; background: #0E090F; box-shadow: 0 0 0 1px var(--rim), 0 30px 80px rgba(8, 3, 9, 0.6); }
 .stage canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .chip { position: absolute; z-index: 3; top: 14px; padding: 5px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(23, 14, 22, 0.78); border: 1px solid var(--rim); }
@@ -113,7 +113,41 @@ label.check { display: flex; gap: 10px; align-items: center; font-size: 14px; co
 .truth canvas { display: block; width: 100%; border-radius: 14px; margin-bottom: 6px; }
 #safety { font: 600 19px var(--mono); color: var(--ink); overflow-wrap: anywhere; }
 
+/* Ordinary video lies over the drawn face and fades when the face takes over */
+#faceStage #pixelCanvas { z-index: 2; opacity: 0; transition: opacity 0.35s; }
+#faceStage #pixelCanvas.on { opacity: 1; }
+#faceStage .wait { z-index: 1; }
+
+/* The internet lever */
+.lever { display: grid; grid-template-columns: auto minmax(200px, 340px) auto auto; align-items: center; gap: 6px 20px; width: fit-content; max-width: calc(100% - 24px); margin: 8px auto 0; padding: 10px 20px; border-radius: 22px; font-size: 14px; color: var(--soft); backdrop-filter: none; }
+.lever b { color: var(--ink); margin-right: 6px; }
+.lever #limitSays { color: var(--lamp); font-weight: 600; }
+.lever button { min-height: 38px; font-size: 14px; }
+.lever button[aria-pressed='true'] { background: linear-gradient(#FFE3BC, #F5BE82); color: var(--on-lamp); }
+.pull { display: flex; align-items: center; gap: 12px; white-space: nowrap; font-size: 13px; }
+.pull input { flex: 1; appearance: none; height: 30px; margin: 0; background: none; cursor: pointer; }
+.pull input::-webkit-slider-runnable-track { height: 8px; border-radius: 8px; background: linear-gradient(90deg, #C93A45, #E9813A 30%, #FFB765 62%, #9FE0C0); }
+.pull input::-moz-range-track { height: 8px; border-radius: 8px; background: linear-gradient(90deg, #C93A45, #E9813A 30%, #FFB765 62%, #9FE0C0); }
+.pull input::-webkit-slider-thumb { appearance: none; width: 28px; height: 28px; margin-top: -10px; border-radius: 50%; border: 2px solid #FFF3DC; background: radial-gradient(circle at 34% 26%, #FFF3DC 0 12%, #FFCF85 34%, var(--lamp-deep) 92%); box-shadow: 0 4px 14px rgba(0, 0, 0, 0.5); }
+.pull input::-moz-range-thumb { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #FFF3DC; background: var(--lamp); }
+
+/* Slides */
+.slide { flex: 3; display: grid; place-items: center; }
+.slide canvas { display: block; max-width: 100%; max-height: calc(100dvh - 310px); border-radius: 18px; background: #fff; box-shadow: 0 0 0 1px var(--rim), 0 30px 80px rgba(8, 3, 9, 0.6); }
+.screen.slides .seat { flex: 1; width: auto; min-width: 220px; }
+#slideState { min-height: 0; padding: 8px 16px 0; text-align: center; font-size: 14px; color: var(--lamp); }
+#slideState:empty { display: none; }
+.share-slide { position: relative; }
+.menu { position: absolute; z-index: 5; bottom: calc(100% + 14px); left: 0; display: grid; gap: 8px; width: 270px; padding: 10px; border-radius: 18px; background: #3A2932; border: 1px solid var(--rim); box-shadow: 0 20px 50px rgba(8, 3, 9, 0.7); }
+.dock .menu button { display: grid; justify-items: start; gap: 0; padding: 10px 14px; text-align: left; }
+.menu small { font-weight: 400; color: var(--soft); }
+.turn { display: flex; align-items: center; gap: 8px; font-size: 14px; }
+.dock .turn button { padding: 0 14px; font-size: 20px; }
+
 @media (max-width: 760px) {
+  .lever { grid-template-columns: 1fr; width: auto; }
+  .screen.slides { flex-direction: column; }
+  .screen.slides .seat { width: 60%; }
   .pair, .share { grid-template-columns: 1fr; }
   .screen.two { flex-direction: column; }
   .screen .seat, .screen.two .seat { width: 100%; }

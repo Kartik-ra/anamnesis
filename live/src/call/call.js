@@ -16,12 +16,18 @@ import { DelayMeter } from './delay.js';
 import { Faults, FAULTS } from './faults.js';
 import { TruthMeter } from './truth.js';
 import { Graph } from './graph.js';
-import { readControl, videoOk } from './wire.js';
+import { readControl, videoOk, Inbox } from './wire.js';
+import { SlideShare, unpackSlide, arrived } from './slides.js';
 import { Meeting, newSecret, secretOf } from './meeting.js';
 import { drawQr } from '../message/qr.js';
 
 const $ = (id) => document.getElementById(id);
+// The internet lever, from strong to almost gone: bits per second, share of packets lost.
 const LIMITS = [[2_000_000, 0], [100_000, 0], [30_000, 0.05], [8000, 0.2], [5000, 0.35]];
+const SAYS = ['Strong', 'Fair: 100 kb/s', 'Weak: 30 kb/s, 5 % lost', 'Very weak: 8 kb/s, 20 % lost', 'Almost gone: 5 kb/s, 35 % lost'];
+const FRESH_MS = 1200; // ordinary video older than this gives way to the drawn face
+const STARVED = 7; // half-seconds in a row without any video before the internet is called weak: a busy device pauses for less
+const REST_MS = 15_000; // how long ordinary video rests after the real internet could not carry it
 const fmt = (b) => (b >= 1e6 ? (b / 1e6).toFixed(2) + ' Mb/s' : b >= 1e4 ? Math.round(b / 1e3) + ' kb/s' : (b / 1e3).toFixed(1) + ' kb/s');
 
 const tracker = new FaceTracker((r) => call?.sender.onTrack(r));
@@ -86,23 +92,25 @@ async function open() {
   const link = new SimulatedLink({ seed: Date.now() & 0xffff }), linkP = new SimulatedLink({ seed: 5 });
   for (const l of [link, linkP]) Object.assign(l, { header: 'payload', latencyMs: 0, jitterMs: 0, maxQueueMs: 300 });
   linkP.maxQueueMs = 800;
-  const c = (call = { link, linkP, open: false, inLog: [], pxLog: [], timer: null, mic: null, compare: false, theyCompare: false });
+  const c = (call = { link, linkP, open: false, inLog: [], pxLog: [], timer: null, mic: null, level: 0, compare: false, direct: false, theyCompare: false, theyDirect: false, late: [], slideIn: new Inbox() });
   const tell = (m) => c.peer.send('control', JSON.stringify(m));
   c.tell = tell;
   c.peer = new Peer({ stun: !!meeting || $('stun').checked, on: { state: (s) => onState(c, s), message: (ch, d) => onMessage(c, ch, d), audio: (s) => { c.audio = new Audio(); c.audio.srcObject = s; c.audio.play().catch(() => {}); } } });
   c.delay = new DelayMeter();
   c.faults = new Faults({ take: (b, now) => c.receiver.onMotion(b, now), done: (name, text) => { if (c === call) { $('faultNote').textContent = text; faultButtons(false); } } });
   c.truth = new TruthMeter({ tracker, net, frozen: () => c.faults.frozen, result: (r) => showTruth(c, r), strained: () => c.receiver.mode === 'face' && c.receiver.slow > TOO_SLOW_MS });
-  c.sender = new Sender({ tracker, link, net, truth: c.truth, note: (t) => { $('note').textContent = t; } });
+  c.sender = new Sender({ tracker, link, net, truth: c.truth, note: (t) => { $('note').textContent = c.direct && !c.restUntil ? 'Your photo is ready: if the internet drops, your face is drawn from it.' : t; } });
   c.sender.blur = $('blur').checked;
   c.sender.onNoToon = () => { $('note').textContent = 'The cartoon network cannot run on this device; showing the 3D character instead.'; setShow('cartoon'); };
   const draws = !new URLSearchParams(location.search).has('mesh'); // call.html?mesh: always the bent photo
   if (!draws) net.load(); // it can still send the numbers
   c.receiver = new Receiver({ tracker, photo, film, net: draws ? net : null, face: $('faceCanvas'), delay: c.delay, reply: tell });
   link.onDeliver = (p) => {
+    if (p.slide) return c.peer.send('slide', p.slide);
     c.peer.send(p.motion ? 'motion' : 'picture', p.motion || p.picture);
     c.truth.left(p, performance.now());
   };
+  c.slides = new SlideShare({ link, state: (s) => showSharing(c, s) });
   // Ordinary video for comparison: one half encodes here, the other half decodes what they send.
   c.pxOut = new PixelCall(document.createElement('canvas'), linkP);
   linkP.onDeliver = (p) => {
@@ -132,7 +140,7 @@ function begin(c) {
   closeMeeting();
   $('err').textContent = '';
   for (const id of ['sOut', 'sIn', 'sWire', 'sRtt', 'sDelay', 'inRate']) $(id).textContent = '–';
-  $('truth').hidden = $('theirMatch').hidden = true;
+  $('truth').hidden = $('theirMatch').hidden = $('inRate').hidden = $('kind').hidden = true;
   graph.clear();
   $('setup').hidden = true;
   $('inCall').hidden = false;
@@ -142,9 +150,8 @@ function begin(c) {
   $('faultNote').textContent = '';
   faultButtons(false);
   $('note').textContent = 'Look at the camera, mouth closed: taking your first picture…';
-  $('limit').value = '0';
-  applyLimit(0);
   setShow($('show').value);
+  applyLimit(0);
   c.last = performance.now();
   c.t0 = c.last;
   // A worker keeps time, so the call goes on when this window is behind another one.
@@ -157,13 +164,22 @@ function begin(c) {
     if (mode && mode !== c.mode) {
       c.mode = mode;
       $('wait').hidden = true;
+      $('kind').hidden = false;
       $('photoCanvas').hidden = mode !== 'photo';
       $('filmCanvas').hidden = mode !== 'film';
       $('faceCanvas').hidden = mode !== 'face';
       photo.resize();
     }
     const t = performance.now();
-    c.receiver.frame(t, (t - c.last) / 1000);
+    // Ordinary video while it is fresh; the drawn face, which is always kept ready, as soon as it is not.
+    const direct = c.theyDirect && c.pxIn.frozenMs(t) < FRESH_MS;
+    if (direct !== c.showsDirect) {
+      c.showsDirect = direct;
+      $('pixelCanvas').classList.toggle('on', direct);
+      $('kind').textContent = direct ? 'Ordinary video' : 'Redrawn by AI';
+      if (direct) { $('wait').hidden = true; $('kind').hidden = false; }
+    }
+    if (!direct) c.receiver.frame(t, (t - c.last) / 1000);
     c.last = t;
     requestAnimationFrame(draw);
   });
@@ -186,14 +202,20 @@ function onMessage(c, channel, data) {
     if (m.lost) c.sender.lost(m.lost);
     if (m.match !== undefined) { c.theirMatch = [now, m.match]; showTheirMatch(c); }
     if (m.key) c.pxOut.needKey = true;
-    if (LIMITS[m.limit]) { $('limit').value = String(m.limit); applyLimit(+m.limit); }
-    if (m.compare !== undefined) showCompare(c, m.compare);
+    if (LIMITS[m.limit]) applyLimit(m.limit);
+    if (m.compare !== undefined || m.direct !== undefined) showVideo(c, !!m.compare, !!m.direct);
+    if (m.weak && c.direct) { c.restUntil = now + REST_MS; $('note').textContent = 'The internet got weak, so your drawn face took over.'; updateVideo(c); }
+    if (m.slides === false) hideSlide(c);
     if (m.bye) finish('The other person ended the call.');
     return;
   }
-  if (typeof data === 'string' || c.faults.blocks(now)) return;
+  if (typeof data === 'string') return;
+  // During a cut nothing gets in. Pictures and slides are sent again by the browser, so they only come later.
+  const again = channel === 'picture' || channel === 'slide';
+  if (c.faults.blocks(now)) { if (again && c.late.length < 5000) c.late.push([channel, data]); return; }
+  if (again && c.late.length) flushLate(c);
   if (channel === 'pixels') {
-    if (data.length < 14 || !c.theyCompare || !videoOk(!!data[0], data.subarray(13))) return;
+    if (data.length < 14 || !(c.theyCompare || c.theyDirect) || !videoOk(!!data[0], data.subarray(13))) return;
     c.pxLog.push([now, data.length - 13]);
     const d = new DataView(data.buffer, data.byteOffset);
     c.pxIn.receive({ type: data[0] ? 'key' : 'delta', seq: d.getUint32(1, true), ts: d.getFloat64(5, true), data: data.subarray(13) }, now);
@@ -204,15 +226,24 @@ function onMessage(c, channel, data) {
   c.inLog.push([now, data.length]);
   if (channel === 'motion') c.receiver.onMotion(data, now);
   else if (channel === 'picture') c.receiver.onPicture(data);
+  else if (channel === 'slide') onSlide(c, data);
+}
+function flushLate(c) {
+  const late = c.late;
+  c.late = [];
+  for (const [channel, data] of late) onMessage(c, channel, data);
 }
 
 function tick(c) {
   if (c !== call) return;
   const now = performance.now();
   c.faults.tick(now);
+  if (c.late.length && !c.faults.blocks(now)) flushLate(c);
   c.sender.tick(now, picture.video);
+  c.slides.tick(now, !c.sender.outbox.pending);
   c.link.pump(now);
-  if (c.compare) c.pxOut.tick(now);
+  if (c.restUntil && now > c.restUntil) { c.restUntil = 0; updateVideo(c); }
+  if (c.compare || c.direct) c.pxOut.tick(now);
   c.linkP.pump(now);
 }
 
@@ -220,47 +251,123 @@ function tick(c) {
 function applyLimit(i) {
   const [bps, loss] = LIMITS[i];
   for (const l of [call.link, call.linkP]) Object.assign(l, { capacityBps: bps, lossRate: loss, bursty: loss > 0 });
+  if (i !== call.level) $('note').textContent = i ? 'Only the face’s motion is sent now: a few hundred bytes a second.' : '';
+  call.level = i;
   call.pxOut.setBitrate(Math.min(bps, 700_000)); // an ordinary call uses about this much on a good link
+  updateVideo(call);
+}
+
+// On a strong link this is an ordinary video call. The key photo and the motion travel all the same, so the drawn
+// face is ready at the moment the link gets weak. Never with a blurred room or a drawn character: video would show both.
+function updateVideo(c) {
+  const drawnOnly = c.sender.blur || c.sender.show !== 'photo';
+  const direct = c.level === 0 && !c.compare && !drawnOnly && !c.restUntil && c.pxOut.supported, running = c.direct || c.compare;
+  if (direct !== c.direct) {
+    c.direct = direct;
+    if (direct && !running) c.pxOut.start(picture.video, 700_000);
+    if (!direct && !c.compare) stopVideo(c);
+    c.tell({ compare: c.compare, direct });
+  }
+  $('limit').value = String(LIMITS.length - 1 - c.level);
+  $('limitSays').textContent = SAYS[c.level];
+  $('limitDoes').textContent = direct ? 'best quality: ordinary video. Pull the lever down to see what we do on a weak link' : c.level === 0 && c.restUntil ? 'but your real internet is weak: the face is drawn' : c.level === 0 && drawnOnly ? 'you chose not to send video, so you are drawn' : 'the face is drawn from a few numbers';
+  $('compareBtn').hidden = c.level === 0 && !c.compare;
+  $('compareBtn').textContent = c.compare ? 'Hide ordinary video' : 'Show ordinary video on this link';
+  $('compareBtn').setAttribute('aria-pressed', c.compare);
+}
+function stopVideo(c) {
+  c.pxOut.stop();
+  Object.assign(c.linkP, { inFlight: [], busyUntil: 0, lastDelivery: 0 }); // camera video still waiting is thrown away
 }
 
 async function setShow(v) {
   $('showLive').value = $('show').value = v;
   if (v !== 'photo' && call.compare) await setCompare(false); // ordinary video would show the real face
   call.sender.setShow(v);
+  updateVideo(call);
 }
 
 async function setCompare(on) {
   const c = call;
   if (on && c.sender.blur) {
-    $('compare').checked = false;
     $('note').textContent = 'Ordinary video would show your room. Turn off the blur first to compare.';
     return;
   }
   c.compare = on;
-  $('compare').checked = on;
   if (on) {
     if (c.sender.show !== 'photo') setShow('photo');
-    await c.pxOut.start(picture.video, Math.min(c.link.capacityBps, 700_000));
-  } else {
-    c.pxOut.stop();
-    Object.assign(c.linkP, { inFlight: [], busyUntil: 0, lastDelivery: 0 }); // camera video still waiting is thrown away
-  }
-  c.tell({ compare: on });
+    if (!c.direct) await c.pxOut.start(picture.video, Math.min(c.link.capacityBps, 700_000));
+    c.direct = false;
+  } else stopVideo(c);
+  c.tell({ compare: on, direct: false });
+  updateVideo(c);
 }
 
-async function showCompare(c, on) {
-  if (on && !c.theyCompare) await c.pxIn.start(null, 100_000);
-  if (!on && c.theyCompare) c.pxIn.stop();
-  c.theyCompare = on;
-  $('pixelPanel').hidden = !on;
-  $('screen').classList.toggle('two', on);
+// Ordinary video from the other side: beside the drawn face, or in its place.
+function showVideo(c, beside, direct) {
+  const was = c.theyCompare || c.theyDirect;
+  if ((beside || direct) && !was) c.pxIn.start(null, 100_000);
+  if (!beside && !direct && was) c.pxIn.stop();
+  c.theyCompare = beside;
+  c.theyDirect = direct && !beside;
+  $(beside ? 'pixelStage' : 'faceStage').prepend($('pixelCanvas'));
+  $('pixelPanel').hidden = !beside;
+  $('screen').classList.toggle('two', beside);
   requestAnimationFrame(() => photo.resize());
 }
 
+// ---- slides -----------------------------------------------------------------------------------
+async function onSlide(c, data) {
+  const b = c.slideIn.add(data), part = arrived(c.slideIn), s = b && unpackSlide(b);
+  $('slideState').textContent = s ? '' : part === null ? '' : `${c.slideSharp === false ? 'getting sharper' : 'slide arriving'}: ${Math.round(part * 100)} %`;
+  if (!s || c.opening) return;
+  c.opening = true;
+  try {
+    const img = await createImageBitmap(new Blob([s.image], { type: s.type }));
+    if (c !== call || img.width !== s.w || img.height !== s.h) return;
+    const v = $('slideCanvas');
+    Object.assign(v, { width: s.w, height: s.h });
+    v.getContext('2d').drawImage(img, 0, 0);
+    c.slideSharp = s.sharp;
+    $('slidePanel').hidden = false;
+    $('screen').classList.add('slides');
+    requestAnimationFrame(() => photo.resize());
+  } catch (e) { console.warn('slide refused', e); } finally { c.opening = false; }
+}
+function hideSlide(c) {
+  c.slideIn = new Inbox();
+  c.slideSharp = undefined;
+  $('slidePanel').hidden = true;
+  $('slideState').textContent = '';
+  $('screen').classList.remove('slides');
+  requestAnimationFrame(() => photo.resize());
+}
+function showSharing(c, s) {
+  if (c !== call) return;
+  $('slideText').textContent = s.on ? 'Stop sharing' : 'Share a slide';
+  $('slideBtn').setAttribute('aria-pressed', s.on);
+  $('slideMenu').hidden = true;
+  $('slideTurn').hidden = !(s.pages > 1);
+  $('slidePage').textContent = s.pages ? `${s.page} of ${s.pages}` : '';
+  $('note').textContent = !s.on ? 'You stopped sharing.' : s.bytes ? `Slide sent once: ${(s.bytes / 1024).toFixed(0)} kB. Nothing more until it changes.` : 'Sharing the window. A slide leaves when it stands still.';
+  if (!s.on) c.tell({ slides: false });
+}
+$('slideBtn').addEventListener('click', () => { if (!call) return; if (call.slides.on) call.slides.stop(); else $('slideMenu').hidden = !$('slideMenu').hidden; });
+$('slideWindow').hidden = !navigator.mediaDevices?.getDisplayMedia;
+$('slideWindow').addEventListener('click', () => call?.slides.window().catch((e) => { $('slideMenu').hidden = true; if (e.name !== 'NotAllowedError') $('note').textContent = 'The window could not be shared: ' + e.message; }));
+$('slideFiles').addEventListener('click', () => $('slideInput').click());
+$('slideInput').addEventListener('change', async () => {
+  const files = [...$('slideInput').files];
+  $('slideInput').value = '';
+  if (call) await call.slides.open(files).catch((e) => { $('note').textContent = e.message; });
+});
+$('slideBack').addEventListener('click', () => call?.slides.turn(-1));
+$('slideNext').addEventListener('click', () => call?.slides.turn(1));
+
 $('showLive').addEventListener('change', () => call && setShow($('showLive').value));
-$('compare').addEventListener('change', () => call && setCompare($('compare').checked).catch(fail));
-$('limit').addEventListener('change', () => { if (call) { applyLimit(+$('limit').value); call.tell({ limit: +$('limit').value }); } });
-$('blur').addEventListener('change', async () => { if (call) { call.sender.blur = $('blur').checked; if (call.sender.blur && call.compare) await setCompare(false); if (call && call.sender.show !== 'cartoon') call.sender.setShow(call.sender.show); } });
+$('compareBtn').addEventListener('click', () => call && setCompare(!call.compare).catch(fail));
+$('limit').addEventListener('input', () => { if (call) { const i = LIMITS.length - 1 - $('limit').value; applyLimit(i); call.tell({ limit: i }); } });
+$('blur').addEventListener('change', async () => { if (call) { call.sender.blur = $('blur').checked; if (call.sender.blur && call.compare) await setCompare(false); if (call && call.sender.show !== 'cartoon') call.sender.setShow(call.sender.show); if (call) updateVideo(call); } });
 const faultButtons = (off) => { for (const b of document.querySelectorAll('[data-fault]')) b.disabled = off; };
 for (const b of document.querySelectorAll('[data-fault]')) b.addEventListener('click', () => {
   if (!call?.faults.start(b.dataset.fault, performance.now())) return;
@@ -314,32 +421,40 @@ function showTruth(c, r) {
   for (const [id, from] of [['truthCam', r.camera], ['truthDrawn', r.drawn]]) $(id).getContext('2d').drawImage(from, 0, 0, 192, 192);
 }
 function showTheirMatch(c) {
-  const [at, score] = c.theirMatch || [], fresh = at && performance.now() - at < 15_000 && ['photo', 'face'].includes(c.receiver.mode);
+  const [at, score] = c.theirMatch || [], fresh = at && !c.showsDirect && performance.now() - at < 15_000 && ['photo', 'face'].includes(c.receiver.mode);
   $('theirMatch').hidden = !fresh;
   if (fresh) $('theirMatch').textContent = `${score} % match with their camera`;
 }
 async function showStats(c) {
   showTheirMatch(c);
-  const now = performance.now(), inBps = rate(c.inLog, now), s = c.link.stats;
+  const now = performance.now(), inBps = rate(c.inLog, now), s = c.link.stats, video = c.theyDirect || c.theyCompare ? rate(c.pxLog, now) : 0;
+  // Ordinary video had started and then stopped arriving: ask the other side to let it rest.
+  // Weak internet, not a busy device: the video is missing although the tiny motion packets still arrive.
+  const missing = c.theyDirect && now - c.t0 > 12_000 && c.pxIn.lastFrameAt && (c.pxLog.at(-1)?.[0] ?? 0) < now - 600 && (c.inLog.at(-1)?.[0] ?? 0) > now - 500;
+  c.starved = missing ? (c.starved || 0) + 1 : 0;
+  if (c.starved === STARVED) { c.tell({ weak: 1 }); $('note').textContent = 'The internet got weak, so the drawn face took over.'; }
   c.tell({ ask: now });
   const m = c.sender.show === 'photo' && c.match && now - c.match.at < 15_000 ? c.match : null;
   graph.data.add(now, { sent: c.link.bitrate(now), limit: c.link.capacityBps, match: m && m.score, still: m && m.still });
   if (!$('info').hidden) graph.draw();
   const late = c.delay.median();
   $('sDelay').textContent = late === null ? '–' : `${Math.round(late)} ms`;
-  if (c.receiver.mode === 'face') $('sDelay2').textContent = `realistic face, ${((((c.receiver.faces || 0) - (c.faces || 0)) * 1000) / (now - (c.facesAt || now - 500))).toFixed(0)} pictures/s`;
+  if (c.showsDirect) { $('sDelay').textContent = '–'; $('sDelay2').textContent = 'ordinary video on a strong link'; }
+  else if (c.receiver.mode === 'face') $('sDelay2').textContent = `realistic face, ${((((c.receiver.faces || 0) - (c.faces || 0)) * 1000) / (now - (c.facesAt || now - 500))).toFixed(0)} pictures/s`;
   else $('sDelay2').textContent = 'their camera frame to your screen';
   c.faces = c.receiver.faces || 0;
   c.facesAt = now;
   $('sOut').textContent = fmt(c.link.bitrate(now));
   $('sOut2').textContent = c.sender.outbox.pending ? `picture on its way, ${(c.sender.outbox.left / 1024).toFixed(1)} kB left` : `${s.lostRandom + s.lostOverflow} of ${s.sent} packets lost to the limit`;
-  $('sIn').textContent = $('inRate').textContent = fmt(inBps);
+  $('sIn').textContent = fmt(inBps);
+  $('inRate').hidden = c.theyDirect || $('kind').hidden || ($('limit').value === '4' && !c.pxIn.lastFrameAt); // the numbers belong to the weak link; at best quality there is only the picture
+  $('inRate').textContent = fmt(inBps);
   $('sIn2').textContent = `${c.receiver.pictures} picture message${c.receiver.pictures === 1 ? '' : 's'} so far`;
   const quiet = c.receiver.mode ? c.receiver.decoder.silenceMs(now) : 0;
-  $('silent').className = 'linkstate ' + (quiet > 1500 ? 'on ok' : '');
+  $('silent').className = 'linkstate ' + (quiet > 1500 && !c.theyDirect && !c.showsDirect ? 'on ok' : '');
   $('silent').textContent = `no data for ${(quiet / 1000).toFixed(1)} s · predicting`;
   if (c.theyCompare) {
-    $('pxRate').textContent = fmt(rate(c.pxLog, now));
+    $('pxRate').textContent = fmt(video);
     const f = c.pxIn.frozenMs(now);
     $('pxState').className = 'linkstate ' + (f > 600 ? 'on bad' : '');
     $('pxState').textContent = f === Infinity ? 'no picture yet' : `frozen for ${(f / 1000).toFixed(1)} s`;
@@ -357,6 +472,7 @@ async function endCall() {
   const c = call;
   call = null;
   if (c) {
+    c.slides.stop();
     c.sender.reset();
     c.truth.close();
     c.timer?.terminate();
@@ -378,7 +494,11 @@ async function finish(message) {
   $('setup').hidden = false;
   $('pixelPanel').hidden = true;
   $('screen').classList.remove('two');
-  $('compare').checked = false;
+  $('slidePanel').hidden = $('slideMenu').hidden = $('slideTurn').hidden = true;
+  $('screen').classList.remove('slides');
+  $('pixelCanvas').classList.remove('on');
+  $('slideText').textContent = 'Share a slide';
+  $('slideBtn').setAttribute('aria-pressed', false);
   $('replyBox').hidden = true;
   greet(null);
   showMic(false);

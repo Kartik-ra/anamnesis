@@ -93,7 +93,7 @@ export function readControl(text) {
   const out = {};
   for (const [k, ok] of Object.entries(CONTROL)) if (Object.hasOwn(m, k) && ok(m[k])) out[k] = m[k];
   if (out.lost) out.lost = out.lost.filter(byte);
-  for (const k of ['plain', 'resync', 'key', 'bye', 'compare']) if (Object.hasOwn(m, k)) out[k] = !!m[k];
+  for (const k of ['plain', 'resync', 'key', 'bye', 'compare', 'direct', 'weak', 'slides']) if (Object.hasOwn(m, k)) out[k] = !!m[k];
   return out;
 }
 
@@ -162,7 +162,9 @@ export function splitMotion(b) {
 // Sender: sends pictures a chunk at a time, only when the link has nothing more urgent to carry,
 // so a photo never delays a motion packet.
 export class Outbox {
-  constructor(link) {
+  // as: which channel the chunks leave on.
+  constructor(link, as = 'picture') {
+    this.as = as;
     this.link = link; // send(bytes, size, now) → false when the packet was lost, then it is sent again
     this.queue = [];
     this.pos = 0;
@@ -178,14 +180,14 @@ export class Outbox {
   abort() { this.queue = []; this.quick = null; this.forget = this.forget || this.pos > 0; this.pos = 0; }
   pump(now) {
     if (this.forget) {
-      if (!this.link.send({ picture: new Uint8Array([2]) }, 1, now)) return;
+      if (!this.link.send({ [this.as]: new Uint8Array([2]) }, 1, now)) return;
       this.forget = false;
     }
     if (this.quick) {
       const c = new Uint8Array(1 + this.quick.length);
       c[0] = 3;
       c.set(this.quick, 1);
-      if (!this.link.send({ picture: c }, c.length, now)) return;
+      if (!this.link.send({ [this.as]: c }, c.length, now)) return;
       this.quick = null;
     }
     // About 50 ms of the link per chunk; several small steps per call on a fast link.
@@ -195,7 +197,7 @@ export class Outbox {
       const c = new Uint8Array(1 + end - this.pos);
       c[0] = end === m.length ? 1 : 0;
       c.set(m.subarray(this.pos, end), 1);
-      if (!this.link.send({ picture: c }, c.length, now)) return;
+      if (!this.link.send({ [this.as]: c }, c.length, now)) return;
       this.pos = end;
       if (end === m.length) { this.queue.shift(); this.pos = 0; }
     }

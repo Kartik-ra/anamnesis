@@ -3,13 +3,14 @@
 
 import { packInvite, unpackInvite, safetyCode } from './invite.js';
 
-// Four channels with fixed numbers, so neither side has to announce them.
+// Five channels with fixed numbers, so neither side has to announce them.
 // Motion and ordinary-video packets are never sent again: late ones are worthless.
 const CHANNELS = {
   motion: { id: 0, ordered: false, maxRetransmits: 0 },
   pixels: { id: 1, ordered: true, maxRetransmits: 0 },
   picture: { id: 2, ordered: true },
   control: { id: 3, ordered: true },
+  slide: { id: 4, ordered: true },
 };
 const IP_UDP = 28; // bytes of internet headers per packet, which the browser does not count
 
