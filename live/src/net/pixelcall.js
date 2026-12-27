@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // The comparison: an ordinary pixel video call (VP8 via WebCodecs) over the *same* simulated
 // link. It behaves like a real call: lost or late frames break the decoding chain, so the
 // receiver must wait for the next keyframe (it asks for one, like an RTCP PLI), and the picture freezes.

@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Turn the painted characters (kaggle/avatar_characters) into what the browser needs.
 
 usage (genai/.venv-audio): python live/tools/build_characters.py <characters folder> <picked folder names ...>

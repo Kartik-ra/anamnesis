@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // The key of the locked networks, mixed with the address of the site it is built for (read back by src/render/locked.js).
 import { createHash } from 'node:crypto';
 

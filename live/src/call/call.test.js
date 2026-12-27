@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { jpegSize, packPhoto, packSample, packLook, unpack, roundPoints, motionOk, Outbox, Inbox, M_PHOTO, M_SAMPLE, M_LOOK } from './wire.js';

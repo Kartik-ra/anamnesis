@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Receiver-side cartoon avatar (privacy mode): a stylised, animated-film look drawn in 2D.
 // It is personalised by a 14-byte "look" measured once from the sender's first picture
 // (skin, hair, eyes, top, hair length, beard, face shape, male/female look; see

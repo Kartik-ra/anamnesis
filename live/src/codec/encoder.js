@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Semantic encoder: turns per-frame face measurements into tiny motion packets.
 //
 // Ideas from other fields meet here:

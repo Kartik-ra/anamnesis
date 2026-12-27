@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // A tiny log-scale bitrate chart (no chart library needed).
 
 export class BitrateChart {

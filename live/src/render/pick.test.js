@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Run with: npm test. The avatar's choice of character and the lip measure.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

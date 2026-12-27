@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // A .story file: a video of one person talking, kept as a description. Everything needed to show it again is inside.
 //   'ANST', version, then parts of: letter (1 B), length (4 B), data
 //     M  { seconds, width, height }

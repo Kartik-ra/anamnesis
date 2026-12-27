@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // The truth meter: is the face the other person sees really what the camera saw?
 // This device keeps a second receiver and feeds it the very bytes that leave for the other side (analysis by
 // synthesis). Every few seconds it draws one face from them and holds it against the camera frame they came from.

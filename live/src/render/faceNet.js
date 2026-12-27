@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // The realistic live face: small networks trained by us (kaggle/realtime).
 //   motion_fast   sender: a camera picture -> 69 motion numbers. The receiver runs it once, on the key photo.
 //   detail_photo  receiver, once per key photo: what the face looks like

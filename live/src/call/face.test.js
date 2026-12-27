@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // The realistic live face: the browser must compute exactly what the Python code computes.
 import test from 'node:test';
 import assert from 'node:assert/strict';

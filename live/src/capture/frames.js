@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Small helpers for camera frames, shared by the one-tab demo (main.js) and the two-device call.
 
 // Normalised face points to pixels.

@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Shared dead-reckoning predictor.
 //
 // Borrowed from multiplayer-game networking (dead reckoning, IEEE 1278 DIS): the sender

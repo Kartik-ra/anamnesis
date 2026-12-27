@@ -1,4 +1,4 @@
-/* Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE. */
+/* Anamnesis, (c) 2026 the Anamnesis team. See LICENSE. */
 .shrink { display: grid; gap: 24px; width: min(1180px, 100%); margin: 0 auto; padding: 8px max(4vw, 16px) 48px; }
 .shrink h1 { font-size: clamp(32px, 4vw, 48px); line-height: 1.08; }
 .shrink .lead { max-width: 68ch; margin-bottom: 0; }

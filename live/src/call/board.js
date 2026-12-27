@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // A notice board on the internet: short texts pinned under a name reach whoever is watching that name.
 // It uses free public MQTT brokers, several at once, so a call still starts when one of them is down.
 // Only the small part of MQTT 3.1.1 that this needs. Everything read from a broker is untrusted.

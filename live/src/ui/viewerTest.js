@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Guided viewer test, one person at a time on this computer. Answers are never revealed before the end, and each
 // person sees a given moment in one version only in part 1, so nothing can be learned from one question to the next.
 //   Part 1, as in a real call (one picture, nothing to compare with): quality 1-5, and camera or computer?

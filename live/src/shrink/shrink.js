@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Makes a talking video small: the sender of a call watches the video, and what it would send becomes a file.
 // The receiver of a call shows the file again. Nothing leaves this device.
 

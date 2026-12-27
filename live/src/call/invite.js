@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // The two callers find each other without any server: the browser's connection description is squeezed
 // into a code that one person sends to the other in any chat, and the other sends one back.
 

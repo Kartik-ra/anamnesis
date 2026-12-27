@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // The other person's half of a call, rebuilt here from what they sent: nothing but bytes comes in.
 
 import { SemanticDecoder } from '../codec/decoder.js';

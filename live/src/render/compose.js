@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Receiver-side picture layers, all computed from pictures the receiver already has, using a
 // person-segmentation mask it computes itself (so masks cost no bandwidth).
 //

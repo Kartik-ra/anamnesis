@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Profile 1, "photo": the sender's real face, animated from one reference photo.
 //
 // The receiver holds one photo of the caller and its 478 face-mesh points: the "instrument",

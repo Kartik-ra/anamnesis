@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Profile 0, "avatar" (privacy mode): the face described in the vocabulary of expression:
 // 51 ARKit-style blendshapes (approximately FACS action units) plus 6 head-pose channels.
 

@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // A direct, encrypted connection between two browsers (WebRTC). No server carries the call.
 
 import { packInvite, unpackInvite, safetyCode } from './invite.js';

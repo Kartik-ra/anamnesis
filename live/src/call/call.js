@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // The two-device call page: connects the camera, the sender, the connection and the receiver.
 
 import { asset } from '../base.js';

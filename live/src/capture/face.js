@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Sender-side perception. MediaPipe Face Landmarker runs in a worker thread; the page only
 // hands it a frame when the previous one is done, so tracking can never build a backlog.
 

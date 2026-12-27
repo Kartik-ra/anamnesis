@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Slides in a call. A slide stands still, so it is sent once, and again only when it has changed.
 // A small version goes first, so there is something to look at early; the sharp one replaces it.
 // Slides wait behind motion and key photos: the face never stops for them.

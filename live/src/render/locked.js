@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // The networks of the realistic face are published encrypted (scripts/lock-models.mjs, AES-128-GCM).
 // The published site can open them; a copy of the repository cannot. The key is never in the repository: the site's
 // build gets it from a secret and mixes it with the site's own address (vite.config.js), so it is not readable in the

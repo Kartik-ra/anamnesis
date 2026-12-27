@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Encrypts the networks of the realistic face, so they can be published without being readable:
 //   node scripts/lock-models.mjs
 // The key is kept in face-key.txt, which stays out of the repository. The site's build needs it as ANAMNESIS_FACE_KEY.

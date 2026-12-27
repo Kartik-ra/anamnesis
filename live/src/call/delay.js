@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // How old is the face on the screen? The two devices' clocks differ, so they are compared first
 // the way NTP does it: of several question-and-answer trips, the fastest one is trusted.
 

@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // The sound of a video as Opus at 8 kb/s, with the browser's own codec, and back.
 
 const RATE = 48000;

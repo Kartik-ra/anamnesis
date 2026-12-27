@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Break the call on purpose, to see what happens. Every fault acts on this device only and ends by itself.
 //   cut      nothing from the other device gets in, neither ours nor the ordinary video
 //   junk     random bytes arrive as if they were motion

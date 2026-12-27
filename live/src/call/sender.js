@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // This device's half of a call: camera frames in, a key photo and motion packets out.
 
 import { SemanticEncoder } from '../codec/encoder.js';

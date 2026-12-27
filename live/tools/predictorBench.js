@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Is dead reckoning worth it on real faces? Replays recorded channel values through the real encoder, packets and
 // decoder, and compares predictors at the SAME bit rate (each one is swept over the detail setting).
 // Record in the running app:  const m = await import('/tools/predictorBench.js'); const rec = await m.record(25000);

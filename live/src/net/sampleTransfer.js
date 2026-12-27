@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Reliable, low-priority delivery of face samples over the same link as the motion stream.
 //
 // Samples are cut into small chunks and sent only into spare capacity, and only while the

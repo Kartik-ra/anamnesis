@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // One browser runtime for all our networks (ONNX Runtime Web). It works on one network at a time,
 // so every run waits its turn here.
 import { asset } from '../base.js';

@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // The other side of a call may be hostile. Everything it can send is attacked here: with random bytes, with real
 // messages that have been changed or cut, and with crafted ones. The rule: refuse it, never crash, never grow.
 import test from 'node:test';

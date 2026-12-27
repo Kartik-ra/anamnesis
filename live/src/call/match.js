@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // How well do two pictures of a face agree? The usual measure for face points: their mean distance, divided by
 // the distance between the outer eye corners, so the size of the face does not matter.
 // Two different mistakes are kept apart: a face that is a little to the side in the picture (shift), and one

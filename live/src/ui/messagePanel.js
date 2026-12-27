@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // "A video message in one QR code": write, preview, scan.
 import { asset } from '../base.js';
 import { FilmAvatar } from '../render/film.js';

@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { compareFaces, matchScore, Recent } from './match.js';

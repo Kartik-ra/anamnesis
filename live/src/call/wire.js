@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // What travels between two devices, besides the motion packets of codec/packet.js.
 //
 //   motion channel    epoch (1 B) then one motion packet. The epoch names the key photo the numbers

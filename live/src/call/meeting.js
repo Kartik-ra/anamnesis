@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Meeting links. Two browsers that open the same link find each other through public notice boards (board.js),
 // which pass on a few short messages and then have no part in the call.
 //

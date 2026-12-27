@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Semantic decoder: rebuilds a continuous face from sparse packets.
 //
 // Packets update the shared predictor; every display frame asks the predictor where each

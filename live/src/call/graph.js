@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // The last minute of a call: how much this device sent, and how well the face it sent matched the camera.
 // Two plots on one time axis, because the two have different units.
 

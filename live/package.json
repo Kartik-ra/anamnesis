@@ -2,7 +2,7 @@
   "name": "anamnesis-live",
   "version": "0.1.0",
   "private": true,
-  "author": "Team Sacred_coders",
+  "author": "The Anamnesis team",
   "license": "SEE LICENSE IN ../LICENSE",
   "type": "module",
   "description": "Anamnesis Live: real-time semantic video call in the browser",

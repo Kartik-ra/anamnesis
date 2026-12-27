@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Receiver renderer for the "photo" profile: a face *sampler*.
 //
 // It holds real pictures of the caller (sample 0 = the whole first frame; later samples =

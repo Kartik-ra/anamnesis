@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Anamnesis Live: wires sender, simulated link, semantic receiver and the pixel-call baseline.
 
 import * as THREE from 'three';

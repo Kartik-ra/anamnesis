@@ -1,4 +1,4 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 // Profile 2, "face": the 69 motion numbers of the offline codec (genai/codec.py), for the realistic live face.
 //   0-2 pitch, yaw, roll in degrees   3-4 position   5 scale   6-68 expression: 21 points, x y z
 // Same ranges and same just-noticeable steps as the offline codec, so both speak one language.
