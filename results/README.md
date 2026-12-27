@@ -52,6 +52,26 @@ Same clip, same 64 frames painted from each file and compared with the camera.
 
 Files: `codec_v2/talking_clip_v1_vs_v2.json`; `codec_v2/motion_held_out.json` (motion layer on people the coder never saw).
 
+## What an outside AI judge said
+
+GPT 6.3 Astra, blind: 212 pictures of 21 public speakers never used in training, 1,908 questions. AV1 had at least as many bytes as
+we did. Share of answers that equal the answer for the camera picture, with 95 % ranges:
+
+| Shown to the judge | All four | Head | Eyes | Mouth | Expression |
+|---|---|---|---|---|---|
+| The camera a second time (the best possible) | 98.3 % (97.5–99.2) | 97.6 | 99.1 | 98.6 | 98.1 |
+| **Anamnesis, offline decoder** | **91.1 %** (88.8–93.5) | 94.3 | 96.2 | 88.6 | 85.3 |
+| **Anamnesis, live-call network** | **90.9 %** (88.2–93.6) | 97.6 | 91.9 | 89.1 | 84.8 |
+| AV1, 25 % more bytes | 88.0 % (85.0–91.2) | 96.2 | 87.2 | 83.9 | 84.8 |
+
+| Chosen over AV1 | Clearer photograph | Same moment as the camera |
+|---|---|---|
+| **Anamnesis, offline decoder** | **100 %** (422 of 422) | **76.1 %** (68.5–82.6) |
+| **Anamnesis, live-call network** | **99.5 %** (98.6–100) | 58.9 % (51.3–66.3) |
+
+Expression survives about as well as in AV1 (the ranges overlap); the picture is clearer. File: `ai_judge/ai_judge.json`; details in the
+report, section 10.2.
+
 ## What viewers said
 
 "Which one is real?", side by side: 15 answers, the real camera was picked 14 times and one viewer was fooled (7 %, 95 %

@@ -1,0 +1,169 @@
+{
+ "judge": "gpt-6.3-astra",
+ "date": "2026-12-27",
+ "questions_asked": 1908,
+ "without_answer": 4,
+ "pictures": 212,
+ "people": 21,
+ "note": "Share of answers equal to the answer for the camera picture; pairs: share of answers that chose ours over AV1. Ranges: 95 %, by drawing whole people again.",
+ "same_answer_as_camera": {
+  "camera_shown_twice": {
+   "all": {
+    "share": 0.983,
+    "low": 0.975,
+    "high": 0.992,
+    "answers": 844
+   },
+   "head": {
+    "share": 0.976,
+    "low": 0.953,
+    "high": 0.995,
+    "answers": 211
+   },
+   "eyes": {
+    "share": 0.991,
+    "low": 0.976,
+    "high": 1.0,
+    "answers": 211
+   },
+   "mouth": {
+    "share": 0.986,
+    "low": 0.963,
+    "high": 1.0,
+    "answers": 211
+   },
+   "expression": {
+    "share": 0.981,
+    "low": 0.962,
+    "high": 0.995,
+    "answers": 211
+   }
+  },
+  "anamnesis_offline": {
+   "all": {
+    "share": 0.911,
+    "low": 0.888,
+    "high": 0.935,
+    "answers": 844
+   },
+   "head": {
+    "share": 0.943,
+    "low": 0.885,
+    "high": 0.986,
+    "answers": 211
+   },
+   "eyes": {
+    "share": 0.962,
+    "low": 0.932,
+    "high": 0.99,
+    "answers": 211
+   },
+   "mouth": {
+    "share": 0.886,
+    "low": 0.84,
+    "high": 0.928,
+    "answers": 211
+   },
+   "expression": {
+    "share": 0.853,
+    "low": 0.786,
+    "high": 0.915,
+    "answers": 211
+   }
+  },
+  "anamnesis_live_call": {
+   "all": {
+    "share": 0.909,
+    "low": 0.882,
+    "high": 0.936,
+    "answers": 844
+   },
+   "head": {
+    "share": 0.976,
+    "low": 0.95,
+    "high": 0.995,
+    "answers": 211
+   },
+   "eyes": {
+    "share": 0.919,
+    "low": 0.856,
+    "high": 0.971,
+    "answers": 211
+   },
+   "mouth": {
+    "share": 0.891,
+    "low": 0.829,
+    "high": 0.942,
+    "answers": 211
+   },
+   "expression": {
+    "share": 0.848,
+    "low": 0.784,
+    "high": 0.912,
+    "answers": 211
+   }
+  },
+  "av1": {
+   "all": {
+    "share": 0.88,
+    "low": 0.85,
+    "high": 0.912,
+    "answers": 844
+   },
+   "head": {
+    "share": 0.962,
+    "low": 0.927,
+    "high": 0.991,
+    "answers": 211
+   },
+   "eyes": {
+    "share": 0.872,
+    "low": 0.77,
+    "high": 0.953,
+    "answers": 211
+   },
+   "mouth": {
+    "share": 0.839,
+    "low": 0.795,
+    "high": 0.88,
+    "answers": 211
+   },
+   "expression": {
+    "share": 0.848,
+    "low": 0.784,
+    "high": 0.909,
+    "answers": 211
+   }
+  }
+ },
+ "chosen_over_av1": {
+  "anamnesis_offline": {
+   "clearer_photograph": {
+    "share": 1.0,
+    "low": 1.0,
+    "high": 1.0,
+    "answers": 422
+   },
+   "same_moment": {
+    "share": 0.761,
+    "low": 0.685,
+    "high": 0.826,
+    "answers": 422
+   }
+  },
+  "anamnesis_live_call": {
+   "clearer_photograph": {
+    "share": 0.995,
+    "low": 0.986,
+    "high": 1.0,
+    "answers": 423
+   },
+   "same_moment": {
+    "share": 0.589,
+    "low": 0.513,
+    "high": 0.663,
+    "answers": 423
+   }
+  }
+ }
+}

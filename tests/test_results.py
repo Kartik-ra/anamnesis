@@ -58,6 +58,15 @@ class PublishedNumbers(unittest.TestCase):
         for n in (f"{mos['talk_anam.m4a']} of 5", f"{mos['talk_orig.m4a']} for the original", f"{mos['talk_opus6.m4a']:.1f} for Opus"):
             self.assertIn(n, text)
 
+    def test_ai_judge(self):
+        d = data('ai_judge/ai_judge.json')
+        text = cells('README.md', 'What an outside AI judge said', 2)[0]
+        n = d['chosen_over_av1']['anamnesis_offline']['clearer_photograph']
+        share = {k: f"{v['all']['share'] * 100:.0f} %" for k, v in d['same_answer_as_camera'].items()}
+        for t in (f"{d['pictures']} pictures of {d['people']}", f"{round(n['share'] * n['answers'])} of {n['answers']}", share['anamnesis_offline'],
+                  'AV1 ' + share['av1'], 'twice ' + share['camera_shown_twice']):
+            self.assertIn(t, text)
+
     def test_lighter_face_stays_unused(self):
         r = data('training/live_face_light.json')
         self.assertEqual((r['new_0_bytes']['lpips'], r['first_stage']['lpips']), (0.1033, 0.0932))
