@@ -1,16 +1,17 @@
 // Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
 // Anamnesis final deck (team Sacred_coders). node build.js  ->  Anamnesis_Sacred_coders.pptx
-// Palette = the live app's (each colour has one job); infographic shapes drawn natively.
+// Palette = the live site's (each colour has one job); infographic shapes drawn natively.
 const pptxgen = require('pptxgenjs');
 const React = require('react');
 const RDS = require('react-dom/server');
 const sharp = require('sharp');
 const fa = require('react-icons/fa');
 
+// Dark plum like the site. Every accent is bright: it reads as text on the plum, and as a fill it carries dark text (C.on).
 const C = {
-  bg: 'F3F6FA', primary: '12355B', primaryDk: '0C2744', card: 'FFFFFF', good: '1B6FB8', goodDk: '14558F',
-  glow: 'F5B02E', warn: 'D9601A', warnDk: 'A84610', crit: 'B0124A', critDk: '860D38', muted: '56687A', ink: '13212F', line: 'D8E1EA',
-  warnBg: 'FDEBDD', warnTx: '8F3F0C', goodBg: 'E2EEF9', goodTx: '0F4C81', critBg: 'FBE3EA', critTx: '8A0F3B', white: 'FFFFFF',
+  bg: '17101A', card: '2A1E2A', line: '5A4550', ink: 'FBF1EA', muted: 'D3BDB3', on: '1B1019', white: 'FFFFFF', grey: 'A8939B',
+  primary: 'A6BCF5', primaryDk: '6F84C4', good: '7FDCC5', goodDk: '4FA893', warn: 'FFB765', warnDk: 'D98A3A', crit: 'FF9A8F', critDk: 'C9675E',
+  goodBg: '1F3F3A', goodTx: 'A9F0DD', warnBg: '4A3320', warnTx: 'FFD29B', critBg: '4C2529', critTx: 'FFC0B8',
 };
 const HEAD = 'Cambria', BODY = 'Calibri';
 const STEP = [C.primary, C.good, C.warn, C.crit];
@@ -39,11 +40,11 @@ pres.defineSlideMaster({
   ],
   slideNumber: { x: 12.2, y: 7.02, w: 0.6, h: 0.3, fontFace: BODY, fontSize: 10, color: C.muted, align: 'right' },
 });
-pres.defineSlideMaster({ title: 'DARK', background: { color: C.primary } });
+pres.defineSlideMaster({ title: 'DARK', background: { color: C.bg } });
 
 function header(s, kicker, title) {
-  s.addText(kicker.toUpperCase(), { x: 0.6, y: 0.38, w: 9, h: 0.3, fontFace: BODY, fontSize: 12, bold: true, color: C.good, charSpacing: 3, margin: 0, isTextBox: true });
-  s.addText(title, { x: 0.6, y: 0.68, w: 12.1, h: 0.75, fontFace: HEAD, fontSize: 34, bold: true, color: C.primary, margin: 0, isTextBox: true });
+  s.addText(kicker.toUpperCase(), { x: 0.6, y: 0.38, w: 9, h: 0.3, fontFace: BODY, fontSize: 12, bold: true, color: C.warn, charSpacing: 3, margin: 0, isTextBox: true });
+  s.addText(title, { x: 0.6, y: 0.68, w: 12.1, h: 0.75, fontFace: HEAD, fontSize: 34, bold: true, color: C.ink, margin: 0, isTextBox: true });
 }
 function chip(s, text, kind, x, y, w = 1.6) {
   const m = { good: [C.goodBg, C.goodTx], warn: [C.warnBg, C.warnTx], crit: [C.critBg, C.critTx] }[kind];
@@ -55,17 +56,17 @@ function card(s, x, y, w, h, opts = {}) {
 }
 const polar = (cx, cy, r, deg) => [cx + r * Math.cos((deg * Math.PI) / 180), cy + r * Math.sin((deg * Math.PI) / 180)];
 function circleNum(s, x, y, d, color, text, fs = 16) {
-  s.addShape(pres.shapes.OVAL, { x: x - d / 2, y: y - d / 2, w: d, h: d, fill: { color }, line: { color: C.white, width: 2 }, shadow: sh(0.2, 4, 1) });
-  s.addText(text, { x: x - d / 2, y: y - d / 2, w: d, h: d, fontFace: HEAD, fontSize: fs, bold: true, color: C.white, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
+  s.addShape(pres.shapes.OVAL, { x: x - d / 2, y: y - d / 2, w: d, h: d, fill: { color }, line: { color: C.bg, width: 2 }, shadow: sh(0.2, 4, 1) });
+  s.addText(text, { x: x - d / 2, y: y - d / 2, w: d, h: d, fontFace: HEAD, fontSize: fs, bold: true, color: C.on, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
 }
 
 (async () => {
   const I = {
-    video: await icon(fa.FaVideo, C.white), mic: await icon(fa.FaMicrophone, C.white), font: await icon(fa.FaFont, C.white),
-    smile: await icon(fa.FaSmile, C.white), image: await icon(fa.FaImage, C.white), shield: await icon(fa.FaUserShield, C.white),
-    bolt: await icon(fa.FaBolt, C.white), signal: await icon(fa.FaSignal, C.white), hands: await icon(fa.FaSignLanguage, C.white),
-    book: await icon(fa.FaBookOpen, C.white), users: await icon(fa.FaUsers, C.white), flask: await icon(fa.FaFlask, C.white),
-    microchip: await icon(fa.FaMicrochip, C.white), lock: await icon(fa.FaLock, C.white),
+    video: await icon(fa.FaVideo, C.on), mic: await icon(fa.FaMicrophone, C.on), font: await icon(fa.FaFont, C.on),
+    smile: await icon(fa.FaSmile, C.on), image: await icon(fa.FaImage, C.on), shield: await icon(fa.FaUserShield, C.on),
+    bolt: await icon(fa.FaBolt, C.on), signal: await icon(fa.FaSignal, C.on), hands: await icon(fa.FaSignLanguage, C.on),
+    book: await icon(fa.FaBookOpen, C.on), users: await icon(fa.FaUsers, C.on), flask: await icon(fa.FaFlask, C.on),
+    microchip: await icon(fa.FaMicrochip, C.on), lock: await icon(fa.FaLock, C.on),
     star: await icon(fa.FaStar, C.warn),
   };
 
@@ -76,15 +77,15 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     s.addText('SAMSUNG SIC GENAI HACKATHON  ·  PROBLEM STATEMENT 3', { x: 0.7, y: 0.6, w: 8, h: 0.3, fontFace: BODY, fontSize: 13, bold: true, color: 'F5C76B', charSpacing: 2, margin: 0, isTextBox: true });
     s.addText('Anamnesis', { x: 0.7, y: 1.75, w: 5.4, h: 1.15, fontFace: HEAD, fontSize: 64, bold: true, color: C.white, margin: 0, isTextBox: true });
     s.addText('Send the story, not the pixels', { x: 0.7, y: 2.9, w: 5.3, h: 0.55, fontFace: HEAD, fontSize: 25, italic: true, color: 'FFE3B0', margin: 0, isTextBox: true });
-    s.addText('Video calls for links too weak for video: generative models redraw the caller from a photo and a description.', { x: 0.7, y: 3.65, w: 4.9, h: 0.75, fontFace: BODY, fontSize: 17, color: 'E4EDF6', margin: 0, valign: 'top', isTextBox: true });
-    const cap = (big, small, x, color) => s.addText([{ text: big, options: { fontSize: 20, bold: true, color, breakLine: true } }, { text: small, options: { fontSize: 13, color: 'E4EDF6' } }], { x, y: 4.42, w: 2.7, h: 0.75, fontFace: BODY, align: 'center', valign: 'top', margin: 0, isTextBox: true });
+    s.addText('Video calls for links too weak for video: generative models redraw the caller from a photo and a description.', { x: 0.7, y: 3.65, w: 4.9, h: 0.75, fontFace: BODY, fontSize: 17, color: 'F3E4DA', margin: 0, valign: 'top', isTextBox: true });
+    const cap = (big, small, x, color) => s.addText([{ text: big, options: { fontSize: 20, bold: true, color, breakLine: true } }, { text: small, options: { fontSize: 13, color: 'F3E4DA' } }], { x, y: 4.42, w: 2.7, h: 0.75, fontFace: BODY, align: 'center', valign: 'top', margin: 0, isTextBox: true });
     cap('92.9 MB', 'filmed by the camera', 5.94, C.white);
     cap('23.9 kB', 'rebuilt by the receiver', 10.39, 'FFC857');
-    s.addText([{ text: '4.7 kb/s', options: { fontSize: 18, bold: true, color: 'FFC857', breakLine: true } }, { text: '41 s, with voice', options: { fontSize: 13, color: 'E4EDF6' } }], { x: 8.45, y: 3.6, w: 2.13, h: 0.65, fontFace: BODY, align: 'center', valign: 'top', margin: 0, isTextBox: true });
+    s.addText([{ text: '4.7 kb/s', options: { fontSize: 18, bold: true, color: 'FFC857', breakLine: true } }, { text: '41 s, with voice', options: { fontSize: 13, color: 'F3E4DA' } }], { x: 8.45, y: 3.6, w: 2.13, h: 0.65, fontFace: BODY, align: 'center', valign: 'top', margin: 0, isTextBox: true });
     s.addText([
       { text: 'Team Sacred_coders', options: { bold: true, color: C.white, fontSize: 18, breakLine: true } },
-      { text: 'Khushi (1DS23EI028)  ·  Inchara Swamy (1DS23EI022)  ·  Kartik Mishra (1DS24EI026)', options: { color: 'E4EDF6', breakLine: true } },
-      { text: 'Dayananda Sagar College of Engineering, Bengaluru', options: { color: 'B9CFE4' } },
+      { text: 'Khushi (1DS23EI028)  ·  Inchara Swamy (1DS23EI022)  ·  Kartik Mishra (1DS24EI026)', options: { color: 'F3E4DA', breakLine: true } },
+      { text: 'Dayananda Sagar College of Engineering, Bengaluru', options: { color: 'E0CBC0' } },
     ], { x: 0.7, y: 5.75, w: 11.5, h: 1.05, fontFace: BODY, fontSize: 15, margin: 0, paraSpaceAfter: 3, isTextBox: true });
   }
 
@@ -93,7 +94,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'The problem', 'Calls send pixels. People need the meaning.');
     const items = [
-      ['18,100', 'kb/s', 'the camera file of our 41 s talking clip', C.muted],
+      ['18,100', 'kb/s', 'the camera file of our 41 s talking clip', C.grey],
       ['17.2', 'kb/s', 'the lowest rate AV1 can reach on the public benchmark', C.warn],
       ['3.8', 'kb/s', 'Anamnesis video, same benchmark', C.good],
       ['0.18', 'kb/s', 'Anamnesis words rung, after one photo and an 8 s voice sample', C.primary],
@@ -103,8 +104,8 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     const yc = 3.55;
     items.forEach(([n, u, label, col], i) => {
       const d = ds[i];
-      s.addShape(pres.shapes.OVAL, { x, y: yc - d / 2, w: d, h: d, fill: { color: col }, line: { color: C.white, width: 3 }, shadow: sh(0.2, 10, 3) });
-      s.addText([{ text: n, options: { fontSize: d > 2 ? 30 : 24, bold: true, breakLine: true } }, { text: u, options: { fontSize: 13 } }], { x, y: yc - d / 2, w: d, h: d, fontFace: HEAD, color: C.white, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
+      s.addShape(pres.shapes.OVAL, { x, y: yc - d / 2, w: d, h: d, fill: { color: col }, line: { color: C.bg, width: 3 }, shadow: sh(0.2, 10, 3) });
+      s.addText([{ text: n, options: { fontSize: d > 2 ? 30 : 24, bold: true, breakLine: true } }, { text: u, options: { fontSize: 13 } }], { x, y: yc - d / 2, w: d, h: d, fontFace: HEAD, color: C.on, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
       s.addText(label, { x: x + d / 2 - 1.25, y: 5.2, w: 2.5, h: 0.75, fontFace: BODY, fontSize: 13, color: C.ink, align: 'center', margin: 0, isTextBox: true });
       if (i < 3) s.addShape(pres.shapes.RIGHT_ARROW, { x: x + d + 0.375, y: yc - 0.14, w: 0.45, h: 0.28, fill: { color: C.line }, line: { type: 'none' } });
       x += d + 1.2;
@@ -166,7 +167,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     header(s, 'Public benchmark', '4.5× less than the lowest rate AV1 can reach');
     card(s, 0.6, 1.7, 7.4, 5.05);
     s.addChart(pres.charts.BAR, [{ name: 'Video bit rate (kb/s)', labels: ['Anamnesis', 'H.264 (picture breaks)', 'AV1, lowest it reached', 'H.265, lowest it reached'], values: [3.8, 8.5, 17.2, 23.4] }], {
-      x: 0.8, y: 1.85, w: 7.0, h: 4.4, barDir: 'bar', chartColors: [C.good, C.muted, C.warn, C.muted], showLegend: false,
+      x: 0.8, y: 1.85, w: 7.0, h: 4.4, barDir: 'bar', chartColors: [C.good, C.grey, C.warn, C.grey], showLegend: false,
       showValue: true, dataLabelPosition: 'outEnd', dataLabelFontFace: BODY, dataLabelFontSize: 12, dataLabelColor: C.ink, dataLabelFormatCode: '0.0" kb/s"',
       catAxisLabelFontFace: BODY, catAxisLabelFontSize: 12, catAxisLabelColor: C.ink, catAxisOrientation: 'maxMin',
       valAxisHidden: true, valAxisMaxVal: 30, valAxisMinVal: 0, valGridLine: { style: 'none' }, catGridLine: { style: 'none' }, barGapWidthPct: 55,
@@ -188,6 +189,35 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     });
   }
 
+  // ---------------------------------------------------------------- An outside AI as a blind judge
+  {
+    const s = pres.addSlide({ masterName: 'CONTENT' });
+    const J = JSON.parse(require('fs').readFileSync('../results/ai_judge/ai_judge.json', 'utf8')), same = J.same_answer_as_camera, over = J.chosen_over_av1;
+    header(s, 'Blind AI judge', 'An outside AI finds our picture clearer than AV1');
+    card(s, 0.6, 1.7, 7.4, 5.05);
+    s.addChart(pres.charts.BAR, [{ name: 'Read as from the camera (%)', labels: ['Camera, shown twice', 'Anamnesis, offline', 'Anamnesis, live call', 'AV1, 25 % more bytes'],
+      values: [same.camera_shown_twice, same.anamnesis_offline, same.anamnesis_live_call, same.av1].map((v) => v.all.share * 100) }], {
+      x: 0.8, y: 1.85, w: 7.0, h: 3.9, barDir: 'bar', chartColors: [C.grey, C.good, C.good, C.warn], showLegend: false,
+      showValue: true, dataLabelPosition: 'outEnd', dataLabelFontFace: BODY, dataLabelFontSize: 12, dataLabelColor: C.ink, dataLabelFormatCode: '0.0" %"',
+      catAxisLabelFontFace: BODY, catAxisLabelFontSize: 12, catAxisLabelColor: C.ink, catAxisOrientation: 'maxMin',
+      valAxisHidden: true, valAxisMaxVal: 115, valAxisMinVal: 0, valGridLine: { style: 'none' }, catGridLine: { style: 'none' }, barGapWidthPct: 55,
+      showTitle: true, title: 'Head, eyes, mouth, expression: same answer as for the camera', titleFontFace: BODY, titleFontSize: 13, titleColor: C.muted,
+    });
+    s.addText(`GPT 6.3 Astra, ${J.pictures} pictures of ${J.people} public speakers never used in training, 1,908 questions. It was not told which system drew what. AV1 always had at least as many bytes. The ranges of ours and AV1 overlap here, so this part is a draw.`, { x: 0.8, y: 5.8, w: 7.0, h: 0.8, fontFace: BODY, fontSize: 11, italic: true, color: C.muted, margin: 0, valign: 'top', isTextBox: true });
+    const p = (v) => `${+(v.share * 100).toFixed(1)} %`;
+    [
+      [p(over.anamnesis_offline.clearer_photograph), 'the clearer photograph: ours over AV1, 422 of 422 answers', 'good', 'we win'],
+      [p(over.anamnesis_offline.same_moment), 'closer to the camera\'s moment: ours over AV1 (95 % range 68.5 to 82.6)', 'good', 'we win'],
+      [p(over.anamnesis_live_call.clearer_photograph), 'the clearer photograph: our live-call network over AV1; same moment 58.9 %', 'good', 'we win'],
+    ].forEach(([n, what, kind, tag], i) => {
+      const y = 1.7 + i * 1.72;
+      card(s, 8.3, y, 4.45, 1.55);
+      s.addText(n, { x: 8.5, y: y + 0.12, w: 2.6, h: 0.72, fontFace: HEAD, fontSize: 34, bold: true, color: C.good, margin: 0, isTextBox: true });
+      chip(s, tag, kind, 11.4, y + 0.2, 1.15);
+      s.addText(what, { x: 8.5, y: y + 0.87, w: 4.1, h: 0.55, fontFace: BODY, fontSize: 12, color: C.ink, margin: 0, valign: 'top', isTextBox: true });
+    });
+  }
+
   // ---------------------------------------------------------------- Version 2 of the file
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
@@ -196,12 +226,12 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     const files = ['First version', 'New motion coder', '+ trained voice coder'];
     const layers = [
       ['Key photo', [13067, 9521, 9521], C.primary], ['Motion', [14396, 5344, 5344], C.good],
-      ['Voice', [11272, 11272, 8109], C.warn], ['Words, events, header', [2186, 951, 969], C.muted],
+      ['Voice', [11272, 11272, 8109], C.warn], ['Words, events, header', [2186, 951, 969], C.grey],
     ];
     s.addChart(pres.charts.BAR, layers.map(([name, v]) => ({ name, labels: files, values: v.map((x) => x / 1000) })), {
       x: 0.8, y: 1.85, w: 7.0, h: 4.4, barDir: 'bar', barGrouping: 'stacked', chartColors: layers.map((l) => l[2]),
       showLegend: true, legendPos: 'b', legendFontFace: BODY, legendFontSize: 12, legendColor: C.ink,
-      showValue: true, dataLabelPosition: 'ctr', dataLabelFontFace: BODY, dataLabelFontSize: 11, dataLabelColor: C.white, dataLabelFormatCode: '[>=2]0.0;""',
+      showValue: true, dataLabelPosition: 'ctr', dataLabelFontFace: BODY, dataLabelFontSize: 11, dataLabelColor: C.on, dataLabelFormatCode: '[>=2]0.0;""',
       catAxisLabelFontFace: BODY, catAxisLabelFontSize: 12, catAxisLabelColor: C.ink, catAxisOrientation: 'maxMin',
       valAxisHidden: true, valAxisMinVal: 0, valAxisMaxVal: 42, valGridLine: { style: 'none' }, catGridLine: { style: 'none' }, barGapWidthPct: 55,
       showTitle: true, title: 'Bytes in the 41 s talking clip, kB', titleFontFace: BODY, titleFontSize: 13, titleColor: C.muted,
@@ -235,7 +265,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
       s.addShape(pres.shapes.OVAL, { x, y: y + t, w, h, fill: { color: dk }, line: { type: 'none' }, shadow: i === 0 ? sh(0.3, 18, 8) : undefined });
       s.addShape(pres.shapes.RECTANGLE, { x, y: y + h / 2, w, h: t, fill: { color: dk }, line: { type: 'none' } });
       s.addShape(pres.shapes.OVAL, { x, y, w, h, fill: { color: col }, line: { color: dk, width: 0.5 } });
-      s.addText(name, { x, y, w, h, fontFace: HEAD, fontSize: 18, bold: true, color: C.white, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
+      s.addText(name, { x, y, w, h, fontFace: HEAD, fontSize: 18, bold: true, color: C.on, align: 'center', valign: 'middle', margin: 0, isTextBox: true });
       // leader line to the card
       const ly = y + h / 2;
       s.addShape(pres.shapes.LINE, { x: x + w, y: ly, w: 7.2 - (x + w), h: 0, line: { color: col, width: 1.25, dashType: 'dash' } });
@@ -345,6 +375,25 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     s.addText('Measured between two pages on one laptop, with a recorded clip as the camera. Two separate laptops with real webcams are the next test.', { x: 0.6, y: 6.4, w: 12.1, h: 0.35, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
   }
 
+  // ---------------------------------------------------------------- The lever, shared slides, the shrinker
+  {
+    const s = pres.addSlide({ masterName: 'CONTENT' });
+    header(s, 'Strong link, weak link', 'Pull the lever: video stops, the call goes on');
+    const shots = [
+      ['call_strong.jpg', 'Strong link', 'An ordinary video call. Nothing beats real pixels when there is room for them.', C.good],
+      ['call_weak.jpg', 'Lever down: 8 kb/s, 20 % lost', 'Our network draws the face within 0.9 s. It also takes over by itself when video stops arriving.', C.warn],
+      ['call_slide.jpg', 'Share a slide', 'Sent once, and again only when it changes. At 100 kb/s it appears within 1.3 s and is sharp after 4 to 7 s.', C.primary],
+    ];
+    shots.forEach(([img, t, d, col], i) => {
+      const x = 0.6 + i * 4.1;
+      card(s, x, 1.65, 3.95, 3.95);
+      s.addImage({ path: 'assets/' + img, x: x + 0.15, y: 1.8, w: 3.65, h: 2.28 });
+      s.addText([{ text: t, options: { bold: true, fontSize: 16, color: col, breakLine: true } }, { text: d, options: { fontSize: 13, color: C.ink } }], { x: x + 0.15, y: 4.3, w: 3.65, h: 1.2, fontFace: BODY, valign: 'top', margin: 0, isTextBox: true });
+    });
+    card(s, 0.6, 5.75, 12.15, 1.05);
+    s.addText([{ text: 'Shrink a talking video  ', options: { bold: true, fontSize: 16, color: C.good } }, { text: 'Our 41 s clip: 9.7 MB becomes 86.7 kB, voice included. 112 times smaller, on the device. One person facing the camera; the page says so when it finds no face.', options: { fontSize: 14, color: C.ink } }], { x: 0.85, y: 5.8, w: 11.65, h: 0.95, fontFace: BODY, valign: 'middle', margin: 0, isTextBox: true });
+  }
+
   // ---------------------------------------------------------------- First version and now
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
@@ -356,12 +405,12 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
       ['Face motion, unseen people', '2.5 to 3.3 kb/s', '0.9 to 1.2 kb/s'],
       ['Voice layer of the clip', '11.3 kB', '8.1 kB, identical voice'],
       ['Real face in a call', 'photo bent by a mesh, error 0.218', 'our own network, error 0.062'],
-      ['A call', 'both ends on one page', 'two devices, joined by a link, encrypted'],
+      ['A call', 'both ends on one page', 'two devices, by link, encrypted; video or drawn face'],
       ['Is the drawn face true?', 'checked offline', 'checked during the call'],
     ];
     s.addTable([[top('What'), top('First version'), top('Now')], ...rows.map(([a, b, c]) => [cell(a, { bold: true }), cell(b, { color: C.muted }), cell(c, { bold: true, color: C.goodTx, fill: { color: C.goodBg } })])],
       { x: 0.6, y: 1.65, w: 12.15, colW: [3.45, 3.7, 5.0], rowH: 0.62, border: { type: 'solid', pt: 0.5, color: C.line }, fill: { color: C.card } });
-    s.addText('Call error is LPIPS on 14 pairs with the same crop, lower is better. 85 automatic tests check the code and the published numbers.', { x: 0.6, y: 6.35, w: 12.15, h: 0.4, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
+    s.addText('Call error is LPIPS on 14 pairs with the same crop, lower is better. 95 automatic tests check the code and the published numbers.', { x: 0.6, y: 6.35, w: 12.15, h: 0.4, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
   }
 
   // ---------------------------------------------------------------- Generative models, privacy and safety
@@ -457,7 +506,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     ];
     uses.forEach(([t, d, ic, col], i) => {
       const x = 0.6 + i * 3.1;
-      s.addShape(pres.shapes.OVAL, { x: x + 1.0, y: 1.75, w: 0.9, h: 0.9, fill: { color: col }, line: { color: C.white, width: 2 }, shadow: sh(0.2, 6, 2) });
+      s.addShape(pres.shapes.OVAL, { x: x + 1.0, y: 1.75, w: 0.9, h: 0.9, fill: { color: col }, line: { color: C.bg, width: 2 }, shadow: sh(0.2, 6, 2) });
       s.addImage({ data: ic, x: x + 1.225, y: 1.975, w: 0.45, h: 0.45 });
       s.addText(t, { x, y: 2.8, w: 2.9, h: 0.4, fontFace: HEAD, fontSize: 16, bold: true, color: col, align: 'center', margin: 0, isTextBox: true });
       s.addText(d, { x, y: 3.4, w: 2.9, h: 0.8, fontFace: BODY, fontSize: 12, color: C.ink, align: 'center', margin: 0, isTextBox: true });
