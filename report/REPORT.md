@@ -558,6 +558,15 @@ Against the earlier bent photo, on 14 pairs with the same crop, LPIPS fell from 
 - **A way round blocked networks.** Some networks give every connection a new outside port, and then two devices cannot reach each other. After 9 s
   the call goes through the message services that introduced the two people (`relay.js`), encrypted end to end with a key from the meeting link and
   fresh random numbers from both sides. There is no ordinary video there; the drawn face, the voice and the slides fit.
+- **The drawn face does not stand still.** A normal graphics chip draws a few faces a second. Between two of them the last head is moved, turned and
+  resized by the newest motion numbers at every screen refresh (`carry.js`). If fewer than four faces arrive in 4 s, the bent photo takes over and the realistic face is tried
+  again later. Measured with both ends on one laptop: at every lever position, down to 5 kb/s with 35 % loss, the longest standstill of the picture was 0.64 s.
+  In these runs a camera frame took 0.7 to 1.4 s to the other screen.
+- **A dropped connection comes back.** When the direct connection was closed in the middle of a call, the call went on through the relay within 3 s,
+  with the photo and the networks still in place.
+- **Phones.** All networks run in threads of their own. On an emulated phone with a processor four times slower than the laptop's, the page used to block for up to
+  6.8 s while they loaded; now the longest block is about 1 s, before the face is drawn, and the longest standstill on the weak link was 0.58 s. Upright
+  pictures are shown whole. An emulated phone still uses the laptop's graphics chip, so a real phone may draw more slowly.
 
 **Tested between two computers** in different networks: this laptop in India and a cloud computer, with a recorded clip as the camera and a test tone
 as the voice. The direct connection failed, as described above, and the relay carried the call: key photo, motion, slide and voice arrived, the truth meter said
