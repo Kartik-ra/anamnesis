@@ -19,8 +19,8 @@ uses about 12 kb/s for the sound alone.
 |---|---|
 | **Live demo** (Chrome or Edge) | **[Open the website](https://kartik-ra.github.io/anamnesis/)**: test clips and a live call by link |
 | **Demo video** (2 min 10 s) | **[Watch on YouTube](https://youtu.be/aiRtYhPGnEg)** · [MP4 file](demo/demo_video.mp4?raw=true) · [all demos](demo/README.md) |
-| **Report** (30 pages) | [PDF](report/REPORT.pdf) · [Markdown](report/REPORT.md) |
-| **Slides** (17 slides) | [Anamnesis_Sacred_coders.pptx](presentation/Anamnesis_Sacred_coders.pptx) |
+| **Report** (31 pages) | [PDF](report/REPORT.pdf) · [Markdown](report/REPORT.md) |
+| **Slides** (19 slides) | [Anamnesis_Sacred_coders.pptx](presentation/Anamnesis_Sacred_coders.pptx) |
 | **System architecture** | [architecture.png](report/architecture.png) |
 | **Results** (all measured numbers) | [results/](results/README.md) |
 | **Live prototype** (runs in a browser) | [live/](live/README.md) |
@@ -34,12 +34,21 @@ uses about 12 kb/s for the sound alone.
 2 min 10 s with sound, also as an [MP4 file](demo/demo_video.mp4?raw=true). Produced by the team in Blender and Python; the
 faces, the rebuilt voice and every number are real project outputs.
 
-## A live call at 2.5 kb/s
+## A call that survives a weak link
 
-The large face is drawn by a network we trained, from one photo and a stream of small numbers. The truth meter keeps
-checking the drawing against the sender's camera: here it matches 91 %. Both ends ran on one laptop with a test clip.
+On a strong link this is an ordinary video call. **Pull the internet lever down** and, within a second, a network we trained draws
+the face from one photo and a stream of small numbers, about 1 to 4 kb/s. The same happens by itself when the video stops
+arriving. The truth meter keeps checking the drawing against the sender's camera: here it matches 88 %. Both ends ran on one
+laptop with a test clip.
 
-![Anamnesis Call: the face drawn by our network, 91 % match with the camera, 2.5 kb/s](demo/screens/live_call.jpg)
+![Anamnesis Call: the face drawn by our network, 88 % match with the camera, 1.1 kb/s](demo/screens/live_call.jpg)
+
+**Share a slide in the call.** It is sent once, and again only when it changes, and always waits behind the face.
+
+**Shrink a talking video.** Another page turns a video of one person talking into one small file and plays it beside the original.
+Our 41 s clip goes from 9.7 MB to 86.7 kB: 112 times smaller, voice included. It works for one face, not for a match or a landscape.
+
+![The shrinker: the 9.7 MB video and the face redrawn from 86.7 kB](demo/screens/shrink.jpg)
 
 **On a 4 kb/s link an ordinary call freezes; Anamnesis keeps moving.** The demo page runs both side by side. It bends the
 photo instead of using the network, so the edges are softer here.
@@ -67,6 +76,7 @@ More, with packet loss and a blurred background: [all demos, clips and voice sam
 | Public benchmark, 4 unseen speakers | **3.8 kb/s**, against 17.2 kb/s, the lowest AV1 could reach; identity 0.93 vs 0.91; DISTS 0.061 vs 0.103 |
 | Where AV1 still wins | LPIPS 0.115 vs our 0.149; PSNR 32 vs 17.6 dB (a generator redraws, it does not copy pixels) |
 | Lowest rung of the same file | the words alone, **0.18 kb/s** once a key photo and an 8 s voice sample have arrived (2.47 kb/s over the 41 s clip with them), spoken in the speaker's own voice (consent, offline, watermarked) |
+| What an outside AI judge said | GPT 6.3 Astra, blind, 212 pictures of 21 unseen people: our picture was the clearer one in **422 of 422** comparisons with AV1, which had 25 % more bytes. Head, eyes, mouth and expression were read as from the camera in 91 % of answers (AV1 88 %, camera shown twice 98 %) |
 | What viewers said | voice rated 3.75 of 5, against 4.25 for the original and 2.0 for Opus at 6 kb/s; the picture is still told apart side by side (14 of 15). A small test: 4 voice ratings, 15 picture answers |
 | Live browser call | about 2–4 kb/s for the real face, 1–4 kb/s for the cartoon modes, on a laptop without a graphics card |
 
@@ -77,11 +87,11 @@ More, with packet loss and a blurred background: [all demos, clips and voice sam
 |---|---|---|
 | 41 s talking clip, voice included | 40.9 kB (8.0 kb/s) | **23.9 kB (4.7 kb/s)**, same measured picture quality |
 | Face motion on unseen people | 2.5–3.3 kb/s | **0.9–1.2 kb/s** |
-| Calls | sender and receiver on one page | **two devices, joined by a meeting link**, encrypted |
+| Calls | sender and receiver on one page | **two devices, joined by a meeting link**, encrypted; ordinary video on a strong link, the drawn face on a weak one; shared slides |
 | Realistic face in a call | a photo bent by a mesh | **drawn by our own network**: picture error in the call (LPIPS) 0.218 → 0.062 |
 | Is the drawn face true? | checked offline by the encoder | **checked during the call** by the truth meter |
 | Under attack | – | **about 460,000 hostile messages** in the automatic tests: none crashes the call |
-| Automatic tests | – | **85**, run on Linux and Windows after every push |
+| Automatic tests | – | **95**, run on Linux and Windows after every push |
 
 </details>
 
@@ -160,7 +170,7 @@ npm run dev
 ```
 
 and open http://localhost:5173. The offline pipeline (Python 3.12) is described in [genai/README.md](genai/README.md).
-85 automatic tests run on Linux and Windows after every push.
+95 automatic tests run on Linux and Windows after every push.
 
 ## What is live and what is recorded
 
@@ -177,7 +187,9 @@ video and our voice codec are made offline.
 | Realistic face in a call | yes, drawn by our own network: 4 to 6 pictures/s with both ends on one laptop | the networks are published encrypted: our website opens them, a copy of this repository bends the key photo instead |
 | Truth meter in a call | yes: every few seconds the sender's device redraws the face from the bytes it sent and compares it with the camera; it says "not sure yet" when its checks disagree | |
 | Fault buttons in a call | yes: cut the link, send random bytes, or freeze the checked face to see whether the truth meter notices | |
-| Weak link | the brake on the data is real: packets are held back and dropped | its speed and loss are chosen in a menu, not measured on a mobile network |
+| Weak link | the brake on the data is real: packets are held back and dropped. The takeover by the drawn face also starts by itself when video stops arriving | the lever chooses speed and loss; not yet measured on a mobile network |
+| Shared slides | yes: a small version first, then a sharp one | |
+| Video shrinker | yes, on the device; it takes as long as the video lasts | its voice is Opus at 8 kb/s, not our own codec |
 | Photoreal face in the demo video | no: made offline, 2.7 s per frame on our laptop | recorded |
 | Our voice codec | no: offline pipeline; live calls use the browser's Opus | recorded |
 | Film-style cartoon | yes, with our trained network | |
