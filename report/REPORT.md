@@ -992,6 +992,24 @@ models already loaded. One call each, both ends on one laptop.
 **Safety code.** Both callers see 30 digits made from the two devices' encryption keys. If someone had swapped the invite codes
 on the way, the digits would differ. The callers have to compare them; the app cannot do it for them.
 
+### 11.9 How the models, calls and files are protected
+
+| What | How | What it stops |
+|---|---|---|
+| Our four live-face networks | AES-128-GCM, a fresh random nonce per file, the network's name bound to it. Only the `.locked` files are published (`live/scripts/lock-models.mjs`) | copying them out of the repository; a swapped or changed file does not open |
+| The introduction of two callers | AES-256-GCM with a key made by HKDF-SHA-256 from the 128-bit secret in the meeting link | the public message services reading network addresses or swapping connection keys |
+| A direct call | WebRTC's own encryption, and a 30-digit safety code made from both devices' keys | listening in between, if the callers compare the digits |
+| A call through the relay | AES-256-GCM. Each call gets its own two keys, one per direction, from the link's secret and a fresh 128-bit number of each side; every message is numbered | reading, changing or replaying a call |
+| A finished file | an optional Ed25519 signature over every byte (`genai/sign.py`) | changing a file unnoticed, for someone who has the sender's public key |
+
+**How the website opens the networks.** The key is not in the repository or its history. The site's build gets it from a protected setting on GitHub and mixes it with
+the site's own address, so the plain key is not in the page's code and a copy of the page at another address does not open the files. The browser
+opens each network in memory, with a key object that scripts cannot read back. Without the key a copy still runs, with the bent photo.
+
+**Its limit.** What a browser can open, an expert with the running page can in the end extract. The encryption prevents easy copying; it is not a perfect lock.
+Tests check that a wrong address, a swapped file and a changed byte all fail, that recorded or altered relay messages do nothing, and that the key is
+not in the page in plain form (`locked.test.js`, `relay.test.js`, `meeting.test.js`).
+
 ## 12. Compute and memory analysis
 
 ### 12.1 Where the work is
