@@ -678,6 +678,20 @@ MediaPipe, FFmpeg (libaom AV1, libopus, libx264).
 | Lip-sync offset / correlation | +40 ms (one frame) / 0.06 (camera itself: 0.12) | no sound | unclear speech |
 | Word error of decoded voice (Whisper) | 14.9 % (original microphone: 7.9 %) | no sound | unclear speech |
 
+**Do the events survive?** The brief asks for meaning and events, so we checked them directly (`genai/event_check.py`). The finder that names events for
+the sender ran on the camera frames and, separately, on the rebuilt frames, read again from the pixels. An event counts as kept if the same kind
+appears at the same time, with 0.4 s of tolerance.
+
+| Clip | Events on camera | Kept | Missed | Extra in the rebuilt video | Start time off by (median) |
+|---|---|---|---|---|---|
+| `talk` | 4 | 4 | 0 | 2 (raised eyebrows) | 0.04 s |
+| `me2` (calm) | 3 | 3 | 0 | 0 | 0.00 s |
+| `me` (stress) | 6 | 6 | 0 | 2 (raised eyebrows, a head turn) | 0.06 s |
+| **Together** | **13** | **13** | **0** | **4** | |
+
+Thirteen events are few, and the finder knows only head turns, nods, smiles and raised eyebrows. Three of the four extra events are raised eyebrows:
+the drawn brows cross the finder's threshold a little more often than the real ones.
+
 ### 10.2 Blind human evaluation
 
 The demo app has a **"Which one is real?"** test: two players, one with the camera recording and its own sound, the
@@ -1029,6 +1043,9 @@ not in the page in plain form (`locked.test.js`, `relay.test.js`, `meeting.test.
 
 ## 12. Compute and memory analysis
 
+**Speed class.** Photoreal decoder: offline. Encoder of the offline pipeline: offline. Live call, both directions: real time for motion and voice, near real
+time for the drawn face (4 to 6 pictures a second, 0.5 to 0.8 s late).
+
 ### 12.1 Where the work is
 
 The encoder is light: it reads the camera once, runs small models (motion extractor 113 MB, face detector 0.2 MB,
@@ -1141,22 +1158,8 @@ sending over a bad link to a stronger receiver, or archives that are rendered on
 3. **Adaptive voice rate**: fewer codebooks for silence and steady vowels, more for consonants.
 4. **Hands as motion, not pixels**: the repair layer (6.2) sends hand pixels; MediaPipe hand landmarks as a second motion stream would cost far less once a generator can draw hands.
 5. **Learned key-photo policy** and per-person fine-tuning (a small LoRA) for better turns.
-
-6. **Lip-reading as a check, not a channel.** Visual speech recognition maps mouth shapes (visemes) to words; it is
-   hard because several sounds share one viseme (p/b/m look the same). The recent claim that "GPT-6.3 Astra reads
-   lips" is weaker than it sounds: in the one reported test (Alex Volkov, 16 Dec 2026, a 53 s silent clip of 184
-   words) the model **alone got 15 words right (8.2 %)**, and **71.7 %** came only after adding four specialist
-   lip-reading models and cloud GPUs. These are the experimenter's own numbers, not a benchmark, and The Verge's own
-   short tests found poor results. So we do not use lip reading to carry speech: Anamnesis already has the real words
-   and voice at the sender and sends them (`WORD`, `VOIC`) for under 2.5 kb/s, which is better than any guess from
-   silent video. Where it is useful is as a **check on the decoder**: run an open lip reader (for example AV-HuBERT,
-   ICLR 2022) on the original and on the reconstruction; if it reads about as many words from both, the generated
-   mouth carries the speech. Together with the sync offset we already measure (+40 ms, section 8) this would test
-   that the mouth says the right words, not just that it moves at the right time. Any such output must be labelled
-   an estimate, and never used to claim what a person said.
-8. **Weight-space methods** (MIT CSAIL, Nov 2026: a language model reads and edits the weights of small networks). We
-   studied it for this codec. It does not improve rate or quality here; it could later make the face-token
-   prior's behaviour inspectable. Not used.
+6. **Lip reading as a check on the decoder.** An open lip reader (for example AV-HuBERT, ICLR 2022) could run on the original and on the
+   rebuilt video. If it reads about as many words from both, the drawn mouth carries the speech. Today we measure only the timing (section 8).
 
 ### 14.1 Which parts could be trained next
 
@@ -1204,6 +1207,21 @@ between two devices, with a face network we trained ourselves and a meter that c
 The ideas were borrowed across fields: analysis by synthesis from speech coding (CELP), discontinuous transmission
 and companding from telephony (DTX, G.711), dead reckoning from multiplayer games, FACS from psychology, optical flow
 from computer vision, and Shannon and Weaver's separation of the semantic and technical levels of communication.
+
+### 15.1 The problem statement's research questions, answered
+
+| Question (section 20 of the problem statement) | Our answer | Where |
+|---|---|---|
+| What is essential to keep the experience? | One sharp photo, the head and face motion, and the voice with its tone. The words alone keep who and what, but not how the person moved. | 6.1 |
+| What can be discarded? | Every other frame's pixels, room texture, camera noise, and motion too small to see. | 4, 11.2 |
+| How does size affect quality? | Motion from 1.96 down to 0.94 kb/s raises the median pose error only from 0.09° to 0.15°. A voice under 2.2 kb/s loses words: 10.9 % errors become 20.8 % at 1.1 kb/s. | 10.3, 11.2 |
+| How should key photos adapt to the scene? | Send one only when the decoder's own result drifts from the camera. The calm clips need one, the hard clip three instead of twelve. | 7 |
+| Can past and future context help? | Yes. The encoder looks up to 3 s ahead for the best key photo, and the decoder morphs from the old photo to the new one: no sudden jumps in three clips. | 7 |
+| How should motion be described? | As 69 numbers per frame, sent only when they change. Learned face tokens are better only below about 0.6 kb/s. | 4, 6.3 |
+| How much does extra metadata help? | Words and events do not sharpen the picture. They cost about 0.12 kb/s and add captions, search and the lowest level. | 4, 6.1, 6.7 |
+| Encoding or decoding: what costs more? | Drawing the picture: 317 s for a 4 s piece, against 45 s for all of the encoder except speech recognition. Recognition with the large model on a CPU adds 489 s. | 12.2 |
+| Where is the practical trade-off? | On a laptop, the small live network: 4 to 6 pictures a second at nearly LivePortrait's error on unseen people. With a graphics card, the offline decoder: 7.9 a second on a free T4. | 6.8, 12.3 |
+| Can one representation serve several decoders? | Yes: three levels of the same file, plus the cartoon and 3D characters. | 6.1, 6.4, 6.5 |
 
 ---
 
