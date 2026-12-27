@@ -1,13 +1,13 @@
 {
   "name": "anamnesis-presentation",
   "version": "1.0.0",
-  "description": "Builds Anamnesis_Sacred_coders.pptx (node build.js)",
+  "description": "Builds Anamnesis_slides.pptx (node build.js)",
   "main": "index.js",
   "scripts": {
-    "build": "node build.js && python strip_dirs.py Anamnesis_Sacred_coders.pptx"
+    "build": "node build.js && python strip_dirs.py Anamnesis_slides.pptx"
   },
   "keywords": [],
-  "author": "Team Sacred_coders",
+  "author": "The Anamnesis team",
   "license": "SEE LICENSE IN ../LICENSE",
   "type": "commonjs",
   "dependencies": {

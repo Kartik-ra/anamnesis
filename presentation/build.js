@@ -1,5 +1,5 @@
-// Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
-// Anamnesis final deck (team Sacred_coders). node build.js  ->  Anamnesis_Sacred_coders.pptx
+// Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
+// Anamnesis final deck. node build.js  ->  Anamnesis_slides.pptx
 // Palette = the live site's (each colour has one job); infographic shapes drawn natively.
 const pptxgen = require('pptxgenjs');
 const React = require('react');
@@ -20,8 +20,10 @@ const STEP_DK = [C.primaryDk, C.goodDk, C.warnDk, C.critDk];
 const pres = new pptxgen();
 pres.layout = 'LAYOUT_WIDE'; // 13.333 x 7.5
 pres.title = 'Anamnesis: send the story, not the pixels';
-pres.subject = 'Semantic media codec, Problem Statement 3';
-pres.author = 'Team Sacred_coders';
+pres.subject = 'A codec for talking-person video';
+// Names on the first and last slide: team.json, kept out of the repository.
+const T = require('fs').existsSync('team.json') ? JSON.parse(require('fs').readFileSync('team.json', 'utf8')) : { team: 'The Anamnesis team', event: '', line: '', college: '', members: [] };
+pres.author = T.team;
 pres.theme = { headFontFace: HEAD, bodyFontFace: BODY };
 
 const sh = (o = 0.18, b = 6, off = 2) => ({ type: 'outer', color: '000000', opacity: o, blur: b, offset: off, angle: 90 });
@@ -36,7 +38,7 @@ pres.defineSlideMaster({
   title: 'CONTENT',
   background: { color: C.bg },
   objects: [
-    { text: { text: 'Anamnesis  ·  Team Sacred_coders  ·  Samsung SIC GenAI Hackathon, PS3', options: { x: 0.6, y: 7.02, w: 8, h: 0.3, fontFace: BODY, fontSize: 10, color: C.muted, margin: 0 } } },
+    { text: { text: ['Anamnesis', T.team, T.event].filter(Boolean).join('  ·  '), options: { x: 0.6, y: 7.02, w: 8, h: 0.3, fontFace: BODY, fontSize: 10, color: C.muted, margin: 0 } } },
   ],
   slideNumber: { x: 12.2, y: 7.02, w: 0.6, h: 0.3, fontFace: BODY, fontSize: 10, color: C.muted, align: 'right' },
 });
@@ -74,7 +76,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
   {
     const s = pres.addSlide({ masterName: 'DARK' });
     s.background = { path: 'assets/title_hero.jpg' };
-    s.addText('SAMSUNG SIC GENAI HACKATHON  ·  PROBLEM STATEMENT 3', { x: 0.7, y: 0.6, w: 8, h: 0.3, fontFace: BODY, fontSize: 13, bold: true, color: 'F5C76B', charSpacing: 2, margin: 0, isTextBox: true });
+    s.addText(T.line, { x: 0.7, y: 0.6, w: 8, h: 0.3, fontFace: BODY, fontSize: 13, bold: true, color: 'F5C76B', charSpacing: 2, margin: 0, isTextBox: true });
     s.addText('Anamnesis', { x: 0.7, y: 1.75, w: 5.4, h: 1.15, fontFace: HEAD, fontSize: 64, bold: true, color: C.white, margin: 0, isTextBox: true });
     s.addText('Send the story, not the pixels', { x: 0.7, y: 2.9, w: 5.3, h: 0.55, fontFace: HEAD, fontSize: 25, italic: true, color: 'FFE3B0', margin: 0, isTextBox: true });
     s.addText('Video calls for links too weak for video: generative models redraw the caller from a photo and a description.', { x: 0.7, y: 3.65, w: 4.9, h: 0.75, fontFace: BODY, fontSize: 17, color: 'F3E4DA', margin: 0, valign: 'top', isTextBox: true });
@@ -83,9 +85,9 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     cap('23.9 kB', 'rebuilt by the receiver', 10.39, 'FFC857');
     s.addText([{ text: '4.7 kb/s', options: { fontSize: 18, bold: true, color: 'FFC857', breakLine: true } }, { text: '41 s, with voice', options: { fontSize: 13, color: 'F3E4DA' } }], { x: 8.45, y: 3.6, w: 2.13, h: 0.65, fontFace: BODY, align: 'center', valign: 'top', margin: 0, isTextBox: true });
     s.addText([
-      { text: 'Team Sacred_coders', options: { bold: true, color: C.white, fontSize: 18, breakLine: true } },
-      { text: 'Khushi (1DS23EI028)  ·  Inchara Swamy (1DS23EI022)  ·  Kartik Mishra (1DS24EI026)', options: { color: 'F3E4DA', breakLine: true } },
-      { text: 'Dayananda Sagar College of Engineering, Bengaluru', options: { color: 'E0CBC0' } },
+      { text: T.team, options: { bold: true, color: C.white, fontSize: 18, breakLine: true } },
+      { text: T.members.map(([n, id]) => `${n} (${id})`).join('  ·  '), options: { color: 'F3E4DA', breakLine: true } },
+      { text: T.college, options: { color: 'E0CBC0' } },
     ], { x: 0.7, y: 5.75, w: 11.5, h: 1.05, fontFace: BODY, fontSize: 15, margin: 0, paraSpaceAfter: 3, isTextBox: true });
   }
 
@@ -530,14 +532,12 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     s.addText('When the link is weak, you should not have to disappear.', { x: 0.7, y: 2.7, w: 5.4, h: 0.95, fontFace: HEAD, fontSize: 23, italic: true, color: 'FFE3B0', margin: 0, valign: 'top', isTextBox: true });
     s.addText('Questions welcome. The live demo is ready to try.', { x: 0.7, y: 3.85, w: 5.4, h: 0.4, fontFace: BODY, fontSize: 17, color: C.white, margin: 0, isTextBox: true });
     s.addText([
-      { text: 'Team Sacred_coders', options: { bold: true, fontSize: 18, breakLine: true } },
-      { text: 'Khushi  ·  1DS23EI028', options: { breakLine: true } },
-      { text: 'Inchara Swamy  ·  1DS23EI022', options: { breakLine: true } },
-      { text: 'Kartik Mishra  ·  1DS24EI026', options: { breakLine: true } },
+      { text: T.team, options: { bold: true, fontSize: 18, breakLine: true } },
+      ...T.members.map(([n, id]) => ({ text: `${n}  ·  ${id}`, options: { breakLine: true } })),
       { text: 'github.com/Kartik-ra/anamnesis', options: { color: 'FFE3B0' } },
     ], { x: 0.7, y: 4.9, w: 5.4, h: 1.85, fontFace: BODY, fontSize: 16, color: C.white, margin: 0, paraSpaceAfter: 4, valign: 'top', isTextBox: true });
   }
 
-  await pres.writeFile({ fileName: 'Anamnesis_Sacred_coders.pptx' });
-  console.log('wrote Anamnesis_Sacred_coders.pptx');
+  await pres.writeFile({ fileName: 'Anamnesis_slides.pptx' });
+  console.log('wrote Anamnesis_slides.pptx');
 })();
