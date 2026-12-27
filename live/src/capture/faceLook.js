@@ -85,6 +85,9 @@ let genderNet = null;
 async function loadGenderNet() {
   if (genderNet) return genderNet;
   const faceapi = await import('@vladmandic/face-api/dist/face-api.esm.js');
+  // On the processor: preparing a graphics chip for this one small answer froze a slow phone for 5 s.
+  await faceapi.tf.setBackend('cpu');
+  await faceapi.tf.ready();
   await faceapi.nets.ageGenderNet.loadFromUri(asset('models/face-api'));
   genderNet = faceapi.nets.ageGenderNet;
   return genderNet;
