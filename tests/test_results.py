@@ -58,6 +58,14 @@ class PublishedNumbers(unittest.TestCase):
         for n in (f"{mos['talk_anam.m4a']} of 5", f"{mos['talk_orig.m4a']} for the original", f"{mos['talk_opus6.m4a']:.1f} for Opus"):
             self.assertIn(n, text)
 
+    def test_lighter_face_stays_unused(self):
+        r = data('training/live_face_light.json')
+        self.assertEqual((r['new_0_bytes']['lpips'], r['first_stage']['lpips']), (0.1033, 0.0932))
+
+    def test_gpu_hours(self):
+        g = data('training/gpu_hours.json')
+        self.assertAlmostEqual(sum(s['session_hours'] * s['gpus'] for s in g['sessions']), g['gpu_hours_total'], places=1)
+
     def test_speed(self):
         fps = data('compute/gpu_kaggle_t4.json')['pytorch_fp16_fps_one_t4']
         with open(os.path.join(ROOT, 'README.md'), encoding='utf-8') as f:

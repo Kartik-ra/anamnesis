@@ -1,6 +1,6 @@
 {
  "what": "GPU time of the project. A session on two T4 GPUs for one hour counts as two GPU hours. Includes training, data preparation, rendering, tests and failed runs.",
- "until": "2026-12-27, 17:00 IST (one more training run was still going)",
+ "until": "2026-12-27, 20:00 IST",
  "sessions": [
   {
    "where": "Kaggle, first account, until 18 Dec",
@@ -16,7 +16,7 @@
   },
   {
    "where": "Kaggle, first account, 26 and 27 Dec",
-   "session_hours": 22.6,
+   "session_hours": 25.1,
    "gpus": 2,
    "source": "Kaggle's weekly GPU meter"
   },
@@ -45,7 +45,7 @@
    "source": "result files and their times"
   }
  ],
- "session_hours_total": 92.4,
- "gpu_hours_total": 182.1,
+ "session_hours_total": 94.9,
+ "gpu_hours_total": 187.1,
  "not_counted": "Colab sessions that left no record of their length"
 }

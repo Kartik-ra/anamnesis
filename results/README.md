@@ -32,6 +32,7 @@ Files: `public_benchmark/bench_summary_ours.json`, `public_benchmark/bench_summa
 | Live face drawer (5.0 M parameters, HDTF; 20.0 h) | 600 pictures of unseen people: LPIPS 0.0919, PSNR 25.7 dB; LivePortrait 0.0876, 25.5 dB; still photo 0.1178, 23.7 dB. On our webcam clip 0.193, still photo 0.239 | yes, live call | `training/live_face_drawer.json`, `training/live_face_webcam.json` |
 | Live motion reader (5.5 M parameters) | head angle error 0.83°, lip correlation 0.84, expression correlation 0.81 on 15,550 pictures of unseen people | yes, live call | `training/live_motion_reader.json` |
 | Detail code, 2 bytes per picture (8.0 h) | unseen people: LPIPS 0.0765, mouth 0.0742 (LivePortrait 0.0840, 0.0909). Our webcam clip: mouth 0.215, worse than 0.182 without it | optional, off | `training/live_face_detail_code.json`, `training/live_face_webcam.json` |
+| Lighter live face (1.6 M parameter drawer, 5.5 h) | unseen people: LPIPS 0.1033, mouth 0.1188 (network in use 0.0932, 0.1002; LivePortrait 0.0876, 0.0936) | no | `training/live_face_light.json` |
 | Voice to face (three networks) | lip correlation 0.265 live, 0.356 offline, 0.219 smallest, on 456 clips | no | `training/voice_to_face.json` |
 | Cartoon network (4.4 M, distilled from SD-Turbo on 10,000 FFHQ faces) | close to the teacher on 300 held-out faces; 2.6 s per cartoon in the browser | yes, live app | `training/cartoon_network_student_vs_teacher.jpg` (columns: input, ours, SD-Turbo) |
 
