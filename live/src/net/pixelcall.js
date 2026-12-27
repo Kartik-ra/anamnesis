@@ -13,6 +13,13 @@ const LADDER = [
 ];
 const rungFor = (bps) => LADDER.filter((r) => bps >= r.minBps).pop();
 
+
+// The rung's number of pixels in the shape of the source, never more than the source has: a phone held upright sends an upright picture.
+export function shaped(rung, sw, sh) {
+  const k = Math.min(1, Math.sqrt((rung.w * rung.h) / (sw * sh))), even = (x) => 2 * Math.round((x * k) / 2);
+  return { ...rung, w: even(sw), h: even(sh) };
+}
+
 export class PixelCall {
   constructor(outCanvas, link) {
     this.out = outCanvas;
@@ -108,8 +115,9 @@ export class PixelCall {
     this.bitrateBps = target;
     const r = rungFor(target);
     // Never encode more pixels than the source has.
-    const sw = (this.src && this.src.videoWidth) || 640;
-    this.rung = r.w > sw ? LADDER.filter((x) => x.w <= sw).pop() : r;
+    const sw = this.src?.videoWidth || 640, sh = this.src?.videoHeight || this.src?.height || 480, most = Math.max(sw, sh);
+    this.shape = sw + 'x' + sh;
+    this.rung = shaped(r.w > most ? LADDER.filter((x) => x.w <= most).pop() || LADDER[0] : r, sw, sh);
     this.grab.width = this.rung.w;
     this.grab.height = this.rung.h;
     try {
@@ -128,6 +136,11 @@ export class PixelCall {
     if (nowMs - this.lastCapture < 1000 / this.rung.fps) return;
     if (this.src.readyState < 2) return;
     this.lastCapture = nowMs;
+    if (this.src.videoWidth && this.shape !== this.src.videoWidth + 'x' + (this.src.videoHeight || this.src.height)) { // the phone was turned
+      const bps = this.bitrateBps / 0.9;
+      this.bitrateBps = 0;
+      this.setBitrate(bps);
+    }
     if (this.encoder.encodeQueueSize > 2) return; // encoder is behind: drop the frame
     if (this.preprocess) this.preprocess(this.gctx, this.src, this.rung.w, this.rung.h);
     else this.gctx.drawImage(this.src, 0, 0, this.rung.w, this.rung.h);
