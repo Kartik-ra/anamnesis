@@ -555,8 +555,15 @@ Against the earlier bent photo, on 14 pairs with the same crop, LPIPS fell from 
 - **Hostile callers.** The automatic tests send about 460,000 random, damaged and crafted messages to every input. All are refused or shown as an
   ordinary face; none crashes the call.
 
-Tested between two pages on one computer, with a recorded clip as the camera. A call between two separate laptops with real webcams, and across different
-networks, is still to be tested. There is no relay server, so some networks will refuse the direct connection.
+- **A way round blocked networks.** Some networks give every connection a new outside port, and then two devices cannot reach each other. After 9 s
+  the call goes through the message services that introduced the two people (`relay.js`), encrypted end to end with a key from the meeting link and
+  fresh random numbers from both sides. There is no ordinary video there; the drawn face, the voice and the slides fit.
+
+**Tested between two computers** in different networks: this laptop in India and a cloud computer, with a recorded clip as the camera and a test tone
+as the voice. The direct connection failed, as described above, and the relay carried the call: key photo, motion, slide and voice arrived, the truth meter said
+82 to 88 %, and a camera frame took 0.3 to 1.6 s to reach the other screen. The laptop sent about 45 to 55 kb/s in all, most of it packaging around small messages. The other computer
+has no graphics chip, so both sides showed the bent photo. The first try also showed that one of the two services drops everything above 10 messages a second, so small messages
+now travel together. A call between two people with real webcams is still to be tested.
 
 **A video as a call to yourself.** `live/shrink.html` feeds a recorded video to the call's sender and stores what it would send, with the voice as Opus at 8 kb/s,
 in one `.story` file; the call's receiver plays it again. Our 41 s clip goes from 9.7 MB to 86.7 kB: photo 37.8 kB, motion 15.6 kB, voice 33.2 kB; 16.9 kb/s in all, 112 times smaller. It works for one person facing the camera, and says so when it finds no
