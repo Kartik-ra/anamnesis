@@ -24,6 +24,11 @@ export class Recent {
   add(v) {
     this.list.push(v);
     if (this.list.length > this.n) this.list.shift();
+    return this.mean;
+  }
+  // Fewer than three pictures, or pictures that disagree widely, are no basis for a number.
+  get sure() { return this.list.length >= 3 && Math.max(...this.list) - Math.min(...this.list) <= 40; }
+  get mean() {
     return Math.round(this.list.reduce((a, b) => a + b, 0) / this.list.length);
   }
 }

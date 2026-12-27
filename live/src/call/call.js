@@ -13,6 +13,7 @@ import { Sender } from './sender.js';
 import { Receiver } from './receiver.js';
 import { unpackInvite } from './invite.js';
 import { DelayMeter } from './delay.js';
+import { Faults, FAULTS } from './faults.js';
 import { TruthMeter } from './truth.js';
 import { Graph } from './graph.js';
 import { readControl, videoOk } from './wire.js';
@@ -26,7 +27,7 @@ const fmt = (b) => (b >= 1e6 ? (b / 1e6).toFixed(2) + ' Mb/s' : b >= 1e4 ? Math.
 const tracker = new FaceTracker((r) => call?.sender.onTrack(r));
 const photo = new PhotoRenderer($('photoCanvas'));
 const film = new FilmAvatar($('filmCanvas'));
-const net = new FaceNet();
+const net = new FaceNet({ wantDetail: new URLSearchParams(location.search).has('detail') });
 const graph = new Graph($('graph'), $('graphNow'));
 let trackerReady = null;
 let call = null; // everything that belongs to one call
@@ -90,7 +91,8 @@ async function open() {
   c.tell = tell;
   c.peer = new Peer({ stun: !!meeting || $('stun').checked, on: { state: (s) => onState(c, s), message: (ch, d) => onMessage(c, ch, d), audio: (s) => { c.audio = new Audio(); c.audio.srcObject = s; c.audio.play().catch(() => {}); } } });
   c.delay = new DelayMeter();
-  c.truth = new TruthMeter({ tracker, net, result: (r) => showTruth(c, r), strained: () => c.receiver.mode === 'face' && c.receiver.slow > TOO_SLOW_MS });
+  c.faults = new Faults({ take: (b, now) => c.receiver.onMotion(b, now), done: (name, text) => { if (c === call) { $('faultNote').textContent = text; faultButtons(false); } } });
+  c.truth = new TruthMeter({ tracker, net, frozen: () => c.faults.frozen, result: (r) => showTruth(c, r), strained: () => c.receiver.mode === 'face' && c.receiver.slow > TOO_SLOW_MS });
   c.sender = new Sender({ tracker, link, net, truth: c.truth, note: (t) => { $('note').textContent = t; } });
   c.sender.blur = $('blur').checked;
   c.sender.onNoToon = () => { $('note').textContent = 'The cartoon network cannot run on this device; showing the 3D character instead.'; setShow('cartoon'); };
@@ -137,6 +139,8 @@ function begin(c) {
   $('wait').hidden = false;
   $('safety').textContent = '…';
   c.peer.safety().then((s) => { $('safety').textContent = s; }).catch(() => { $('safety').textContent = 'not available'; });
+  $('faultNote').textContent = '';
+  faultButtons(false);
   $('note').textContent = 'Look at the camera, mouth closed: taking your first picture…';
   $('limit').value = '0';
   applyLimit(0);
@@ -187,7 +191,7 @@ function onMessage(c, channel, data) {
     if (m.bye) finish('The other person ended the call.');
     return;
   }
-  if (typeof data === 'string') return;
+  if (typeof data === 'string' || c.faults.blocks(now)) return;
   if (channel === 'pixels') {
     if (data.length < 14 || !c.theyCompare || !videoOk(!!data[0], data.subarray(13))) return;
     c.pxLog.push([now, data.length - 13]);
@@ -205,6 +209,7 @@ function onMessage(c, channel, data) {
 function tick(c) {
   if (c !== call) return;
   const now = performance.now();
+  c.faults.tick(now);
   c.sender.tick(now, picture.video);
   c.link.pump(now);
   if (c.compare) c.pxOut.tick(now);
@@ -256,6 +261,12 @@ $('showLive').addEventListener('change', () => call && setShow($('showLive').val
 $('compare').addEventListener('change', () => call && setCompare($('compare').checked).catch(fail));
 $('limit').addEventListener('change', () => { if (call) { applyLimit(+$('limit').value); call.tell({ limit: +$('limit').value }); } });
 $('blur').addEventListener('change', async () => { if (call) { call.sender.blur = $('blur').checked; if (call.sender.blur && call.compare) await setCompare(false); if (call && call.sender.show !== 'cartoon') call.sender.setShow(call.sender.show); } });
+const faultButtons = (off) => { for (const b of document.querySelectorAll('[data-fault]')) b.disabled = off; };
+for (const b of document.querySelectorAll('[data-fault]')) b.addEventListener('click', () => {
+  if (!call?.faults.start(b.dataset.fault, performance.now())) return;
+  $('faultNote').textContent = FAULTS[b.dataset.fault].says;
+  faultButtons(true);
+});
 $('micBtn').addEventListener('click', async () => {
   const c = call;
   if (!c) return;
@@ -294,10 +305,10 @@ const rate = (log, now, ms = 2000) => {
 // The truth meter's last check: the score, and the two pictures it is about.
 function showTruth(c, r) {
   if (c !== call) return;
-  c.tell({ match: r.score });
-  c.match = { at: performance.now(), score: r.score, still: r.still };
+  if (r.sure) c.tell({ match: r.score });
+  c.match = r.sure ? { at: performance.now(), score: r.score, still: r.still } : null;
   $('truth').hidden = false;
-  $('sMatch').textContent = `${r.score} %`;
+  $('sMatch').textContent = r.sure ? `${r.score} %` : 'not sure yet';
   $('sMatch2').textContent = Number.isFinite(r.error) ? `last picture: points off by ${(100 * r.error).toFixed(1)} % of the eye distance, whole face by ${(100 * r.shift).toFixed(1)} %` : 'no face found in the drawing';
   $('sStill').textContent = r.still === null ? '' : `a photo that never moves: ${r.still} %`;
   for (const [id, from] of [['truthCam', r.camera], ['truthDrawn', r.drawn]]) $(id).getContext('2d').drawImage(from, 0, 0, 192, 192);

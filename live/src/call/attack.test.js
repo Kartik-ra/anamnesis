@@ -3,13 +3,13 @@
 // messages that have been changed or cut, and with crafted ones. The rule: refuse it, never crash, never grow.
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { packPhoto, packSample, packLook, unpack, roundPoints, motionOk, readControl, videoOk, Inbox } from './wire.js';
+import { packPhoto, packSample, packLook, unpack, roundPoints, motionOk, splitMotion, readControl, videoOk, Inbox } from './wire.js';
 import { packInvite, unpackInvite } from './invite.js';
 import { Meeting, newSecret } from './meeting.js';
 import { Frames } from './board.js';
 import { DelayMeter } from './delay.js';
 import { PHOTO } from '../codec/photoProfile.js';
-import { FACE } from '../codec/faceProfile.js';
+import { FACE, unpackDetail } from '../codec/faceProfile.js';
 import { AVATAR } from '../codec/schema.js';
 import { SemanticEncoder } from '../codec/encoder.js';
 import { SemanticDecoder } from '../codec/decoder.js';
@@ -40,6 +40,22 @@ test('300,000 hostile motion packets: the face stays a face', () => {
     }
   }
   assert.ok(used > 1000); // well-formed lies are played, but only ever as a face
+});
+
+test('100,000 hostile messages with detail: whatever is accepted is a real packet and an allowed code', () => {
+  const enc = new SemanticEncoder({ profile: FACE }), real = [];
+  for (let k = 0; k < 200; k++) { const p = enc.step(Float32Array.from(FACE.REST, (v, i) => v + 0.2 * Math.sin(k * 0.3 + i)), k * 80); if (p) real.push(Uint8Array.from([5, ...p, rnd(256), rnd(256)])); }
+  let used = 0;
+  for (let k = 0; k < 100_000; k++) {
+    const m = splitMotion(k % 2 ? change(real[rnd(real.length)]) : bytes(rnd(92)));
+    if (!m) continue;
+    assert.ok(motionOk(m.packet));
+    if (!m.detail) continue;
+    used++;
+    assert.equal(m.detail.length, 2);
+    unpackDetail(m.detail).forEach((v, i) => assert.ok(v >= 0 && v <= (i < 4 ? 7 : i === 4 ? 15 : 0)));
+  }
+  assert.ok(used > 1000);
 });
 
 const jpeg = Uint8Array.from({ length: 3000 }, (_, i) => [0xff, 0xd8, 0xff, 0xc0, 0, 17, 8, 480 >> 8, 480 & 255, 640 >> 8, 640 & 255][i] ?? (i * 7) & 255);

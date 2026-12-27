@@ -12,7 +12,7 @@ import { decodeLook } from '../capture/faceLook.js';
 import { xyOf } from '../capture/frames.js';
 import { personMask, cutout, cleanPlate, bodyLayer } from '../render/compose.js';
 import { T_I_FULL } from '../codec/packet.js';
-import { Inbox, unpack, motionOk, M_PHOTO, M_SAMPLE, M_LOOK } from './wire.js';
+import { Inbox, unpack, splitMotion, M_PHOTO, M_SAMPLE, M_LOOK } from './wire.js';
 
 const SMOOTH_MS = 2000 / 34; // how far the decoder's spring (stiffness 34) trails behind a steady movement
 const LIDS = [160, 159, 158, 387, 386, 385].map((k) => GLOBAL_CHANNELS + 2 * KEYPOINTS.indexOf(k) + 1);
@@ -103,22 +103,27 @@ export class Receiver {
     }
   }
 
+  // True if the message was used.
   onMotion(b, now) {
-    const p = b.subarray(1), epoch = b[0];
-    if (!motionOk(p)) return;
-    if (epoch !== 0 && epoch !== this.base?.epoch) return; // about a picture that is not on the screen
+    const m = splitMotion(b);
+    if (!m) return false;
+    const { packet: p, epoch } = m;
+    if (epoch !== 0 && epoch !== this.base?.epoch) return false; // about a picture that is not on the screen
     const id = (p[0] >> 4) & 7;
-    if (epoch === 0 ? id !== AVATAR.id : id !== PHOTO.id && !(id === FACE.id && this.base.ready)) return;
+    if (epoch === 0 ? id !== AVATAR.id : id !== PHOTO.id && !(id === FACE.id && this.base.ready)) return false;
     if (epoch !== this.epoch || id !== this.shows) {
       // A new picture: motion starts again from a full packet, asked for again if it was lost.
-      if ((p[0] & 7) !== T_I_FULL) { if (now - (this.asked || 0) > 300) { this.asked = now; this.reply({ resync: 1 }); } return; }
+      if ((p[0] & 7) !== T_I_FULL) { if (now - (this.asked || 0) > 300) { this.asked = now; this.reply({ resync: 1 }); } return false; }
       this.epoch = epoch;
       this.shows = id;
+      this.detail = null;
       this.decoder.profile = null;
       this.decoder.predictor = null;
     }
     this.decoder.onPacket(p, now);
+    if (m.detail && this.decoder.lastSeq === p[1]) this.detail = m.detail; // not from a packet that was overtaken
     this.delay?.packet(this.decoder.unwrap.last);
+    return true;
   }
 
   get mode() { return this.epoch === null ? null : this.epoch === 0 ? 'film' : this.shows === FACE.id ? 'face' : 'photo'; }
@@ -141,7 +146,7 @@ export class Receiver {
   async drawFace(v, shown) {
     const b = this.base;
     if (this.net.busy || !b?.ready || b.epoch !== this.epoch) return;
-    if (!(await this.net.draw(v).catch((e) => { console.warn('face drawer', e); return false; })) || this.closed || this.base !== b) return;
+    if (!(await this.net.draw(v, this.detail).catch((e) => { console.warn('face drawer', e); return false; })) || this.closed || this.base !== b) return;
     const c = this.face, box = (b.box ||= faceBox(b.L3, b.W, b.H));
     if (c.width !== b.W || c.height !== b.H) { c.width = b.W; c.height = b.H; }
     const g = c.getContext('2d');

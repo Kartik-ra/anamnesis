@@ -3,6 +3,7 @@
 //
 //   motion channel    epoch (1 B) then one motion packet. The epoch names the key photo the numbers
 //                     refer to, so a packet for a picture the receiver does not have is never used.
+//                     A packet for the realistic face may end with two bytes of detail (faceProfile.js).
 //   picture channel   messages cut into chunks: flag (1 B: 1 = last chunk, 2 = forget this message,
 //                     3 = a whole small message that may overtake a picture) then bytes
 //     PHOTO   key photo: size, 478 face points (x, y, z), JPEG
@@ -12,7 +13,7 @@
 import { PHOTO } from '../codec/photoProfile.js';
 import { getProfile } from '../codec/profile.js';
 import '../codec/schema.js';
-import '../codec/faceProfile.js';
+import { FACE, DETAIL_BYTES } from '../codec/faceProfile.js';
 import { HEADER_BYTES, T_P_PAIRS, T_P_MASK, T_I_FULL } from '../codec/packet.js';
 
 export const M_PHOTO = 1, M_SAMPLE = 2, M_LOOK = 3;
@@ -147,6 +148,15 @@ export function motionOk(b) {
     return b.length === HEADER_BYTES + P.maskBytes + n;
   }
   return false;
+}
+
+// { epoch, packet, detail } of one message on the motion channel, or null if it is not a valid one.
+// A packet's own length is known from its first bytes, so two bytes more can only be the detail code.
+export function splitMotion(b) {
+  const p = b.subarray(1), cut = p.length - DETAIL_BYTES;
+  if (motionOk(p)) return { epoch: b[0], packet: p, detail: null };
+  if (cut > 0 && ((p[0] >> 4) & 7) === FACE.id && motionOk(p.subarray(0, cut))) return { epoch: b[0], packet: p.subarray(0, cut), detail: p.slice(cut) };
+  return null;
 }
 
 // Sender: sends pictures a chunk at a time, only when the link has nothing more urgent to carry,

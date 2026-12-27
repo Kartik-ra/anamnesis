@@ -5,6 +5,7 @@ import { SemanticEncoder } from '../codec/encoder.js';
 import { AVATAR, BLENDSHAPES, POSE_OFFSET } from '../codec/schema.js';
 import { PHOTO, STABLE } from '../codec/photoProfile.js';
 import { FACE, faceBox } from '../codec/faceProfile.js';
+import { T_I_FULL } from '../codec/packet.js';
 import { PhotoModel } from '../codec/photoModel.js';
 import { MAX_SAMPLES, ADD_DISTANCE, nearestSample, quantizeValues } from '../codec/samples.js';
 import { avatarValues } from '../capture/face.js';
@@ -16,6 +17,7 @@ import { Outbox, packPhoto, packSample, packLook, roundPoints } from './wire.js'
 
 const JAW = BLENDSHAPES.indexOf('jawOpen');
 const SEND_HZ = 12;
+const DETAIL_MS = 200; // a detail code of this age is still nearly as good as a new one (measured), so the network rests in between
 const STAND_IN_MS = 1500; // no picture there by then: a drawn character appears first
 
 export class Sender {
@@ -64,6 +66,8 @@ export class Sender {
     this.active.box = faceBox(this.active.L3, this.active.W, this.active.H);
     this.values = null;
     this.encoder.setProfile(FACE);
+    this.detail = this.lastDetail = null;
+    this.net.setOwn(this.active.frame, this.active.box).catch((e) => console.warn('detail', e));
   }
 
   // The receiver could not keep up after all: back to the bent photo.
@@ -151,10 +155,17 @@ export class Sender {
   async readFace(r, id) {
     if (this.reading || !r.snapshot) return;
     this.reading = true;
-    const taken = this.tracker.taken, proof = this.proof(r, id);
+    const taken = this.tracker.taken, proof = this.proof(r, id), now = performance.now();
+    const picture = this.net.canDetail && now - (this.detailAt || 0) > DETAIL_MS ? this.net.look(this.snap, id.box) : null;
     try {
       const { v } = await this.net.read(this.snap, id.box);
       if (this.active === id) this.see(v, taken, proof);
+      // Motion never waits for the detail code: it leaves with the next packet.
+      if (picture) {
+        this.detailAt = now;
+        const code = await this.net.detail(picture, v);
+        if (this.active === id && id.box) this.detail = code;
+      }
     } catch (e) {
       console.warn('face reader', e);
     } finally {
@@ -198,7 +209,7 @@ export class Sender {
       const model = new PhotoModel(L3, W, H), epoch = (this.epoch = (this.epoch % 255) + 1);
       this.outbox.cancelWaiting(); // samples of the old picture
       const msg = packPhoto({ epoch, W, H, L3, jpeg: bytes });
-      this.next = { epoch, model, W, H, L3, sent: [{ values: quantizeValues(model.measure(L3)) }], far: 0, lastAdd: performance.now() };
+      this.next = { epoch, model, W, H, L3, frame, sent: [{ values: quantizeValues(model.measure(L3)) }], far: 0, lastAdd: performance.now() };
       this.lastPhoto = performance.now();
       this.farSince = 0;
       this.outbox.push(msg);
@@ -272,7 +283,10 @@ export class Sender {
       const p = this.encoder.step(this.values, Math.round(now - this.t0));
       this.age = 0.9 * (this.age ?? now - this.taken) + 0.1 * (now - this.taken); // camera frame to packet
       if (p) {
-        const b = new Uint8Array(1 + p.length);
+        // The two bytes leave when they are new, and with every full packet in case they were lost.
+        const d = this.encoder.profile === FACE && (this.detail || ((p[0] & 7) === T_I_FULL && this.lastDetail)) || null;
+        const b = new Uint8Array(1 + p.length + (d?.length || 0));
+        if (d) { b.set(d, 1 + p.length); this.lastDetail = d; this.detail = null; }
         b[0] = this.encoder.profile === AVATAR ? 0 : this.active.epoch;
         b.set(p, 1);
         this.motionBytes = (this.motionBytes || 0) + b.length;

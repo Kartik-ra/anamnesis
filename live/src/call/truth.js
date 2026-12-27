@@ -17,8 +17,9 @@ export class TruthMeter {
   // strained(): true while the call needs the whole device; then nothing is checked.
   // result({ score, error, shift, still, camera, drawn }): after every check. score and still are means of the last five;
   // still is what the key photo alone would get, never moving.
-  constructor({ tracker, net, result, strained = () => false }) {
-    Object.assign(this, { tracker, result, strained, last: performance.now(), ours: new Recent(), theirs: new Recent() });
+  // frozen(): true while the second receiver is held still on purpose, to test the meter.
+  constructor({ tracker, net, result, strained = () => false, frozen = () => false }) {
+    Object.assign(this, { tracker, result, strained, frozen, last: performance.now(), ours: new Recent(), theirs: new Recent() });
     const canvas = document.createElement('canvas');
     this.photo = new PhotoRenderer(canvas);
     this.photo.renderer.setPixelRatio(1);
@@ -44,7 +45,7 @@ export class TruthMeter {
     if (this.closed) return;
     if (p.motion) {
       this.kind = (p.motion[1] >> 4) & 7;
-      this.mirror.onMotion(p.motion, now);
+      if (!this.frozen()) this.mirror.onMotion(p.motion, now);
     }
     else this.mirror.onPicture(p.picture);
     if (this.shot?.packet && this.shot.packet === p.motion) this.check();
@@ -67,7 +68,7 @@ export class TruthMeter {
       drawn.height = b.H;
       const g = drawn.getContext('2d');
       if (d.profile === FACE) {
-        if (!(await this.net.draw(v))) return;
+        if (!(await this.net.draw(v, m.detail))) return;
         g.drawImage(b.picture, 0, 0);
         g.drawImage(this.net.out.canvas, box.x, box.y, box.side, box.side);
       } else {
@@ -91,7 +92,7 @@ export class TruthMeter {
       if (this.closed) return;
       const m1 = B ? compareFaces(A, B) : { error: Infinity, shift: 0 }; // no face in the drawing: no match at all
       const still = this.key ? this.theirs.add(matchScore(compareFaces(A, this.key).error)) : null;
-      this.result({ score: this.ours.add(matchScore(m1.error)), ...m1, still, camera, drawn: mine });
+      this.result({ score: this.ours.add(matchScore(m1.error)), ...m1, sure: this.ours.sure, still, camera, drawn: mine });
     } catch (e) {
       console.warn('truth meter', e);
     } finally {

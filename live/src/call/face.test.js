@@ -3,10 +3,11 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { FACE, faceBox, facePoints } from '../codec/faceProfile.js';
+import { FACE, faceBox, facePoints, packDetail, unpackDetail } from '../codec/faceProfile.js';
 import { SemanticEncoder } from '../codec/encoder.js';
 import { SemanticDecoder } from '../codec/decoder.js';
-import { motionOk } from './wire.js';
+import { motionOk, splitMotion } from './wire.js';
+import { PHOTO } from '../codec/photoProfile.js';
 import { DelayMeter } from './delay.js';
 
 const py = JSON.parse(readFileSync(new URL('./faceCheck.json', import.meta.url))); // written by the Python code
@@ -41,6 +42,27 @@ test('the 69 numbers travel through packets', () => {
   const want = at(59);
   assert.ok(out.length === 69 && bytes > 0);
   for (let i = 0; i < 69; i++) assert.ok(Math.abs(out[i] - want[i]) < (i < 3 ? 1.5 : i < 6 ? 0.03 : 0.012), `number ${i}: ${out[i]} ${want[i]}`);
+});
+
+test('two detail bytes travel behind a face packet and cannot be mistaken for anything else', () => {
+  const code = [7, 0, 5, 2, 15, ...new Array(10).fill(3)], two = packDetail(code);
+  assert.deepEqual([...unpackDetail(two)].slice(0, 5), code.slice(0, 5));
+  assert.deepEqual([...unpackDetail(packDetail([99, -4, NaN, 2.6, 16]))].slice(0, 5), [7, 0, 0, 3, 15]); // never outside its range
+  const join = (p, ...tail) => Uint8Array.from([9, ...p, ...tail]);
+  const enc = new SemanticEncoder({ profile: FACE }), v = Float32Array.from(py.v), kinds = new Set();
+  for (let k = 0; k < 40; k++) {
+    for (let i = k % 7; i < 69; i += 1 + (k % 30)) v[i] += (i < 3 ? 3 : 0.03) * (k % 2 ? 1 : -1);
+    const p = enc.step(v, k * 90);
+    if (!p) continue;
+    kinds.add(p[0] & 7);
+    assert.equal(splitMotion(join(p)).detail, null);
+    const m = splitMotion(join(p, ...two));
+    assert.deepEqual([m.epoch, [...m.packet], [...m.detail]], [9, [...p], [...two]]);
+    for (const bad of [[1], [1, 2, 3]]) assert.equal(splitMotion(join(p, ...bad)), null);
+  }
+  assert.equal(kinds.size, 3); // full, pairs and mask packets were all tried
+  const photo = new SemanticEncoder({ profile: PHOTO }).step(PHOTO.REST, 0);
+  assert.equal(splitMotion(join(photo, ...two)), null); // only the realistic face has detail
 });
 
 test('the delay meter finds the delay although the two clocks differ', () => {

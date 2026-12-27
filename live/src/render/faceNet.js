@@ -1,21 +1,28 @@
 // Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
-// The realistic live face: three small networks that we train to copy LivePortrait (kaggle/realtime).
+// The realistic live face: small networks trained by us (kaggle/realtime).
 //   motion_fast   sender: a camera picture -> 69 motion numbers. The receiver runs it once, on the key photo.
-//   face_photo    receiver, once per key photo: what the face looks like
-//   face_draw     receiver, every picture: the photo's face with the new motion
+//   detail_photo  receiver, once per key photo: what the face looks like
+//   detail_draw   receiver, every picture: the photo's face with the new motion and the detail code
+//   detail_write  sender, five times a second: two bytes about teeth, creases and light
+// The detail networks are an experiment, on with call.html?detail: closer to the camera on studio video, but softer than
+// face_photo and face_draw on our own webcam clip (results/training/live_face_webcam.json). So those two are the normal choice.
 // Without the network files, or without WebGPU, the call uses the bent photo (photoRenderer.js) instead.
 
 import { asset } from '../base.js';
 import { ort, inTurn, fileExists } from './ort.js';
-import { facePoints } from '../codec/faceProfile.js';
+import { facePoints, packDetail, unpackDetail } from '../codec/faceProfile.js';
 
-const FILES = { reader: 'motion_fast', encoder: 'face_photo', drawer: 'face_draw', stitch: 'stitching' };
+const FIRST = { reader: 'motion_fast', encoder: 'face_photo', drawer: 'face_draw', stitch: 'stitching' };
+const BEST = { ...FIRST, encoder: 'detail_photo', drawer: 'detail_draw', writer: 'detail_write' };
 const S = 512, R = 256, EDGE = 40; // drawn square, square that is read, soft border in pixels
 export const TOO_SLOW_MS = 250;
 
 const canvas = (w, h) => Object.assign(document.createElement('canvas'), { width: w, height: h });
 
 export class FaceNet {
+  // wantDetail: use the experimental networks with the detail code.
+  constructor({ wantDetail = false } = {}) { this.wantDetail = wantDetail; }
+
   // canRead: this device can send the 69 numbers. ready: it can also draw the face fast enough.
   // Resolves to ready.
   load() {
@@ -26,7 +33,10 @@ export class FaceNet {
   async open() {
     if (!navigator.gpu) return false;
     const url = (n) => asset(`models/${n}.onnx`);
-    for (const n of Object.values(FILES)) if (!(await fileExists(url(n)))) return false;
+    const there = async (set) => (await Promise.all(Object.values(set).map((n) => fileExists(url(n))))).every(Boolean);
+    const FILES = this.wantDetail && (await there(BEST)) ? BEST : (await there(FIRST)) ? FIRST : null;
+    if (!FILES) return false;
+    this.detailed = FILES === BEST;
     const gpu = { executionProviders: ['webgpu'] };
     const make = (n, o) => inTurn(() => ort.InferenceSession.create(url(n), o));
     this.reader = await make(FILES.reader, gpu);
@@ -37,6 +47,11 @@ export class FaceNet {
     this.encoder = await make(FILES.encoder, { ...gpu, preferredOutputLocation: 'gpu-buffer' });
     this.drawer = await make(FILES.drawer, gpu);
     this.stitch = await make(FILES.stitch, { executionProviders: ['wasm'] });
+    if (this.detailed) {
+      this.writer = await make(FILES.writer, gpu);
+      this.view = canvas(S, S).getContext('2d', { willReadFrequently: true });
+      this.canDetail = !!this.own;
+    }
     this.big = canvas(S, S).getContext('2d', { willReadFrequently: true });
     this.out = canvas(S, S).getContext('2d');
     this.image = this.out.createImageData(S, S);
@@ -88,6 +103,38 @@ export class FaceNet {
     return { v: r.motion.data, kp: r.kp.data };
   }
 
+  // This device's own key photo, as the other side has it: the detail code is written relative to it.
+  async setOwn(source, box) {
+    this.canDetail = false;
+    const { v, kp } = await this.read(source, box);
+    this.own = { photo: this.pixels(canvas(S, S).getContext('2d'), source, box, S), kp, ks: facePoints(v, kp) };
+    this.canDetail = !!this.writer;
+  }
+
+  // A copy of the camera's face, taken at once: the camera moves on while the networks work.
+  look(source, box) { return this.pixels(this.view, source, box, S); }
+
+  // The two bytes for this camera picture and its motion numbers.
+  async detail(camera, v) {
+    const { photo, kp, ks } = this.own, t0 = performance.now();
+    const code = await inTurn(async () => {
+      const t = (x) => new ort.Tensor('float32', x, [1, 21, 3]);
+      return (await this.writer.run({ camera, photo, ks: t(ks), kd: t(await this.keepAttached(ks, facePoints(v, kp))) })).code.data;
+    });
+    this.writeMs = performance.now() - t0;
+    return packDetail(code);
+  }
+
+  // LivePortrait's own small network: keeps neck and shoulders attached. Changes kd.
+  async keepAttached(ks, kd) {
+    const both = new Float32Array(126);
+    both.set(ks);
+    both.set(kd, 63);
+    const d = (await this.stitch.run({ [this.stitch.inputNames[0]]: new ort.Tensor('float32', both, [1, 126]) }))[this.stitch.outputNames[0]].data;
+    for (let i = 0; i < 63; i++) kd[i] += d[i] + (i % 3 < 2 ? d[63 + (i % 3)] : 0);
+    return kd;
+  }
+
   async setPhoto(source, box) {
     const { v, kp } = await this.read(source, box);
     const cpu = this.pixels(this.big, source, box, S);
@@ -107,20 +154,20 @@ export class FaceNet {
   }
 
   // Draws the photo's face with this motion into this.out. Resolves to false if a picture is still being drawn.
-  async draw(v) {
+  // detail: the two bytes that came with it, or null.
+  async draw(v, detail = null) {
     if (this.busy || !this.photo) return false;
     this.busy = true;
     const t0 = performance.now();
     try {
-      const kd = facePoints(v, this.kp), both = new Float32Array(126);
-      both.set(this.ks);
-      both.set(kd, 63);
+      const more = this.detailed && {
+        code: new ort.Tensor('float32', detail ? unpackDetail(detail) : new Float32Array(15), [1, 15]),
+        have: new ort.Tensor('float32', new Float32Array([detail ? 1 : 0, 0, 0]), [1, 3]),
+      };
       const frame = await inTurn(async () => {
-        // LivePortrait's own small network: keeps neck and shoulders attached.
-        const d = (await this.stitch.run({ [this.stitch.inputNames[0]]: new ort.Tensor('float32', both, [1, 126]) }))[this.stitch.outputNames[0]].data;
-        for (let i = 0; i < 63; i++) kd[i] += d[i] + (i % 3 < 2 ? d[63 + (i % 3)] : 0);
+        const kd = await this.keepAttached(this.ks, facePoints(v, this.kp));
         const t = (x) => new ort.Tensor('float32', x, [1, 21, 3]);
-        return this.photo && (await this.drawer.run({ ...this.photo, ks: t(this.ks), kd: t(kd) })).frame.data;
+        return this.photo && (await this.drawer.run({ ...this.photo, ks: t(this.ks), kd: t(kd), ...more })).frame.data;
       });
       if (!frame) return false;
       const px = this.image.data, k = S * S;

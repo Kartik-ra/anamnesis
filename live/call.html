@@ -143,7 +143,11 @@
         <figure><canvas id="truthCam" width="192" height="192"></canvas><figcaption>Your camera</figcaption></figure>
         <figure><canvas id="truthDrawn" width="192" height="192"></canvas><figcaption>What they see</figcaption></figure>
         <div class="nums"><div class="ours"><span>Truth meter</span><b id="sMatch">–</b><span id="sStill"></span><span id="sMatch2"></span></div></div>
-        <p class="note">Every few seconds this device redraws one picture from the bytes it sent and compares 478 face points with your camera: expression, head angle and size. 100 % means every point is in place; 0 % means they are off by a tenth of the distance between your eyes. The score is the mean of the last five checks. It checks the drawing, not who is sitting at the camera.</p>
+        <p class="note">Every few seconds this device redraws one picture from the bytes it sent and compares 478 face points with your camera: expression, head angle and size. 100 % means every point is in place; 0 % means they are off by a tenth of the distance between your eyes. The score is the mean of the last five checks; with fewer than three, or when they disagree widely, it says so instead. It checks the drawing, not who is sitting at the camera.</p>
+      </div>
+      <div class="stack">
+        <div class="row" role="group" aria-label="Try a fault"><button data-fault="cut">Cut the link for 3 s</button><button data-fault="junk">Send random bytes</button><button data-fault="freeze">Freeze the checked face</button></div>
+        <p class="note">Break it on purpose. <span id="faultNote" role="status"></span></p>
       </div>
       <div><p class="note">Safety code. Read it aloud to each other: the same digits on both screens mean nobody sits between you.</p><span id="safety">–</span></div>
       <p class="note">Link quality limits the picture data only; internet headers come on top. Your voice uses the browser's own Opus codec (up to 16 kb/s) and is not slowed by it. The Anamnesis voice codec needs the offline pipeline.</p>

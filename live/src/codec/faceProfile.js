@@ -27,6 +27,21 @@ export function faceBox(L3, W, H) {
   return { x: at((x0 + x1) / 2, W), y: at((y0 + y1) / 2 - 0.06 * side, H), side };
 }
 
+// The detail code: two bytes that say what the 69 numbers cannot, such as teeth, creases and light.
+// Four numbers from 0 to 7 and one from 0 to 15, written by a network at the sender (kaggle/realtime/realface.py).
+export const DETAIL_BYTES = 2;
+const DETAIL_BITS = [3, 3, 3, 3, 4];
+export function packDetail(code) {
+  let w = 0, at = 0;
+  DETAIL_BITS.forEach((n, i) => { w |= Math.max(0, Math.min((1 << n) - 1, Math.round(code[i]) || 0)) << at; at += n; });
+  return new Uint8Array([w & 255, w >> 8]);
+}
+export function unpackDetail(b, out = new Float32Array(15)) {
+  let w = b[0] | (b[1] << 8);
+  DETAIL_BITS.forEach((n, i) => { out[i] = w & ((1 << n) - 1); w >>= n; });
+  return out;
+}
+
 const RAD = Math.PI / 180;
 // Motion numbers and the key photo's 21 points -> where those points are now (as fastface.py's keypoints()).
 export function facePoints(v, kp, out = new Float32Array(63)) {
