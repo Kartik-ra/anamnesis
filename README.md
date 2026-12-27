@@ -109,7 +109,7 @@ Three things pixels cannot do:
 
 ## What we trained
 
-**23 finished training runs, about 180 GPU hours, 7 models in use.** All on free Kaggle and Colab GPUs, with public data only;
+**24 finished training runs, about 187 GPU hours, 7 models in use.** All on free Kaggle and Colab GPUs, with public data only;
 no recording of the team was uploaded. The hours count each GPU of a pair and include data preparation, tests and failed
 runs ([how they add up](results/training/gpu_hours.json)).
 
@@ -130,6 +130,7 @@ runs ([how they add up](results/training/gpu_hours.json)).
 | **Live face network** (5.0 M parameters, 20.0 h, 142,554 steps) | draws the realistic face in the browser. 600 pictures of unseen people: LPIPS 0.0919, against 0.0876 for LivePortrait and 0.1178 for a still photo, with a drawer of 15 MB instead of 421 MB. It learned by copying LivePortrait | **yes, live call** |
 | **Live motion reader** (5.5 M parameters) | reads the motion from the camera: head angle within 0.83°, lip correlation 0.84 on unseen people; 22 MB instead of 113 MB | **yes, live call** |
 | Detail code (8.0 h, 52,881 steps): 2 extra bytes per picture | public video of unseen people: LPIPS 0.0765, better than LivePortrait's 0.0840. On our own webcam clip the mouth got softer (0.215 against 0.182) | optional, off by default |
+| Lighter live face (5.5 h, 26,732 steps): a drawer of 6.4 MB instead of 15 MB | on unseen people LPIPS 0.1033, against 0.0932 for the network in use on the same pictures; softer mouth | no |
 | Voice to face: three networks | lip correlation 0.27 live, 0.36 offline: too weak | no |
 | Face tokens v1: motion tokenizer (residual vector quantiser) + transformer prior | motion 0.12–0.5 kb/s instead of 2.09; works on unseen people; expressions less accurate | replaced by v3 (still the one in the public benchmark) |
 | Face tokens v2: pose kept in the classic codec, bigger model | head angle fixed; expressions got worse | no; a loader bug left it only a handful of clips, replaced by v3 |
@@ -138,8 +139,8 @@ runs ([how they add up](results/training/gpu_hours.json)).
 | Dropped or research only: priors for FocalCodec (3 runs), a voice-decoder tuning (2), picture refiners (2), a bigger face-token model | FocalCodec with our prior is level with P2PSynCodec at 42 % less data; the other three gave no gain | no, reported in [results/](results/README.md) |
 | Cartoon network: 4.4 M U-Net distilled from SD-Turbo | film-style cartoon in 2.6 s in the browser instead of 9 s plus a helper | yes, live app |
 
-One more run failed: a lighter face network broke down after 1,841 steps because of number overflow. We found the cause and
-fixed the training code.
+The first attempt at the lighter face failed after 1,841 steps because of number overflow. We found the cause, fixed the
+training code and ran it again.
 
 </details>
 
