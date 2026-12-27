@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Face tokens with people held out. Input: motion tracks (.npz, 69 numbers per frame at 25 fps) of public clips.
 
   python face_job.py train <v3|v4>    tokenizer, then its entropy model

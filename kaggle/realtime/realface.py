@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Second stage of the face drawer: it learns from real camera frames, and from a few bytes of detail per picture.
 
 The first stage (fastface.py) copied LivePortrait's pictures. Here the target is the camera itself. The 69 motion numbers

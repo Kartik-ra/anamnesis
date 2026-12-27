@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Turns the trained networks into the smaller, faster files the live call loads (16-bit weights, inputs stay 32-bit).
 
   python kaggle/realtime/for_browser.py <folder with the .onnx files> [output folder, default live/public/models]

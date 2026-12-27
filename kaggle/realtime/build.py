@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Writes one Kaggle notebook per job from fastface.py.  usage: python build.py"""
 import json
 import os

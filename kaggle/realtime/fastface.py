@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Three small networks that make the realistic call fast enough for a laptop. Public talking-head clips only (HDTF).
 
   face    draws the frame: key photo + 21 key points -> 512x512 picture. Copies LivePortrait's generator (421 MB).
