@@ -1,4 +1,4 @@
-# Publishes the demo site: the demo video page, and the live app under /live/.
+# Publishes the demo site: the demo page with the test clips, and the live call at call.html.
 # GitHub Pages is only available once the repository is public, so it waits for that.
 name: site
 on:
@@ -29,22 +29,19 @@ jobs:
           cache-dependency-path: live/package-lock.json
       - run: npm ci
         working-directory: live
+      - name: The key of the face networks must be there
+        run: test -n "$KEY"
+        env:
+          KEY: ${{ secrets.ANAMNESIS_FACE_KEY }}
       - run: npm run build
         working-directory: live
         env:
-          ANAMNESIS_BASE: /${{ github.event.repository.name }}/live/
-      - name: Put the site together
-        run: |
-          mkdir -p site/demo/screens site/report site/presentation
-          cp index.html site/
-          cp demo/demo_video.mp4 site/demo/
-          cp demo/screens/demo_video_poster.jpg site/demo/screens/
-          cp report/REPORT.pdf site/report/
-          cp presentation/Anamnesis_Sacred_coders.pptx site/presentation/
-          cp -r live/dist site/live
+          ANAMNESIS_BASE: /${{ github.event.repository.name }}/
+          ANAMNESIS_ORIGIN: https://${{ github.repository_owner }}.github.io
+          ANAMNESIS_FACE_KEY: ${{ secrets.ANAMNESIS_FACE_KEY }}
       - uses: actions/configure-pages@v5
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: site
+          path: live/dist
       - id: deploy
         uses: actions/deploy-pages@v4
