@@ -19,7 +19,7 @@ Open http://localhost:5173, choose a test clip (or your webcam) and press **Star
 
 On Windows, double-clicking `start.bat` in the main folder does all of this.
 
-Tests: `npm test` (58 tests).
+Tests: `npm test` (65 tests).
 
 ## Call between two devices
 
@@ -31,8 +31,17 @@ Without internet, on one Wi-Fi or phone hotspot: **Swap codes by hand** connects
 and a reply code sent in any chat.
 
 Each side sends one picture (or 15 bytes for the 3D character), then motion packets of about 2 to 4 kb/s. A new picture
-is used only after the other side confirms it. **Link quality** limits both directions, and **Compare with ordinary
-video** adds a VP8 call under the same limit.
+is used only after the other side confirms it.
+
+**The internet lever** starts at Strong: an ordinary video call (VP8, up to 700 kb/s). The photo and the motion travel beside it, so
+the drawn face is ready. Pull the lever down and both directions are really limited: video stops and the drawn face takes over.
+This also happens by itself when no video arrives for 1.2 s; after 3.5 s the sender stops trying for 15 s. **Show ordinary video on this link**
+puts a VP8 call under the same limit beside the drawn face. Data rates are shown only when the lever is down. With the blur or
+a cartoon on, ordinary video is never sent.
+
+**Share a slide** takes a window or picture files. Each slide leaves once, first small, then sharp (up to 1,280 pixels wide), and
+again only when it has changed and stands still. Key photos and motion go first. In two test calls at 100 kb/s the small version was
+visible after 0.8 and 1.3 s, the sharp one after 4.2 and 6.6 s.
 
 If the picture needs longer than 1.5 s, a drawn character moves in the caller's place until it arrives. Motion packets the
 other side reports as lost are repaired with the current values.
@@ -54,6 +63,13 @@ other side reports as lost are repaired with the current values.
 | Last minute | **Details** draws the data sent, the limit of the link and the match score over the last minute |
 | Hostile callers | `attack.test.js` sends about 460,000 random, damaged and crafted messages at every input of the call. All are refused or shown as an ordinary face; none crashes it or fills the memory |
 | Tested | between two separate pages on one computer, with recorded clips as cameras |
+
+## Shrink a talking video
+
+`/shrink.html` plays a video once through the call's own sender and writes what it would send into a `.story` file: the key photo, the
+motion packets, and the voice as Opus at 8 kb/s. The call's receiver plays the file again, beside the original. Nothing is uploaded.
+One person facing the camera, up to 10 minutes; anything else is refused with an explanation. The format is described at the top of
+`src/codec/storyFile.js`; damaged files are rejected by a checksum. The offline pipeline in `genai/` is smaller and sharper.
 
 `ANAMNESIS_BASE=/some/folder/ npm run build` builds the app for a site where it does not sit at the root.
 
