@@ -545,6 +545,11 @@ Against the earlier bent photo, on 14 pairs with the same crop, LPIPS fell from 
 - **Meeting links.** One person starts a meeting and sends a link. The part after `#` holds a 128-bit secret that a browser never sends to a website.
   Two public message services pass on the introduction, sealed with AES-256-GCM; after that the call runs straight between the
   devices over WebRTC. Joining took 3.3 and 3.6 s in our tests. Both people can read out a 30-digit safety code to rule out a listener in between.
+- **The internet lever.** On a strong link the call is ordinary video (VP8, up to 700 kb/s), because nothing beats real pixels when there is room for them.
+  The key photo and the motion travel beside it. When the lever is pulled down, both directions are limited for real, the video stops, and the drawn face is
+  on the screen within 0.9 s. The same takeover starts by itself after 1.2 s without video.
+- **Shared slides.** A slide stands still, so it is sent once, first small and then sharp, and again only when it changes. It waits behind motion and key
+  photos. At 100 kb/s, in two test calls, the small version was visible after 0.8 and 1.3 s and the sharp one after 4.2 and 6.6 s.
 - **The truth meter** brings Aletheia into the call. The sender's device feeds a second receiver with the very bytes that leave. About every 4 s it
   draws one face from them, and the face tracker compares 478 points with the camera frame. On our clip the match is about 84 to 90 %;
   a photo that never moves gets 60 to 75 %. With fewer than three checks, or when they disagree by more than 40 points, it says "not sure yet".
@@ -556,6 +561,10 @@ Against the earlier bent photo, on 14 pairs with the same crop, LPIPS fell from 
 
 Tested between two pages on one computer, with a recorded clip as the camera. A call between two separate laptops with real webcams, and across different
 networks, is still to be tested. There is no relay server, so some networks will refuse the direct connection.
+
+**A video as a call to yourself.** `live/shrink.html` feeds a recorded video to the call's sender and stores what it would send, with the voice as Opus at 8 kb/s,
+in one `.story` file; the call's receiver plays it again. Our 41 s clip goes from 9.7 MB to 86.7 kB: photo 37.8 kB, motion 15.6 kB, voice 33.2 kB; 16.9 kb/s in all, 112 times smaller. It works for one person facing the camera, and says so when it finds no
+such face. The offline pipeline of sections 5 and 6 is smaller and sharper, but takes far longer.
 
 ### 6.10 Every training run
 
@@ -692,6 +701,33 @@ different person. The mean of four ratings is an indication, not a mean opinion 
 hardest setting: in a call nobody sees the original next to the reconstruction. What gave the picture away, by our own
 guess, is the softer hair and background and the 512×512 crop. The test used version 1 of the file; the voice tokens in
 version 2 are bit-for-bit the same.
+
+**An outside AI as a blind judge** (27 December 2026, `results/ai_judge/ai_judge.json`). People are few, so we also asked a model
+that has never seen the project, GPT 6.3 Astra: 212 pictures of 21 public speakers our networks never trained on, 1,908 questions,
+without saying which system drew which picture. Every picture comes from a 3.2 s clip sent through the real bytes, key photo
+included; AV1 always got at least as many bytes as we used, 25 % more on average.
+
+*First*, one picture at a time: which way is the head turned, how open are the mouth and the eyes, what is the expression? The
+score is how often the answer equals the answer for the camera picture. In brackets: 95 % range, found by drawing whole people again.
+
+| Shown to the judge | All four | Head | Eyes | Mouth | Expression |
+|---|---|---|---|---|---|
+| The camera a second time (the best possible) | 98.3 % (97.5–99.2) | 97.6 | 99.1 | 98.6 | 98.1 |
+| **Anamnesis, offline decoder** | **91.1 %** (88.8–93.5) | 94.3 | 96.2 | 88.6 | 85.3 |
+| **Anamnesis, live-call network** | **90.9 %** (88.2–93.6) | 97.6 | 91.9 | 89.1 | 84.8 |
+| AV1, 25 % more bytes | 88.0 % (85.0–91.2) | 96.2 | 87.2 | 83.9 | 84.8 |
+
+*Second*, side by side with the camera picture, ours against AV1, each pair in both orders:
+
+| Chosen over AV1 | Clearer photograph | Same moment as the camera |
+|---|---|---|
+| **Anamnesis, offline decoder** | **100 %** (422 of 422) | **76.1 %** (68.5–82.6) |
+| **Anamnesis, live-call network** | **99.5 %** (98.6–100) | 58.9 % (51.3–66.3) |
+
+**What it means.** The meaning survives about as well as in AV1 with more bytes: our lead of 3 points is within the ranges, so we do
+not claim it as a win. The picture is a different matter: the judge called ours the clearer one practically every time. The live
+network keeps the moment less exactly than the offline decoder. An AI judge is not a person, and it sees still pictures, not motion.
+The run used 8.55 dollars of free Kaggle credit; 4 questions stayed without an answer.
 
 ### 10.3 Voice
 
