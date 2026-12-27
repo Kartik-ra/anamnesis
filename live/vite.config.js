@@ -28,5 +28,5 @@ export default defineConfig({
   define: { __FACE_PART__: JSON.stringify(key && origin ? facePart(key, origin, at) : null) },
   base: process.env.ANAMNESIS_BASE || '/',
   plugins: [lan, subfolder],
-  build: { rollupOptions: { input: ['index.html', 'call.html', 'message.html', 'viewer-test.html'] } },
+  build: { rollupOptions: { input: ['index.html', 'call.html', 'message.html', 'shrink.html', 'viewer-test.html'] } },
 });
