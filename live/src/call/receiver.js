@@ -10,7 +10,7 @@ import { PhotoModel } from '../codec/photoModel.js';
 import { MAX_SAMPLES, quantizeValues } from '../codec/samples.js';
 import { decodeLook } from '../capture/faceLook.js';
 import { xyOf } from '../capture/frames.js';
-import { personMask, cutout, cleanPlate, bodyLayer } from '../render/compose.js';
+import { personMask, cutout, bodyLayer } from '../render/compose.js';
 import { T_I_FULL } from '../codec/packet.js';
 import { Inbox, unpack, splitMotion, M_PHOTO, M_SAMPLE, M_LOOK } from './wire.js';
 
@@ -90,7 +90,10 @@ export class Receiver {
       }
       const picture = cutout(img, mask), xy = xyOf(L3), rest = quantizeValues(model.measure(L3));
       const chin = L3[152 * 3 + 1];
-      this.photo.setModel(model, cleanPlate(img, mask), bodyLayer(img, mask, chin, chin - L3[10 * 3 + 1]));
+      // The head stays close to its place (capture/follow.js), so the photo itself is the best background: no halo.
+      const back = Object.assign(document.createElement('canvas'), { width: W, height: H });
+      back.getContext('2d').drawImage(img, 0, 0);
+      this.photo.setModel(model, back, bodyLayer(img, mask, chin, chin - L3[10 * 3 + 1]));
       this.photo.addSample({ values: rest, field: model.residualField(xy, rest), src: model.sourcePositions(xy), image: picture });
       this.photo.apply(rest);
       this.base = { epoch: m.epoch, model, W, H, L3, samples: 1, picture: img, ready: early && this.faceReady };
@@ -164,7 +167,7 @@ export class Receiver {
   async drawFace(v, shown) {
     const b = this.base, now = performance.now();
     if (!b || b.epoch !== this.epoch) return;
-    if (this.facing === b) this.carry.put(this.compose(b), b.box, v);
+    if (this.facing === b) this.compose(b, v);
     if (!b.ready || this.swapping) return;
     // Too slow for some seconds, or hanging: the bent photo takes over. A busy moment passes, so the face gets another chance.
     if (!this.pace.look(now)) return this.rest(b);
@@ -174,20 +177,19 @@ export class Receiver {
     b.box ||= faceBox(b.L3, b.W, b.H);
     this.facing = b;
     (this.carry ||= new Carry()).take(this.net.out.canvas, drawn);
-    this.compose(b);
+    this.compose(b, v);
     this.pace.drew(performance.now());
     this.faces = (this.faces || 0) + 1;
     this.slow = this.slow ? 0.9 * this.slow + 0.1 * this.net.drawMs : this.net.drawMs;
     shown();
   }
 
-  compose(b) {
+  compose(b, v) {
     const c = this.face;
     if (c.width !== b.W || c.height !== b.H) { c.width = b.W; c.height = b.H; }
     const g = c.getContext('2d');
     g.drawImage(b.picture, 0, 0);
-    g.drawImage(this.net.out.canvas, b.box.x, b.box.y, b.box.side, b.box.side);
-    return g;
+    g.drawImage(this.carry.at(v), b.box.x, b.box.y, b.box.side, b.box.side);
   }
 
   rest(b) {
@@ -204,6 +206,7 @@ export class Receiver {
 
   close() {
     this.closed = true;
+    this.carry?.close();
     this.net?.free();
     this.photo.clear();
     this.photo.render();

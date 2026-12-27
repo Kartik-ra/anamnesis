@@ -28,36 +28,58 @@ export class Pace {
   restart() { this.seen = null; }
 }
 
+// The picture is bent as one piece: fully moved at the head, not at all at the edge. Nothing is drawn over anything, so no
+// second outline can appear behind the head.
+const VERTEX = 'attribute vec2 p; varying vec2 at; void main() { at = p * 0.5 + 0.5; at.y = 1.0 - at.y; gl_Position = vec4(p, 0.0, 1.0); }';
+const PIXEL = `precision highp float; varying vec2 at; uniform sampler2D face; uniform vec4 m; uniform vec2 c;
+void main() {
+  float w = 1.0 - smoothstep(0.2, 0.48, distance(at, vec2(0.5)));
+  vec2 d = at - c - m.xy * w;
+  float a = -m.z * w, g = 1.0 / mix(1.0, m.w, w);
+  gl_FragColor = texture2D(face, c + g * vec2(cos(a) * d.x - sin(a) * d.y, sin(a) * d.x + cos(a) * d.y));
+}`;
+
 export class Carry {
   constructor() {
-    this.head = Object.assign(document.createElement('canvas'), { width: S, height: S }).getContext('2d');
-    const g = (this.soft = Object.assign(document.createElement('canvas'), { width: S, height: S }).getContext('2d'));
-    const r = g.createRadialGradient(S / 2, S / 2, S * 0.3, S / 2, S / 2, S * 0.46);
-    r.addColorStop(0, '#000');
-    r.addColorStop(1, 'transparent');
-    g.fillStyle = r;
-    g.fillRect(0, 0, S, S);
+    this.canvas = Object.assign(document.createElement('canvas'), { width: S, height: S });
+    const g = (this.gl = this.canvas.getContext('webgl', { premultipliedAlpha: true, preserveDrawingBuffer: true, antialias: false }));
+    if (!g) return; // the face is then shown as drawn
+    const p = g.createProgram();
+    for (const [type, text] of [[g.VERTEX_SHADER, VERTEX], [g.FRAGMENT_SHADER, PIXEL]]) {
+      const s = g.createShader(type);
+      g.shaderSource(s, text);
+      g.compileShader(s);
+      g.attachShader(p, s);
+    }
+    g.linkProgram(p);
+    if (!g.getProgramParameter(p, g.LINK_STATUS)) { console.warn('carry', g.getProgramInfoLog(p)); this.gl = null; return; }
+    g.useProgram(p);
+    g.bindBuffer(g.ARRAY_BUFFER, g.createBuffer());
+    g.bufferData(g.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), g.STATIC_DRAW);
+    g.enableVertexAttribArray(0);
+    g.vertexAttribPointer(g.getAttribLocation(p, 'p'), 2, g.FLOAT, false, 0, 0);
+    g.bindTexture(g.TEXTURE_2D, g.createTexture());
+    for (const [k, v] of [[g.TEXTURE_MIN_FILTER, g.LINEAR], [g.TEXTURE_MAG_FILTER, g.LINEAR], [g.TEXTURE_WRAP_S, g.CLAMP_TO_EDGE], [g.TEXTURE_WRAP_T, g.CLAMP_TO_EDGE]]) g.texParameteri(g.TEXTURE_2D, k, v);
+    g.pixelStorei(g.UNPACK_PREMULTIPLY_ALPHA_WEBGL, true);
+    this.m = g.getUniformLocation(p, 'm');
+    this.c = g.getUniformLocation(p, 'c');
   }
   // A new picture from the network, and the numbers it was drawn with.
   take(face, v) {
-    const g = this.head;
-    g.globalCompositeOperation = 'copy';
-    g.drawImage(face, 0, 0);
-    g.globalCompositeOperation = 'destination-in';
-    g.drawImage(this.soft.canvas, 0, 0);
     this.drawn = Float32Array.from(v);
+    this.face = face;
+    const g = this.gl;
+    if (g && !g.isContextLost()) g.texImage2D(g.TEXTURE_2D, 0, g.RGBA, g.RGBA, g.UNSIGNED_BYTE, face);
   }
-  // Draws the moved head over what is already in the square.
-  put(g, box, v) {
-    const m = carried(this.drawn, v), k = box.side;
-    g.save();
-    g.beginPath();
-    g.rect(box.x, box.y, k, k);
-    g.clip();
-    g.translate(box.x + (m.x + m.dx) * k, box.y + (m.y + m.dy) * k);
-    g.rotate(m.turn);
-    g.scale(m.grow, m.grow);
-    g.drawImage(this.head.canvas, -m.x * k, -m.y * k, k, k);
-    g.restore();
+  // That picture, moved to where the numbers say the head is now.
+  at(v) {
+    const g = this.gl;
+    if (!g || g.isContextLost()) return this.face;
+    const m = carried(this.drawn, v);
+    g.uniform4f(this.m, m.dx, m.dy, m.turn, m.grow);
+    g.uniform2f(this.c, m.x, m.y);
+    g.drawArrays(g.TRIANGLES, 0, 3);
+    return this.canvas;
   }
+  close() { this.gl?.getExtension('WEBGL_lose_context')?.loseContext(); } // browsers allow only a few of these at a time
 }

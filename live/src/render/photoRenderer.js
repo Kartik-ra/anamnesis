@@ -123,7 +123,8 @@ export class PhotoRenderer {
     mg.setAttribute('position', this.mouthPos);
     mg.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
     mg.setIndex(idx);
-    this.mouth = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ map: this.mouthTex, side: THREE.DoubleSide, depthTest: false, depthWrite: false }));
+    // transparent: otherwise three.js draws it before the background, which then covers it.
+    this.mouth = new THREE.Mesh(mg, new THREE.MeshBasicMaterial({ map: this.mouthTex, transparent: true, side: THREE.DoubleSide, depthTest: false, depthWrite: false }));
     this.mouth.renderOrder = 2;
     this.mouth.frustumCulled = false;
     this.scene.add(this.mouth);
