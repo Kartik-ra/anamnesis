@@ -12,7 +12,7 @@
     "share": "vite --host",
     "build": "vite build",
     "preview": "vite preview",
-    "test": "node --test src/call/call.test.js src/call/lever.test.js src/render/carry.test.js src/net/pixelcall.test.js src/call/face.test.js src/call/match.test.js src/call/faults.test.js src/call/graph.test.js src/call/slides.test.js src/call/meeting.test.js src/call/relay.test.js src/call/attack.test.js src/codec/codec.test.js src/codec/storyFile.test.js src/ui/viewerStats.test.js src/render/pick.test.js src/render/locked.test.js"
+    "test": "node --test src/call/call.test.js src/call/lever.test.js src/render/carry.test.js src/capture/follow.test.js src/net/pixelcall.test.js src/call/face.test.js src/call/match.test.js src/call/faults.test.js src/call/graph.test.js src/call/slides.test.js src/call/meeting.test.js src/call/relay.test.js src/call/attack.test.js src/codec/codec.test.js src/codec/storyFile.test.js src/ui/viewerStats.test.js src/render/pick.test.js src/render/locked.test.js"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^1.4.0",

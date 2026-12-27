@@ -76,7 +76,10 @@ export class FaceNet {
   // A copy of that square, taken at once: the caller may reuse the source.
   cut(source, box, n) {
     const g = n === R ? this.grab : (this.wide ||= canvas(S));
-    g.drawImage(source, box.x, box.y, box.side, box.side, 0, 0, n, n);
+    const W = source.width, H = source.height, k = n / box.side;
+    // A square that reaches over the edge is filled up with the stretched picture, not with what was there before.
+    if (box.x < 0 || box.y < 0 || box.x + box.side > W || box.y + box.side > H) g.drawImage(source, 0, 0, n, n);
+    g.drawImage(source, -box.x * k, -box.y * k, W * k, H * k);
     return createImageBitmap(g.canvas);
   }
 

@@ -11,12 +11,14 @@ import { MAX_SAMPLES, ADD_DISTANCE, nearestSample, quantizeValues } from '../cod
 import { avatarValues } from '../capture/face.js';
 import { measureLook, encodeLook } from '../capture/faceLook.js';
 import { toFrame, xyOf, jpeg, patchBox } from '../capture/frames.js';
+import { follow, followedBox, steadied } from '../capture/follow.js';
 import { personMask, blurBackground } from '../render/compose.js';
 import { loadToonNet, stylize } from '../render/toonNet.js';
 import { Outbox, packPhoto, packSample, packLook, roundPoints } from './wire.js';
 
 const JAW = BLENDSHAPES.indexOf('jawOpen'), LIDS = ['eyeBlinkLeft', 'eyeBlinkRight'].map((n) => BLENDSHAPES.indexOf(n));
 const REFRESH_MS = 12_000; // on a strong link a better key photo may follow this soon
+const TURNED = 0.32; // radians from the photo
 const SEND_HZ = 12;
 const DETAIL_MS = 200; // a detail code of this age is still nearly as good as a new one (measured), so the network rests in between
 const STAND_IN_MS = 1500; // no picture there by then: a drawn character appears first
@@ -48,7 +50,7 @@ export class Sender {
     this.values = null;
     this.prevL = null;
     this.still = 0;
-    this.farSince = 0;
+    this.farSince = this.turnedSince = 0;
     this.lastPhoto = -1e9;
     this.wantAt = performance.now() + 500;
     this.since = performance.now();
@@ -125,8 +127,12 @@ export class Sender {
     let move = 99;
     if (this.prevL) {
       move = 0;
-      for (const i of STABLE) move += Math.hypot((L[i * 3] - this.prevL[i * 3]) * r.width, (L[i * 3 + 1] - this.prevL[i * 3 + 1]) * r.height);
-      move /= STABLE.length;
+      const d = STABLE.map((i) => [(L[i * 3] - this.prevL[i * 3]) * r.width, (L[i * 3 + 1] - this.prevL[i * 3 + 1]) * r.height]);
+      const mx = d.reduce((n, x) => n + x[0], 0) / d.length, my = d.reduce((n, x) => n + x[1], 0) / d.length;
+      // A hand-held phone moves all points alike. That blurs a picture only when it is fast.
+      const shake = Math.hypot(mx, my);
+      for (const [x, y] of d) move += Math.hypot(x - mx, y - my) / d.length;
+      if (shake > 6) move += shake;
     }
     this.prevL = L;
     this.still = move < 1.2 ? this.still + 1 : 0;
@@ -142,8 +148,9 @@ export class Sender {
     }
     if (!this.active && !this.next && !this.busy && good && r.snapshot) this.takePhoto(r, waited > 3000);
     const id = this.active, mesh = id && id.model.measure(toFrame(L, id.W, id.H));
+    if (id) id.at = follow(id.at || [0, 0, 0], mesh, !id.box);
     if (id?.box) this.readFace(r, id);
-    else if (id) this.see(mesh, undefined, this.proof(r, id));
+    else if (id) this.see(steadied(mesh, id.at), undefined, this.proof(r, id));
     else this.see(this.standIn ? a : null);
     if (!id) {
       // Not while ordinary video is on the screen: nobody would see it.
@@ -153,7 +160,14 @@ export class Sender {
     }
     if (r.snapshot && move < 1.5 && this.show === 'photo' && !id.box) this.learn(r, id, mesh);
     // A bent photo looks wrong far from where it was taken: take a new one at the next calm moment.
-    const v = mesh, far = Math.abs(v[0]) > 0.5 || Math.abs(v[1]) > 0.45 || Math.abs(v[3]) > 0.2;
+    // Its place in the picture does not matter, as the square goes along with the face.
+    const v = mesh, far = Math.abs(v[3]) > 0.35;
+    // Somebody who stays turned away from the photo gets one from that side, if the link can carry it.
+    const turned = Math.max(Math.abs(v[4]), Math.abs(v[5])) > TURNED;
+    if (!turned) this.turnedSince = 0;
+    else if (!this.turnedSince) this.turnedSince = now;
+    else if (now - this.turnedSince > 2500 && now - this.lastPhoto > 8000 && (this.roomy || this.link.capacityBps >= 30_000) && eyes && a[JAW] < 0.3 &&
+      this.still >= 3 && !this.next && !this.busy && r.snapshot) return void this.takePhoto(r, true);
     // While the link is strong, replace a hurried photo, or one the caller has moved away from, by a good one.
     const old = id.poor || Math.abs(v[0]) > 0.22 || Math.abs(v[1]) > 0.2 || Math.abs(v[3]) > 0.1;
     if (this.roomy && old && eyes && r.snapshot && now - this.lastPhoto > REFRESH_MS && this.still >= 6 && a[JAW] < 0.15 && !this.next && !this.busy &&
@@ -174,16 +188,27 @@ export class Sender {
   // A copy of this camera frame, when the truth meter wants one.
   proof(r, id) {
     const wanted = this.show === 'photo' && r.snapshot && r.width === id.W && r.height === id.H && this.truth?.due(performance.now());
-    return wanted ? this.frame(id.W, id.H) : null;
+    if (!wanted) return null;
+    // The camera frame, moved like the motion numbers: the meter judges the face, not the hand that holds the phone.
+    const c = document.createElement('canvas'), g = c.getContext('2d'), box = faceBox(id.L3, id.W, id.H), b = this.square(id, box), k = box.side / b.side;
+    c.width = id.W;
+    c.height = id.H;
+    g.setTransform(k, 0, 0, k, box.x - b.x * k, box.y - b.y * k);
+    g.drawImage(this.snap, 0, 0);
+    return c;
   }
+
+  // The square around the face as it is now.
+  square(id, box = id.box) { return followedBox(box, id.at || [0, 0, 0], id.model.mu, id.model.iod); }
 
   async readFace(r, id) {
     if (this.reading || !r.snapshot) return;
     this.reading = true;
     const taken = this.tracker.taken, proof = this.proof(r, id), now = performance.now();
-    const picture = this.net.canDetail && now - (this.detailAt || 0) > DETAIL_MS ? this.net.look(this.snap, id.box) : null;
+    const box = this.square(id);
+    const picture = this.net.canDetail && now - (this.detailAt || 0) > DETAIL_MS ? this.net.look(this.snap, box) : null;
     try {
-      const { v } = await this.net.read(this.snap, id.box);
+      const { v } = await this.net.read(this.snap, box);
       if (this.active === id) this.see(v, taken, proof);
       // Motion never waits for the detail code: it leaves with the next packet.
       if (picture) {
