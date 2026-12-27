@@ -168,7 +168,7 @@ npm run dev
 ```
 
 and open http://localhost:5173. The offline pipeline (Python 3.12) is described in [genai/README.md](genai/README.md).
-101 automatic tests run on Linux and Windows after every push.
+107 automatic tests run on Linux and Windows after every push.
 
 ## What is live and what is recorded
 
@@ -183,6 +183,7 @@ video and our voice codec are made offline.
 | Face reading, motion packets, loss repair | yes, on the device | |
 | Call between two devices | yes, a real encrypted connection | tested between this laptop and a computer in another network, with a recorded clip as the camera; a network that blocks direct calls uses an encrypted relay, without ordinary video |
 | Realistic face in a call | yes, drawn by our own network: 4 to 6 pictures/s with both ends on one laptop | the networks are published encrypted: our website opens them, a copy of this repository bends the key photo instead |
+| A call that keeps moving | yes: between two drawn faces the head follows the motion numbers. Longest standstill 0.64 s at every lever position; a dropped connection came back within 3 s | both ends on one laptop; the phone was an emulated one |
 | Truth meter in a call | yes: every few seconds the sender's device redraws the face from the bytes it sent and compares it with the camera; it says "not sure yet" when its checks disagree | |
 | Fault buttons in a call | yes: cut the link, send random bytes, or freeze the checked face to see whether the truth meter notices | |
 | Weak link | the brake on the data is real: packets are held back and dropped. The takeover by the drawn face also starts by itself when video stops arriving | the lever chooses speed and loss; not yet measured on a mobile network |
