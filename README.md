@@ -1,9 +1,11 @@
 # Anamnesis: send the story, not the pixels
 
+[![The Anamnesis website: try a live call, or watch it run on test clips](demo/screens/website_home.jpg)](https://kartik-ra.github.io/anamnesis/)
+
 [![tests](https://github.com/Kartik-ra/anamnesis/actions/workflows/tests.yml/badge.svg)](https://github.com/Kartik-ra/anamnesis/actions/workflows/tests.yml)
 
 **A video call for links too weak for video.** Ordinary calls send pixels, and freeze when the signal drops. Anamnesis
-sends a photo and a running description of the person: how they move, how they sound and what they say. On the other
+sends one photo and a running description of the person: how they move, how they sound and what they say. On the other
 side, generative models redraw the face and speak the voice again.
 
 **A 41-second clip of 92.9 MB becomes 23.9 kB, voice included.** That is 4.7 kb/s; a normal phone call
@@ -15,56 +17,49 @@ uses about 12 kb/s for the sound alone.
 
 | | |
 |---|---|
-| **Demo video** (2 min 10 s) | **[Watch on YouTube](https://youtu.be/aiRtYhPGnEg)** · [MP4 file](demo/demo_video.mp4?raw=true) · every demo in [demo/](demo/README.md) |
-| **Report** (30 pages) | [report/REPORT.pdf](report/REPORT.pdf) · [Markdown version](report/REPORT.md) |
-| **Slides** (17 slides) | [presentation/Anamnesis_Sacred_coders.pptx](presentation/Anamnesis_Sacred_coders.pptx) |
-| **System architecture** | [report/architecture.png](report/architecture.png) |
+| **Live demo** (Chrome or Edge) | **[Open the website](https://kartik-ra.github.io/anamnesis/)**: test clips and a live call by link |
+| **Demo video** (2 min 10 s) | **[Watch on YouTube](https://youtu.be/aiRtYhPGnEg)** · [MP4 file](demo/demo_video.mp4?raw=true) · [all demos](demo/README.md) |
+| **Report** (30 pages) | [PDF](report/REPORT.pdf) · [Markdown](report/REPORT.md) |
+| **Slides** (17 slides) | [Anamnesis_Sacred_coders.pptx](presentation/Anamnesis_Sacred_coders.pptx) |
+| **System architecture** | [architecture.png](report/architecture.png) |
 | **Results** (all measured numbers) | [results/](results/README.md) |
 | **Live prototype** (runs in a browser) | [live/](live/README.md) |
 | **GenAI pipeline** (encoder, `.anam` file, decoder) | [genai/](genai/README.md) |
-| **Training notebooks** (Kaggle) | [kaggle/](kaggle/) · [colab/](colab/) |
+| **Training notebooks** (Kaggle and Colab) | [kaggle/](kaggle/) |
 
 ## Watch it work
 
 [![Anamnesis demo video, moving preview](demo/screens/demo_video_preview.webp)](https://youtu.be/aiRtYhPGnEg)
 
-**[▶ Watch the demo video on YouTube](https://youtu.be/aiRtYhPGnEg)** (2 min 10 s, with sound), or [download the MP4](demo/demo_video.mp4?raw=true) (1080p, 46 MB). Produced by the team in Blender and Python; the faces, the rebuilt voice and every number are real project outputs.
-More clips, voice samples and the real 24 kB `.anam` file are in the [demo folder](demo/README.md).
+2 min 10 s with sound, also as an [MP4 file](demo/demo_video.mp4?raw=true). Produced by the team in Blender and Python; the
+faces, the rebuilt voice and every number are real project outputs.
 
-## What it looks like
+## A live call at 2.5 kb/s
+
+The large face is drawn by a network we trained, from one photo and a stream of small numbers. The truth meter keeps
+checking the drawing against the sender's camera: here it matches 91 %. Both ends ran on one laptop with a test clip.
+
+![Anamnesis Call: the face drawn by our network, 91 % match with the camera, 2.5 kb/s](demo/screens/live_call.jpg)
+
+**On a 4 kb/s link an ordinary call freezes; Anamnesis keeps moving.** The demo page runs both side by side. It bends the
+photo instead of using the network, so the edges are softer here.
+
+![The demo page on a 4 kb/s link: camera, Anamnesis at 2.3 kb/s, and a frozen ordinary call](demo/screens/2_link_4kbps.jpg)
+
+**The same numbers can drive a cartoon or a 3D character**, so the real face never leaves the sender.
+
+| Film-style cartoon, painted by our network | 3D character, from 14 bytes |
+|---|---|
+| ![Film-style cartoon in the demo](demo/screens/film_style_cartoon_face.jpg) | ![3D character in the demo](demo/screens/3d_cartoon_avatar_face.jpg) |
+
+More, with packet loss and a blurred background: [all demos, clips and voice samples](demo/README.md).
+
+## Results
 
 **The same moment, three ways.** At 4.7 kb/s with the voice included, Anamnesis keeps the face. AV1 was asked for
 5.8 kb/s, could not go that low, used 21.4 kb/s for the picture alone, and still breaks into blocks.
 
 [![The camera, Anamnesis at 4.7 kb/s, AV1 at 21.4 kb/s](demo/screens/compare_camera_anamnesis_av1.jpg)](demo/genai_decoder/talking_with_voice.mp4?raw=true)
-
-**The same motion numbers can drive a cartoon.** The film-style cartoon is repainted from the key photo by a 4.4 M-parameter
-network we distilled from SD-Turbo. It follows the speaker's mouth, eyes and brows, and the real face never leaves the sender.
-
-![Camera frames beside the film-style cartoon](presentation/assets/toon_pairs.jpg)
-![The cartoon's expressions](presentation/assets/toon_expressions.jpg)
-
-**Or a 3D character, from 14 bytes.** The receiver picks one of our painted characters, recolours it to the caller's hair, skin
-and clothes, and moves it with the received expressions. No picture of the caller is sent.
-
-![Film-style characters for the live avatar](presentation/assets/avatars_film.jpg)
-
-**The live call in a browser, squeezed to 4 kb/s.** Our own prototype, no GPU and no server: the sender, the Anamnesis
-receiver and an ordinary VP8 call over the same link. Anamnesis keeps moving at 3.4 kb/s; the ordinary call freezes.
-
-![The live call on a 4 kb/s link](demo/screens/2_link_4kbps.jpg)
-
-**Four ways to use it.** On a faster link the real face spends the spare bits on detail (21–29 kb/s here); the cartoon modes
-need 2–3 kb/s.
-
-![Live call modes: 40 % packet loss, background blur, film-style cartoon, 3D character](demo/screens/live_modes.jpg)
-
-**The realistic face of the live call, drawn by a network we trained.** Top: the camera. Bottom: what the network draws from one photo
-and the motion (made offline with the call's network). Five moments spread evenly over the clip, not picked for quality. Teeth and fast lip shapes are still softer than the camera.
-
-![Camera frames above the faces drawn by our own network](demo/screens/live_face_camera_ours.jpg)
-
-## Results at a glance
 
 | | Result |
 |---|---|
@@ -75,7 +70,8 @@ and the motion (made offline with the call's network). Five moments spread evenl
 | What viewers said | voice rated 3.75 of 5, against 4.25 for the original and 2.0 for Opus at 6 kb/s; the picture is still told apart side by side (14 of 15). A small test: 4 voice ratings, 15 picture answers |
 | Live browser call | about 2–4 kb/s for the real face, 1–4 kb/s for the cartoon modes, on a laptop without a graphics card |
 
-**First version and now**
+<details>
+<summary><b>What improved since our first version</b></summary>
 
 | | First version | Now |
 |---|---|---|
@@ -85,9 +81,11 @@ and the motion (made offline with the call's network). Five moments spread evenl
 | Realistic face in a call | a photo bent by a mesh | **drawn by our own network**: picture error in the call (LPIPS) 0.218 → 0.062 |
 | Is the drawn face true? | checked offline by the encoder | **checked during the call** by the truth meter |
 | Under attack | – | **about 460,000 hostile messages** in the automatic tests: none crashes the call |
-| Automatic tests | – | **83**, run on Linux and Windows after every push |
+| Automatic tests | – | **85**, run on Linux and Windows after every push |
 
-![Rate against quality on the public benchmark](results/public_benchmark/bench_public.png)
+</details>
+
+All measured numbers are in [results/](results/README.md).
 
 ## How it works
 
@@ -95,15 +93,14 @@ and the motion (made offline with the call's network). Five moments spread evenl
 
 1. **Mneme, the encoder**, takes one key photo and reads 69 motion numbers from every frame. A coder we trained packs them into
    about 1 kb/s. It also writes the voice as tokens, the words with their times, and events such as "smiles".
-2. **Aletheia, the verifier**, runs the decoder inside the encoder and sends a new photo only when the viewer would see drift.
+2. **Aletheia, the verifier**, runs the decoder inside the encoder and sends a new photo only when the viewer would see drift
+   (12 key photos → 3 on our hardest clip).
 3. **Eikon, the decoder**, sees only that file and rebuilds the face, the expressions and the voice.
 
-One file plays at three levels (the semantic ladder): everything at 4.7 kb/s; voice only at 3.6 kb/s, with the face
-animated from the voice; words only at 0.18 kb/s after a one-time photo and voice sample. Aletheia borrows analysis by synthesis from speech coding: the
-encoder runs the decoder and sends a new key photo only when the viewer would see drift (12 key photos → 3 on our
-hardest clip).
+One file plays at three levels: everything at 4.7 kb/s; voice only at 3.6 kb/s, with the face animated from the voice;
+words only at 0.18 kb/s after a one-time photo and voice sample.
 
-## Three things pixels cannot do
+Three things pixels cannot do:
 
 - **A video message inside one QR code.** Face, mood and words fit in one printed square (under 150 bytes for the default
   message). A phone opens it and the character speaks.
@@ -112,8 +109,20 @@ hardest clip).
 
 ## What we trained
 
-**23 finished training runs; 7 models are in use.** The newest networks alone took about 39 hours of training on pairs of T4 GPUs. All of it ran
-on free Kaggle GPUs, with public data only (RAVDESS, HDTF, CelebV-HQ, LibriSpeech, LibriTTS, FFHQ; several allow research use only). No recording of the team was uploaded.
+**23 finished training runs, about 180 GPU hours, 7 models in use.** All on free Kaggle and Colab GPUs, with public data only;
+no recording of the team was uploaded. The hours count each GPU of a pair and include data preparation, tests and failed
+runs ([how they add up](results/training/gpu_hours.json)).
+
+| In use | What it does |
+|---|---|
+| **Motion entropy model** | packs the face motion: 2.5–3.3 → 0.9–1.2 kb/s on unseen people |
+| **Live face network** (two parts, 5.0 M parameters) | draws the realistic face in the browser; 15 MB instead of 421 MB |
+| **Live motion reader** (5.5 M) | reads the motion from the camera; 22 MB instead of 113 MB |
+| **Cartoon network** (4.4 M) | film-style cartoon in 2.6 s in the browser |
+| **Voice-token priors, face tokens** | optional layers for even thinner links |
+
+<details>
+<summary><b>Every model and how well it did, including the ones we dropped</b></summary>
 
 | Model | Result | Used? |
 |---|---|---|
@@ -132,11 +141,16 @@ on free Kaggle GPUs, with public data only (RAVDESS, HDTF, CelebV-HQ, LibriSpeec
 One more run failed: a lighter face network broke down after 1,841 steps because of number overflow. We found the cause and
 fixed the training code.
 
+</details>
+
 The open models we build on: LivePortrait, Mimi, Whisper, Ditto, Chatterbox, SD-Turbo (teacher only), MediaPipe.
 
 ## Try it
 
-Live call (Node.js 18+, Chrome or Edge). On Windows, double-click `start.bat`. Anywhere else:
+**In the browser:** [open the website](https://kartik-ra.github.io/anamnesis/) in Chrome or Edge. **Try a live call** makes a meeting
+link for two people; the call goes straight between them, encrypted.
+
+**On your computer** (Node.js 18+): double-click `start.bat` on Windows, or
 
 ```powershell
 cd live
@@ -144,37 +158,22 @@ npm install
 npm run dev
 ```
 
-Then open http://localhost:5173 and press **Start call**. **Call another device** on the same page makes a
-meeting link for a call between two people. The call itself goes straight between them; public services only introduce
-the two devices, with sealed messages they cannot read. Details in [live/README.md](live/README.md).
-
-The offline GenAI pipeline (Python 3.12, about 3 GB of models downloaded on first run) is described in
-[genai/README.md](genai/README.md).
-
-Tests: `npm test` in `live/` (56) and `genai/.venv-audio/Scripts/python -m unittest discover -s tests` (27; the 4 that need
-downloaded or trained models are skipped when those are absent). GitHub runs them on Linux and Windows after every push.
-
-## Repository map
-
-| Folder | What is in it |
-|---|---|
-| `demo/` | demo videos, the live-call walkthrough, ladder rungs, voice samples, the `.anam` file |
-| `report/` | technical report (Markdown and PDF), `make_pdf.py` to rebuild the PDF |
-| `presentation/` | the slides and `build.js` that generates them (`npm install`, `node build.js`) |
-| `results/` | measured numbers: public benchmark, trained models, talking clip, hard clips, compute |
-| `live/` | Anamnesis Live, the real-time browser prototype, and the two-device call |
-| `genai/` | the GenAI codec: `encode.py`, `anam.py` (file format), `aletheia.py`, `decode.py`, `ladder.py`, `metrics.py`, benchmarks |
-| `tests/` | tests of the file format and coders |
-| `.github/workflows/` | automatic tests, and the build of the demo site |
-| `kaggle/`, `colab/` | GPU notebooks: face tokens v1 to v3, voice prior, cartoon network, live face networks, public benchmark |
+and open http://localhost:5173. The offline pipeline (Python 3.12) is described in [genai/README.md](genai/README.md).
+85 automatic tests run on Linux and Windows after every push.
 
 ## What is live and what is recorded
+
+The live call, the realistic face, the truth meter and the cartoon run in the browser. The photoreal face in the demo
+video and our voice codec are made offline.
+
+<details>
+<summary><b>Part by part</b></summary>
 
 | Part | Live in the browser | Recorded or simulated |
 |---|---|---|
 | Face reading, motion packets, loss repair | yes, on the device | |
 | Call between two devices | yes, a real encrypted connection | tested so far between two pages on one computer |
-| Realistic face in a call | yes, drawn by our own network: 4 to 6 pictures/s with both ends on one laptop | the weights are not in the repository; without them the call bends the key photo |
+| Realistic face in a call | yes, drawn by our own network: 4 to 6 pictures/s with both ends on one laptop | the networks are published encrypted: our website opens them, a copy of this repository bends the key photo instead |
 | Truth meter in a call | yes: every few seconds the sender's device redraws the face from the bytes it sent and compares it with the camera; it says "not sure yet" when its checks disagree | |
 | Fault buttons in a call | yes: cut the link, send random bytes, or freeze the checked face to see whether the truth meter notices | |
 | Weak link | the brake on the data is real: packets are held back and dropped | its speed and loss are chosen in a menu, not measured on a mobile network |
@@ -182,6 +181,8 @@ downloaded or trained models are skipped when those are absent). GitHub runs the
 | Our voice codec | no: offline pipeline; live calls use the browser's Opus | recorded |
 | Film-style cartoon | yes, with our trained network | |
 | Ordinary-video comparison (VP8) | yes, encoded live under the same limit | |
+
+</details>
 
 ## Privacy and limits
 
@@ -193,9 +194,27 @@ downloaded or trained models are skipped when those are absent). GitHub runs the
   smear, hands are softer than the face, and side by side viewers still tell the picture from the camera (14 of 15 answers).
   The report's section 13 lists every known failure.
 
+<details>
+<summary><b>What is in each folder</b></summary>
+
+| Folder | What is in it |
+|---|---|
+| `demo/` | demo videos, the live-call walkthrough, ladder rungs, voice samples, the `.anam` file |
+| `report/` | technical report (Markdown and PDF), `make_pdf.py` to rebuild the PDF |
+| `presentation/` | the slides and `build.js` that generates them (`npm install`, `node build.js`) |
+| `results/` | measured numbers: public benchmark, trained models, talking clip, hard clips, compute |
+| `live/` | Anamnesis Live, the real-time browser prototype, and the two-device call |
+| `genai/` | the GenAI codec: `encode.py`, `anam.py` (file format), `aletheia.py`, `decode.py`, `ladder.py`, `metrics.py`, benchmarks |
+| `tests/` | tests of the file format and coders |
+| `.github/workflows/` | automatic tests, and the build of the demo site |
+| `kaggle/` | GPU notebooks: face tokens v1 to v3, voice prior, cartoon network, live face networks, public benchmark |
+
+</details>
+
 ## Trained weights and licence
 
-Trained weights for the voice prior, face tokens and the live face are withheld until publication. The jury can request them or a live
+The networks of the live face are in the repository as encrypted files (`*.onnx.locked`). Our website opens them;
+a copy of the repository runs the call with the bent photo. Trained weights for the voice prior and face tokens are withheld until publication. The jury can request them or a live
 demonstration. The live app includes the trained cartoon network.
 
 © 2026 Team Sacred_coders. All rights reserved. The hackathon jury and organisers may view and run this project to evaluate
