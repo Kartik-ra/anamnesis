@@ -15,7 +15,8 @@ import { personMask, blurBackground } from '../render/compose.js';
 import { loadToonNet, stylize } from '../render/toonNet.js';
 import { Outbox, packPhoto, packSample, packLook, roundPoints } from './wire.js';
 
-const JAW = BLENDSHAPES.indexOf('jawOpen');
+const JAW = BLENDSHAPES.indexOf('jawOpen'), LIDS = ['eyeBlinkLeft', 'eyeBlinkRight'].map((n) => BLENDSHAPES.indexOf(n));
+const REFRESH_MS = 12_000; // on a strong link a better key photo may follow this soon
 const SEND_HZ = 12;
 const DETAIL_MS = 200; // a detail code of this age is still nearly as good as a new one (measured), so the network rests in between
 const STAND_IN_MS = 1500; // no picture there by then: a drawn character appears first
@@ -31,6 +32,8 @@ export class Sender {
     this.t0 = performance.now();
     this.show = 'photo'; // photo | toon | cartoon
     this.blur = false;
+    this.roomy = false; // the link is strong: pictures cost nothing now, and a good one pays off when it gets weak
+    this.noFace = false; // the receiver cannot draw the realistic face at the moment
     this.epoch = 0;
     this.reset();
   }
@@ -60,9 +63,16 @@ export class Sender {
     this.encoder.setProfile(show === 'cartoon' ? AVATAR : PHOTO);
   }
 
+  // Everything a weak link needs is on the other side, so the drawn face can take over without a drop in quality.
+  get armed() {
+    if (this.show === 'cartoon') return this.lookSent;
+    return !!this.active && (this.show !== 'photo' || !!this.active.box || this.noFace || !this.net || !!this.net.failed);
+  }
+
   // The receiver can draw the realistic face of this picture: send the 69 numbers it needs instead.
   realistic(epoch) {
     if (this.active?.epoch !== epoch || this.active.box || this.show !== 'photo' || !this.net?.canRead) return;
+    this.noFace = false;
     this.active.box = faceBox(this.active.L3, this.active.W, this.active.H);
     this.values = null;
     this.encoder.setProfile(FACE);
@@ -72,6 +82,7 @@ export class Sender {
 
   // The receiver could not keep up after all: back to the bent photo.
   plain() {
+    this.noFace = true;
     if (!this.active?.box) return;
     this.active.box = null;
     this.values = null;
@@ -100,6 +111,14 @@ export class Sender {
 
   resync() { this.encoder.forceI = true; }
 
+  // The call goes on over a new connection: what was on its way is lost.
+  rejoin() {
+    this.outbox.abort();
+    if (this.next) { this.next = null; this.wantAt = performance.now(); }
+    if (this.show === 'cartoon' || !this.active) this.lookSent = false;
+    this.resync();
+  }
+
   onTrack(r) {
     if (!r.found) { this.still = 0; return; }
     const L = r.landmarks;
@@ -111,28 +130,34 @@ export class Sender {
     }
     this.prevL = L;
     this.still = move < 1.2 ? this.still + 1 : 0;
-    const a = avatarValues(r), now = performance.now(), waited = now - this.wantAt;
+    const a = avatarValues(r), now = performance.now(), waited = now - this.wantAt, eyes = Math.max(a[LIDS[0]], a[LIDS[1]]) < 0.5;
     // Best: still, facing the camera, mouth closed. After 3 s a looser frame will do, after 6 s any face.
     const lim = waited > 3000 ? 0.35 : 0.2;
-    const good = waited > 6000 || (waited > 0 && Math.abs(a[POSE_OFFSET]) < lim && Math.abs(a[POSE_OFFSET + 1]) < lim &&
+    const good = waited > 6000 || (waited > 0 && eyes && Math.abs(a[POSE_OFFSET]) < lim && Math.abs(a[POSE_OFFSET + 1]) < lim &&
       a[JAW] < (waited > 3000 ? 0.3 : 0.15) && this.still >= (waited > 3000 ? 2 : 6));
     if (this.show === 'cartoon') {
       this.values = a;
       if (!this.lookSent && !this.lookBusy && good && r.snapshot) this.takeLook(r);
       return;
     }
-    if (!this.active && !this.next && !this.busy && good && r.snapshot) this.takePhoto(r);
+    if (!this.active && !this.next && !this.busy && good && r.snapshot) this.takePhoto(r, waited > 3000);
     const id = this.active, mesh = id && id.model.measure(toFrame(L, id.W, id.H));
     if (id?.box) this.readFace(r, id);
     else if (id) this.see(mesh, undefined, this.proof(r, id));
     else this.see(this.standIn ? a : null);
     if (!id) {
-      if (!this.lookSent && !this.lookBusy && r.snapshot && now - this.since > STAND_IN_MS) this.takeLook(r);
+      // Not while ordinary video is on the screen: nobody would see it.
+      if (this.roomy) this.since = now;
+      else if (!this.lookSent && !this.lookBusy && r.snapshot && now - this.since > STAND_IN_MS) this.takeLook(r);
       return;
     }
     if (r.snapshot && move < 1.5 && this.show === 'photo' && !id.box) this.learn(r, id, mesh);
     // A bent photo looks wrong far from where it was taken: take a new one at the next calm moment.
     const v = mesh, far = Math.abs(v[0]) > 0.5 || Math.abs(v[1]) > 0.45 || Math.abs(v[3]) > 0.2;
+    // While the link is strong, replace a hurried photo, or one the caller has moved away from, by a good one.
+    const old = id.poor || Math.abs(v[0]) > 0.22 || Math.abs(v[1]) > 0.2 || Math.abs(v[3]) > 0.1;
+    if (this.roomy && old && eyes && r.snapshot && now - this.lastPhoto > REFRESH_MS && this.still >= 6 && a[JAW] < 0.15 && !this.next && !this.busy &&
+      Math.abs(a[POSE_OFFSET]) < 0.2 && Math.abs(a[POSE_OFFSET + 1]) < 0.2) return void this.takePhoto(r);
     if (!far) this.farSince = 0;
     else if (!this.farSince) this.farSince = now;
     else if (now - this.farSince > 1500 && now - this.lastPhoto > 8000 && this.still >= 4 && a[JAW] < 0.2 && !this.next && !this.busy &&
@@ -191,7 +216,8 @@ export class Sender {
     blurBackground(copy, m, frame.getContext('2d'), W, H, Math.round(W / 40));
   }
 
-  async takePhoto(r) {
+  // poor: taken in a hurry, with an open mouth or a turned head.
+  async takePhoto(r, poor = false) {
     this.busy = true;
     const run = this.run, W = r.width, H = r.height, show = this.show;
     const frame = this.frame(W, H);
@@ -204,12 +230,12 @@ export class Sender {
         if (!(await loadToonNet())) { if (run === this.run) this.onNoToon(); return; }
         frame.getContext('2d').drawImage(await stylize(frame, W, H), 0, 0);
       }
-      const bytes = new Uint8Array(await (await jpeg(frame, this.quality || 0.8)).arrayBuffer());
+      const bytes = new Uint8Array(await (await jpeg(frame, this.quality || (this.roomy ? 0.92 : 0.8))).arrayBuffer());
       if (run !== this.run) return;
       const model = new PhotoModel(L3, W, H), epoch = (this.epoch = (this.epoch % 255) + 1);
       this.outbox.cancelWaiting(); // samples of the old picture
       const msg = packPhoto({ epoch, W, H, L3, jpeg: bytes });
-      this.next = { epoch, model, W, H, L3, frame, sent: [{ values: quantizeValues(model.measure(L3)) }], far: 0, lastAdd: performance.now() };
+      this.next = { epoch, model, W, H, L3, frame, poor, sent: [{ values: quantizeValues(model.measure(L3)) }], far: 0, lastAdd: performance.now() };
       this.lastPhoto = performance.now();
       this.farSince = 0;
       this.outbox.push(msg);

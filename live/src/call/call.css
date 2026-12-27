@@ -81,6 +81,7 @@ label.check { display: flex; gap: 10px; align-items: center; font-size: 14px; co
 .linkstate.bad { color: #FFB4AC; }
 #self { transform: scaleX(-1); object-fit: cover; background: #0E090F; }
 .stage #self { position: absolute; z-index: 4; right: 14px; bottom: 14px; width: 21%; aspect-ratio: 4 / 3; border-radius: 14px; box-shadow: 0 0 0 2px rgba(255, 240, 228, 0.85), 0 12px 30px rgba(0, 0, 0, 0.5); }
+.lost { position: absolute; inset: auto 14px 50%; z-index: 5; padding: 12px 18px; border-radius: 16px; text-align: center; font-weight: 600; background: rgba(23, 14, 22, 0.88); border: 1px solid var(--rim); }
 .wait { position: absolute; inset: 0; z-index: 2; display: grid; place-content: center; padding: 24px; text-align: center; color: var(--soft); }
 #note { min-height: 24px; padding: 10px 16px 0; text-align: center; color: var(--soft); font-size: 14px; }
 .dock { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px; width: fit-content; max-width: calc(100% - 24px); margin: 12px auto 18px; padding: 10px; border-radius: 22px; backdrop-filter: none; }
@@ -144,7 +145,13 @@ label.check { display: flex; gap: 10px; align-items: center; font-size: 14px; co
 .turn { display: flex; align-items: center; gap: 8px; font-size: 14px; }
 .dock .turn button { padding: 0 14px; font-size: 20px; }
 
+/* Pictures from a phone held upright */
+.stage.tall canvas { object-fit: contain; }
+.stage #self.tall { width: 13%; aspect-ratio: 3 / 4; }
+
 @media (max-width: 760px) {
+  .stage.tall { aspect-ratio: 3 / 4; }
+  .stage #self.tall { width: 24%; }
   .lever { grid-template-columns: 1fr; width: auto; }
   .screen.slides { flex-direction: column; }
   .screen.slides .seat { width: 60%; }
@@ -153,6 +160,7 @@ label.check { display: flex; gap: 10px; align-items: center; font-size: 14px; co
   .screen .seat, .screen.two .seat { width: 100%; }
   .dock select { max-width: 160px; }
   .stage #self { width: 28%; }
+  .top { padding-top: 12px; padding-bottom: 12px; }
   #graph .tick { font-size: 25px; }
   .truth { grid-template-columns: 1fr 1fr; }
   .truth > :nth-child(n + 3) { grid-column: 1 / -1; }

@@ -14,6 +14,8 @@ const CHANNELS = {
 };
 const IP_UDP = 28; // bytes of internet headers per packet, which the browser does not count
 
+const PATIENCE_MS = 6000;
+
 export class Peer {
   // on: { state(s), message(channel, data), audio(stream) }
   constructor({ stun = false, on }) {
@@ -27,8 +29,17 @@ export class Peer {
       this.ch[name] = c;
     }
     const all = Object.values(this.ch);
-    for (const c of all) c.onopen = () => { if (all.every((x) => x.readyState === 'open')) on.state('open'); };
-    this.pc.onconnectionstatechange = () => on.state(this.pc.connectionState);
+    for (const c of all) {
+      c.onopen = () => { if (all.every((x) => x.readyState === 'open')) on.state('open'); };
+      c.onclose = () => this.lost(); // the other side is gone, or has changed to the relay
+    }
+    // Browsers take up to half a minute to call a connection failed. After a few seconds without contact we do.
+    this.pc.onconnectionstatechange = () => {
+      const s = this.pc.connectionState;
+      clearTimeout(this.wait);
+      if (s === 'disconnected') this.wait = setTimeout(() => this.lost(), PATIENCE_MS);
+      else if (s === 'failed') this.lost(); else on.state(s);
+    };
     this.pc.ontrack = (e) => on.audio(new MediaStream([e.track]));
   }
 
@@ -100,7 +111,15 @@ export class Peer {
     };
   }
 
+  lost() {
+    if (this.closed) return;
+    this.close();
+    this.on.state('failed');
+  }
+
   close() {
+    this.closed = true;
+    clearTimeout(this.wait);
     this.pc.onconnectionstatechange = null;
     this.pc.close();
   }

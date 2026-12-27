@@ -5,7 +5,7 @@ import { SemanticDecoder } from '../codec/decoder.js';
 import { AVATAR, POSE_OFFSET } from '../codec/schema.js';
 import { PHOTO, KEYPOINTS, GLOBAL_CHANNELS } from '../codec/photoProfile.js';
 import { FACE, faceBox } from '../codec/faceProfile.js';
-import { TOO_SLOW_MS } from '../render/faceNet.js';
+import { Carry, Pace } from '../render/carry.js';
 import { PhotoModel } from '../codec/photoModel.js';
 import { MAX_SAMPLES, quantizeValues } from '../codec/samples.js';
 import { decodeLook } from '../capture/faceLook.js';
@@ -14,6 +14,7 @@ import { personMask, cutout, cleanPlate, bodyLayer } from '../render/compose.js'
 import { T_I_FULL } from '../codec/packet.js';
 import { Inbox, unpack, splitMotion, M_PHOTO, M_SAMPLE, M_LOOK } from './wire.js';
 
+const REST_MS = 8000;
 const SMOOTH_MS = 2000 / 34; // how far the decoder's spring (stiffness 34) trails behind a steady movement
 const LIDS = [160, 159, 158, 387, 386, 385].map((k) => GLOBAL_CHANNELS + 2 * KEYPOINTS.indexOf(k) + 1);
 
@@ -22,6 +23,8 @@ export class Receiver {
   // net: FaceNet and face: its canvas, for the realistic face where the device can draw it.
   constructor({ tracker, photo, film, reply, net = null, face = null, delay = null }) {
     Object.assign(this, { tracker, photo, film, reply, net, face, delay });
+    this.pace = new Pace();
+    this.facing = null; // the photo whose drawn face is on the canvas
     this.inbox = new Inbox();
     this.decoder = new SemanticDecoder();
     this.decoder.idle = idle;
@@ -33,16 +36,20 @@ export class Receiver {
     this.pictures = 0;
     this.closed = false;
     this.shows = null; // the profile now playing
-    net?.load().then((ok) => { if (ok) this.queue = this.queue.then(() => this.offerFace()).catch((e) => console.warn('realistic face', e)); });
+    net?.load().then((ok) => { if (!ok) return this.noFace(); this.queue = this.queue.then(() => this.offerFace()).catch((e) => console.warn('realistic face', e)); });
   }
+
+  // This device will not draw the realistic face: the sender need not wait for it.
+  noFace() { this.never = true; if (this.base) this.reply({ plain: 1 }); }
 
   // Prepares the realistic face for the picture now on the screen, then asks the sender for its numbers.
   async offerFace() {
     const b = this.base;
-    if (!this.net?.ready || !b || b.ready || this.closed) return;
+    if (!this.net?.ready || !b || b.ready || this.closed || this.resting) return;
     await this.net.setPhoto(b.picture, faceBox(b.L3, b.W, b.H));
     if (this.closed || this.base !== b) return;
     b.ready = true;
+    this.pace.restart();
     this.reply({ face: b.epoch });
   }
 
@@ -60,7 +67,7 @@ export class Receiver {
     this.queue = this.queue.then(() => !this.closed && this.install(m)).catch((e) => {
       console.warn('picture refused', e);
       if (m.type === M_PHOTO) this.reply({ refused: m.epoch });
-    }).finally(() => { this.waiting--; });
+    }).finally(() => { this.waiting--; this.swapping = false; });
   }
 
   async install(m) {
@@ -74,13 +81,23 @@ export class Receiver {
       const model = new PhotoModel(L3, W, H);
       const mask = personMask(await this.tracker.segment(img), L3[3] / W, L3[4] / H);
       if (this.closed) return;
+      // Get the realistic face ready before saying that the new picture is here. Otherwise the bent photo flashes up in between.
+      const early = this.net?.ready && !this.resting && this.shows === FACE.id;
+      if (early) {
+        this.swapping = true;
+        this.faceReady = await this.net.setPhoto(img, faceBox(L3, W, H)).then(() => true, () => false);
+        if (this.closed) return;
+      }
       const picture = cutout(img, mask), xy = xyOf(L3), rest = quantizeValues(model.measure(L3));
       const chin = L3[152 * 3 + 1];
       this.photo.setModel(model, cleanPlate(img, mask), bodyLayer(img, mask, chin, chin - L3[10 * 3 + 1]));
       this.photo.addSample({ values: rest, field: model.residualField(xy, rest), src: model.sourcePositions(xy), image: picture });
       this.photo.apply(rest);
-      this.base = { epoch: m.epoch, model, W, H, L3, samples: 1, picture: img };
+      this.base = { epoch: m.epoch, model, W, H, L3, samples: 1, picture: img, ready: early && this.faceReady };
+      this.swapping = false;
       this.reply({ have: m.epoch });
+      if (this.base.ready) return this.reply({ face: m.epoch });
+      if (this.never || !this.net) this.reply({ plain: 1 });
       await this.offerFace().catch((e) => console.warn('realistic face', e));
       return;
     }
@@ -142,21 +159,47 @@ export class Receiver {
     }
   }
 
-  // The network draws into its own square; the rest of the picture is the key photo.
+  // The network draws into its own square; the rest of the picture is the key photo. A normal graphics chip gives a few
+  // pictures a second. In between, the last head follows the motion numbers, so the picture never stands still.
   async drawFace(v, shown) {
-    const b = this.base;
-    if (this.net.busy || !b?.ready || b.epoch !== this.epoch) return;
-    if (!(await this.net.draw(v, this.detail).catch((e) => { console.warn('face drawer', e); return false; })) || this.closed || this.base !== b) return;
-    const c = this.face, box = (b.box ||= faceBox(b.L3, b.W, b.H));
+    const b = this.base, now = performance.now();
+    if (!b || b.epoch !== this.epoch) return;
+    if (this.facing === b) this.carry.put(this.compose(b), b.box, v);
+    if (!b.ready || this.swapping) return;
+    // Too slow for some seconds, or hanging: the bent photo takes over. A busy moment passes, so the face gets another chance.
+    if (!this.pace.look(now)) return this.rest(b);
+    if (this.net.busy) return;
+    const drawn = Float32Array.from(v);
+    if (!(await this.net.draw(drawn, this.detail).catch((e) => { console.warn('face drawer', e); return false; })) || this.closed || this.base !== b) return;
+    b.box ||= faceBox(b.L3, b.W, b.H);
+    this.facing = b;
+    (this.carry ||= new Carry()).take(this.net.out.canvas, drawn);
+    this.compose(b);
+    this.pace.drew(performance.now());
+    this.faces = (this.faces || 0) + 1;
+    this.slow = this.slow ? 0.9 * this.slow + 0.1 * this.net.drawMs : this.net.drawMs;
+    shown();
+  }
+
+  compose(b) {
+    const c = this.face;
     if (c.width !== b.W || c.height !== b.H) { c.width = b.W; c.height = b.H; }
     const g = c.getContext('2d');
     g.drawImage(b.picture, 0, 0);
-    g.drawImage(this.net.out.canvas, box.x, box.y, box.side, box.side);
-    this.faces = (this.faces || 0) + 1;
-    // Too slow for about ten pictures in a row: ask for the numbers of the bent photo again.
-    this.slow = 0.9 * (this.slow || 0) + 0.1 * this.net.drawMs;
-    if (this.slow > 1.6 * TOO_SLOW_MS) { b.ready = this.net.ready = false; this.slow = 0; this.reply({ plain: 1 }); }
-    shown();
+    g.drawImage(this.net.out.canvas, b.box.x, b.box.y, b.box.side, b.box.side);
+    return g;
+  }
+
+  rest(b) {
+    b.ready = false;
+    this.slow = 0;
+    this.resting = true;
+    this.reply({ plain: 1 });
+    if ((this.rests = (this.rests || 0) + 1) > 3) return;
+    setTimeout(() => {
+      this.resting = false;
+      this.queue = this.queue.then(() => this.offerFace()).catch((e) => console.warn('realistic face', e));
+    }, REST_MS);
   }
 
   close() {

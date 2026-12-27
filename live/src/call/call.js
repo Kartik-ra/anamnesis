@@ -31,11 +31,13 @@ const LIMITS = [[2_000_000, 0], [100_000, 0], [30_000, 0.05], [8000, 0.2], [5000
 const SAYS = ['Strong', 'Fair: 100 kb/s', 'Weak: 30 kb/s, 5 % lost', 'Very weak: 8 kb/s, 20 % lost', 'Almost gone: 5 kb/s, 35 % lost'];
 const FRESH_MS = 1200; // ordinary video older than this gives way to the drawn face
 const STARVED = 7; // half-seconds in a row without any video before the internet is called weak: a busy device pauses for less
+const HOLD_MS = 25_000; // the lever waits this long at most for the first photo
 const REST_MS = 15_000; // how long ordinary video rests after the real internet could not carry it
 const fmt = (b) => (b >= 1e6 ? (b / 1e6).toFixed(2) + ' Mb/s' : b >= 1e4 ? Math.round(b / 1e3) + ' kb/s' : (b / 1e3).toFixed(1) + ' kb/s');
 
 const tracker = new FaceTracker((r) => call?.sender.onTrack(r));
 const photo = new PhotoRenderer($('photoCanvas'));
+photo.whole = true;
 const film = new FilmAvatar($('filmCanvas'));
 const net = new FaceNet({ wantDetail: new URLSearchParams(location.search).has('detail') });
 const graph = new Graph($('graph'), $('graphNow'));
@@ -51,10 +53,10 @@ const step = (id) => { for (const s of ['step1', 'stepMeet', 'stepInvite', 'step
 async function openPicture(kind) {
   const video = $('self');
   if (kind === 'camera') {
-    if (!navigator.mediaDevices) throw new Error('The camera needs a secure page: open it as http://localhost or https.');
+    if (!navigator.mediaDevices?.getUserMedia) throw new Error(window.isSecureContext ? 'The browser inside this app cannot use the camera. Open the link in Chrome or Safari.' : 'The camera needs a secure page: open it as http://localhost or https.');
     let stream;
     try {
-      stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, frameRate: 30 }, audio: false });
+      stream = await navigator.mediaDevices.getUserMedia({ video: { width: 640, height: 480, frameRate: 30, facingMode: 'user' }, audio: false });
     } catch (e) {
       throw new Error(e.name === 'NotAllowedError' ? 'Camera access was refused. Allow it in the address bar, or choose a test clip.' : 'No camera could be opened. Close other apps that use it, or choose a test clip.');
     }
@@ -96,7 +98,7 @@ async function open() {
   const link = new SimulatedLink({ seed: Date.now() & 0xffff }), linkP = new SimulatedLink({ seed: 5 });
   for (const l of [link, linkP]) Object.assign(l, { header: 'payload', latencyMs: 0, jitterMs: 0, maxQueueMs: 300 });
   linkP.maxQueueMs = 800;
-  const c = (call = { link, linkP, open: false, inLog: [], pxLog: [], timer: null, mic: null, level: 0, compare: false, direct: false, theyCompare: false, theyDirect: false, late: [], slideIn: new Inbox() });
+  const c = (call = { link, linkP, open: false, inLog: [], pxLog: [], timer: null, mic: null, level: 0, compare: false, direct: false, theyCompare: false, theyDirect: false, late: [], slideIn: new Inbox(), wanted: 0 });
   const tell = (m) => c.peer.send('control', JSON.stringify(m));
   c.tell = tell;
   c.peer = new Peer({ stun: !!meeting || $('stun').checked, on: { state: (s) => onState(c, s), message: (ch, d) => onMessage(c, ch, d), audio: (s) => hear(c, s) } });
@@ -117,6 +119,7 @@ async function open() {
   c.slides = new SlideShare({ link, state: (s) => showSharing(c, s) });
   // Ordinary video for comparison: one half encodes here, the other half decodes what they send.
   c.pxOut = new PixelCall(document.createElement('canvas'), linkP);
+  if (c.pxOut.supported) c.pxOut.supported = await VideoEncoder.isConfigSupported({ codec: 'vp8', width: 640, height: 480, bitrate: 700_000, framerate: 30 }).then((s) => !!s.supported, () => false);
   linkP.onDeliver = (p) => {
     const b = new Uint8Array(13 + p.data.length), d = new DataView(b.buffer);
     b[0] = p.type === 'key' ? 1 : 0;
@@ -130,13 +133,16 @@ async function open() {
   return c;
 }
 
+// The bent photo is fitted to the page only while it is on the screen.
+function refit() { if (call) call.refit = true; }
+
 function hear(c, stream) { c.audio = new Audio(); c.audio.srcObject = stream; c.audio.play().catch(() => {}); }
 
 function onState(c, s) {
   if (c !== call) return;
   if (s === 'open') return begin(c);
   if (s === 'failed') {
-    if (c.open) finish('The connection was lost.');
+    if (c.open) reconnect(c);
     else if (c.secret) goRound(c);
     else leave(new Error(BLOCKED));
   }
@@ -148,15 +154,45 @@ function goRound(c) {
   if (c !== call || c.open || c.relay) return;
   if (c.role === 'host') c.peer.close();
   $('meetState').textContent = 'This network blocks direct calls. Going another way…';
-  c.relay = new Relay({ secret: c.secret, role: c.role, on: {
+  useRelay(c, () => begin(c), () => leave(new Error(BLOCKED)));
+}
+
+function useRelay(c, opened, failed) {
+  const relay = (c.relay = new Relay({ secret: c.secret, role: c.role, giveUpMs: 30_000, on: {
     state: (s) => {
-      if (c !== call) return;
-      if (s === 'open') { c.peer.close(); c.peer = c.relay; begin(c); } else if (c.open) finish('The connection was lost.'); else leave(new Error(BLOCKED));
+      if (c !== call || relay !== c.relay) return;
+      if (s === 'open') { c.peer.close(); c.peer = relay; opened(); } else if (c.peer === relay) reconnect(c); else failed();
     },
-    message: (ch, d) => onMessage(c, ch, d),
+    message: (ch, d) => { if (relay === c.relay) onMessage(c, ch, d); },
     audio: (s) => hear(c, s),
-  } });
-  c.relay.open().catch(leave);
+  } }));
+  relay.open().catch(failed);
+}
+
+// The connection broke in the middle of a call, for example because a phone left the Wi-Fi. Both devices still have the
+// photo, the networks and the secret of the link, so the call goes on through the relay.
+function reconnect(c) {
+  if (c !== call || c.joining) return;
+  const over = () => { if (c === call) finish('The connection was lost.'); };
+  if (!c.secret) return over(); // swapped by hand: there is no way to find each other again
+  c.joining = true;
+  $('lost').hidden = false;
+  if (c.peer === c.relay) c.peer = { send: () => false, close() {}, traffic: async () => null, setVoice: async () => {} };
+  useRelay(c, () => {
+    c.joining = false;
+    $('lost').hidden = true;
+    c.slideIn = new Inbox();
+    c.receiver.inbox = new Inbox();
+    c.compare = false;
+    showVideo(c, false, false);
+    c.sender.rejoin();
+    c.slides.again();
+    applyLimit(c.level);
+    c.tell({ compare: false, direct: false, limit: c.wanted });
+    if (c.mic) c.peer.setVoice(c.mic.getAudioTracks()[0]).catch(() => {});
+    c.peer.safety().then((s) => { $('safety').textContent = s; }).catch(() => {});
+    $('note').textContent = 'Connected again.';
+  }, over);
 }
 
 function begin(c) {
@@ -172,6 +208,7 @@ function begin(c) {
   $('setup').hidden = true;
   $('inCall').hidden = false;
   $('wait').hidden = false;
+  $('lost').hidden = true;
   $('safety').textContent = '…';
   c.peer.safety().then((s) => { $('safety').textContent = s; }).catch(() => { $('safety').textContent = 'not available'; });
   $('faultNote').textContent = '';
@@ -179,6 +216,7 @@ function begin(c) {
   $('note').textContent = 'Look at the camera, mouth closed: taking your first picture…';
   setShow($('show').value);
   applyLimit(0);
+  keepAwake(c);
   c.last = performance.now();
   c.t0 = c.last;
   // A worker keeps time, so the call goes on when this window is behind another one.
@@ -195,22 +233,42 @@ function begin(c) {
       $('photoCanvas').hidden = mode !== 'photo';
       $('filmCanvas').hidden = mode !== 'film';
       $('faceCanvas').hidden = mode !== 'face';
-      photo.resize();
+      refit();
     }
     const t = performance.now();
     // Ordinary video while it is fresh; the drawn face, which is always kept ready, as soon as it is not.
-    const direct = c.theyDirect && c.pxIn.frozenMs(t) < FRESH_MS;
+    // Before the first photo there is nothing to draw, so the last video picture stays.
+    const direct = c.theyDirect && (c.pxIn.frozenMs(t) < FRESH_MS || (!mode && !!c.showsDirect));
     if (direct !== c.showsDirect) {
       c.showsDirect = direct;
       $('pixelCanvas').classList.toggle('on', direct);
       $('kind').textContent = direct ? 'Ordinary video' : 'Redrawn by AI';
       if (direct) { $('wait').hidden = true; $('kind').hidden = false; }
     }
+    showShape(c, direct, mode);
+    if (c.refit && !direct && mode === 'photo') { c.refit = false; photo.resize(); }
     if (!direct) c.receiver.frame(t, (t - c.last) / 1000);
     c.last = t;
     requestAnimationFrame(draw);
   });
 }
+
+// An upright picture, from a phone, is shown whole instead of cut to a wide one.
+function showShape(c, direct, mode) {
+  const b = c.receiver.base, p = $('pixelCanvas'), tall = direct ? p.height > p.width : mode !== 'film' && !!b && b.H > b.W;
+  if (tall === c.tall) return;
+  c.tall = tall;
+  $('faceStage').classList.toggle('tall', tall);
+  refit();
+}
+
+// A phone would turn its screen off in the middle of the call.
+async function keepAwake(c) {
+  const lock = await navigator.wakeLock?.request('screen').catch(() => null);
+  if (c === call) c.awake = lock; else lock?.release();
+}
+document.addEventListener('visibilitychange', () => { if (call?.open && !document.hidden) keepAwake(call); });
+$('self').addEventListener('resize', () => $('self').classList.toggle('tall', $('self').videoHeight > $('self').videoWidth));
 
 function onMessage(c, channel, data) {
   if (c !== call) return;
@@ -229,7 +287,7 @@ function onMessage(c, channel, data) {
     if (m.lost) c.sender.lost(m.lost);
     if (m.match !== undefined) { c.theirMatch = [now, m.match]; showTheirMatch(c); }
     if (m.key) c.pxOut.needKey = true;
-    if (LIMITS[m.limit]) applyLimit(m.limit);
+    if (LIMITS[m.limit]) setLimit(c, m.limit);
     if (m.compare !== undefined || m.direct !== undefined) showVideo(c, !!m.compare, !!m.direct);
     if (m.weak && c.direct) { c.restUntil = now + REST_MS; $('note').textContent = 'The internet got weak, so your drawn face took over.'; updateVideo(c); }
     if (m.slides === false) hideSlide(c);
@@ -264,6 +322,8 @@ function flushLate(c) {
 function tick(c) {
   if (c !== call) return;
   const now = performance.now();
+  if (c.wanted !== c.level && (c.sender.armed || now - c.wantedAt > HOLD_MS)) applyLimit(c.wanted);
+  c.sender.roomy = c.direct;
   c.faults.tick(now);
   if (c.late.length && !c.faults.blocks(now)) flushLate(c);
   c.sender.tick(now, picture.video);
@@ -275,7 +335,16 @@ function tick(c) {
 }
 
 // ---- controls ---------------------------------------------------------------------------------
+// The first photo costs about 40 kB, once. It must be across before the link is made weak, or the other side would only see
+// a stand-in for the next minute. Until then ordinary video goes on, and the page says so.
+function setLimit(c, i) {
+  if (!c.wanted) c.wantedAt = performance.now();
+  c.wanted = i;
+  if (!i || c.level || c.sender.armed) applyLimit(i); else updateVideo(c);
+}
+
 function applyLimit(i) {
+  call.wanted = i;
   const [most, loss] = LIMITS[i], bps = call.peer === call.relay ? Math.min(most, RELAY_BPS) : most;
   for (const l of [call.link, call.linkP]) Object.assign(l, { capacityBps: bps, lossRate: loss, bursty: loss > 0 });
   if (i !== call.level) $('note').textContent = i ? 'Only the face’s motion is sent now: a few hundred bytes a second.' : '';
@@ -295,9 +364,10 @@ function updateVideo(c) {
     if (!direct && !c.compare) stopVideo(c);
     c.tell({ compare: c.compare, direct });
   }
-  $('limit').value = String(LIMITS.length - 1 - c.level);
-  $('limitSays').textContent = SAYS[c.level];
-  $('limitDoes').textContent = round ? 'this network blocks direct video, so the face is drawn from a few numbers' : direct ? 'best quality: ordinary video. Pull the lever down to see what we do on a weak link' : c.level === 0 && c.restUntil ? 'but your real internet is weak: the face is drawn' : c.level === 0 && drawnOnly ? 'you chose not to send video, so you are drawn' : 'the face is drawn from a few numbers';
+  const waits = c.wanted !== c.level;
+  $('limit').value = String(LIMITS.length - 1 - c.wanted);
+  $('limitSays').textContent = SAYS[c.wanted];
+  $('limitDoes').textContent = waits ? 'starts in a moment: your first photo is still on its way' : round ? 'this network blocks direct video, so the face is drawn from a few numbers' : direct ? 'best quality: ordinary video. Pull the lever down to see what we do on a weak link' : c.level === 0 && c.restUntil ? 'but your real internet is weak: the face is drawn' : c.level === 0 && drawnOnly ? 'you chose not to send video, so you are drawn' : 'the face is drawn from a few numbers';
   $('compareBtn').hidden = round || (c.level === 0 && !c.compare);
   $('compareBtn').textContent = c.compare ? 'Hide ordinary video' : 'Show ordinary video on this link';
   $('compareBtn').setAttribute('aria-pressed', c.compare);
@@ -340,7 +410,7 @@ function showVideo(c, beside, direct) {
   $(beside ? 'pixelStage' : 'faceStage').prepend($('pixelCanvas'));
   $('pixelPanel').hidden = !beside;
   $('screen').classList.toggle('two', beside);
-  requestAnimationFrame(() => photo.resize());
+  requestAnimationFrame(refit);
 }
 
 // ---- slides -----------------------------------------------------------------------------------
@@ -358,7 +428,7 @@ async function onSlide(c, data) {
     c.slideSharp = s.sharp;
     $('slidePanel').hidden = false;
     $('screen').classList.add('slides');
-    requestAnimationFrame(() => photo.resize());
+    requestAnimationFrame(refit);
   } catch (e) { console.warn('slide refused', e); } finally { c.opening = false; }
 }
 function hideSlide(c) {
@@ -367,7 +437,7 @@ function hideSlide(c) {
   $('slidePanel').hidden = true;
   $('slideState').textContent = '';
   $('screen').classList.remove('slides');
-  requestAnimationFrame(() => photo.resize());
+  requestAnimationFrame(refit);
 }
 function showSharing(c, s) {
   if (c !== call) return;
@@ -393,7 +463,7 @@ $('slideNext').addEventListener('click', () => call?.slides.turn(1));
 
 $('showLive').addEventListener('change', () => call && setShow($('showLive').value));
 $('compareBtn').addEventListener('click', () => call && setCompare(!call.compare).catch(fail));
-$('limit').addEventListener('input', () => { if (call) { const i = LIMITS.length - 1 - $('limit').value; applyLimit(i); call.tell({ limit: i }); } });
+$('limit').addEventListener('input', () => { if (call) { const i = LIMITS.length - 1 - $('limit').value; setLimit(call, i); call.tell({ limit: i }); } });
 $('blur').addEventListener('change', async () => { if (call) { call.sender.blur = $('blur').checked; if (call.sender.blur && call.compare) await setCompare(false); if (call && call.sender.show !== 'cartoon') call.sender.setShow(call.sender.show); if (call) updateVideo(call); } });
 const faultButtons = (off) => { for (const b of document.querySelectorAll('[data-fault]')) b.disabled = off; };
 for (const b of document.querySelectorAll('[data-fault]')) b.addEventListener('click', () => {
@@ -429,7 +499,9 @@ toggle('infoBtn', 'info');
 toggle('handBtn', 'hand');
 $('endBtn').addEventListener('click', () => { call?.tell({ bye: 1 }); setTimeout(() => finish('Call ended. Camera and microphone are off.'), 100); });
 window.addEventListener('pagehide', () => call?.tell?.({ bye: 1 }));
-window.addEventListener('resize', () => photo.resize());
+window.addEventListener('resize', refit);
+// Load the face tracker while the person reads this page, so that a call starts sooner.
+setTimeout(() => { trackerReady ||= tracker.init().catch(() => { trackerReady = null; }); }, 400);
 
 // ---- meters -----------------------------------------------------------------------------------
 const rate = (log, now, ms = 2000) => {
@@ -502,6 +574,7 @@ async function endCall() {
     c.slides.stop();
     c.sender.reset();
     c.truth.close();
+    c.awake?.release().catch(() => {});
     c.timer?.terminate();
     clearInterval(c.stats);
     c.mic?.getTracks().forEach((t) => t.stop());
@@ -526,6 +599,7 @@ async function finish(message) {
   $('slidePanel').hidden = $('slideMenu').hidden = $('slideTurn').hidden = true;
   $('screen').classList.remove('slides');
   $('pixelCanvas').classList.remove('on');
+  $('faceStage').classList.remove('tall');
   $('slideText').textContent = 'Share a slide';
   $('slideBtn').setAttribute('aria-pressed', false);
   $('replyBox').hidden = true;
@@ -542,9 +616,11 @@ async function copy(button, text) {
   try { await navigator.clipboard.writeText(text); button.textContent = 'Copied'; } catch { button.textContent = 'Select the text and copy it'; }
   setTimeout(() => { button.textContent = was; }, 1500);
 }
-const busy = (button, work) => async () => {
+const busy = (button, work, says = '') => async () => {
   button.disabled = true;
-  try { await work(); } catch (e) { fail(e); } finally { button.disabled = false; }
+  const was = button.textContent;
+  if (says) button.textContent = says;
+  try { await work(); } catch (e) { fail(e); } finally { button.disabled = false; if (button.textContent === says) button.textContent = was; }
 };
 
 let code = '';
@@ -626,7 +702,7 @@ async function meet(role, secret) {
   step('stepMeet');
   await m.open();
 }
-$('newBtn').onclick = busy($('newBtn'), () => (invited ? meet('guest', invited) : meet('host', newSecret())));
+$('newBtn').onclick = busy($('newBtn'), () => (invited ? meet('guest', invited) : meet('host', newSecret())), 'Opening your camera…');
 $('joinLinkBtn').onclick = busy($('joinLinkBtn'), async () => {
   const secret = secretOf($('linkIn').value);
   if (!secret) throw new Error('That is not a complete meeting link. Copy all of it and paste it again.');

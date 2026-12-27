@@ -148,6 +148,13 @@ export class SlideShare {
     this.tellState();
   }
 
+  // The connection was replaced: what is shown now has to be sent once more.
+  again() {
+    if (!this.on) return;
+    this.outbox.abort();
+    if (this.pages) { const p = this.pages[this.page]; this.put(p, p.width, p.height).catch((e) => console.warn('slide', e)); } else this.watch.sent = null;
+  }
+
   // Called often. free: nothing more urgent is waiting for the link.
   tick(now, free) {
     if (this.track && now - (this.lookedAt || 0) > 400) {

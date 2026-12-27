@@ -10,7 +10,7 @@ import { FACE, faceBox } from '../codec/faceProfile.js';
 import { compareFaces, matchScore, Recent } from './match.js';
 import { Receiver } from './receiver.js';
 
-const EVERY_MS = 4000;
+const EVERY_MS = 4000, SELDOM_MS = 14_000;
 const SIDE = 384;
 
 export class TruthMeter {
@@ -28,7 +28,7 @@ export class TruthMeter {
     this.mirror = new Receiver({ tracker, photo: this.photo, film: { setLook() {}, clear() {} }, net: this.net, reply() {} });
   }
 
-  due(now) { return !this.shot && !this.busy && !this.closed && now - this.last > EVERY_MS && !this.strained(); }
+  due(now) { return !this.shot && !this.busy && !this.closed && now - this.last > (this.every || EVERY_MS) && !this.strained(); }
 
   // The camera frame that the next motion packet describes.
   offer(frame) { this.shot = { frame, at: performance.now() }; }
@@ -97,6 +97,7 @@ export class TruthMeter {
       console.warn('truth meter', e);
     } finally {
       this.busy = false;
+      this.every = Math.min(SELDOM_MS, Math.max(EVERY_MS, 12 * (performance.now() - this.last))); // seldom on a slow device
     }
   }
 
