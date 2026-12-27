@@ -19,7 +19,7 @@ Open http://localhost:5173, choose a test clip (or your webcam) and press **Star
 
 On Windows, double-clicking `start.bat` in the main folder does all of this.
 
-Tests: `npm test` (65 tests).
+Tests: `npm test` (71 tests).
 
 ## Call between two devices
 
@@ -50,7 +50,7 @@ other side reports as lost are repaired with the current values.
 |---|---|
 | Connection | WebRTC data channels, encrypted, straight between the browsers |
 | Meeting links | the part after `#` holds a 128-bit secret that browsers never send to a website. Two public message services (EMQX, HiveMQ) pass on the introduction, sealed with AES-256-GCM under a key made from that secret; either one is enough. They see each device's address, not what is said |
-| Different networks | meeting links ask a public Google server for the device's address; there is no relay, so some networks will still refuse |
+| Different networks | meeting links ask a public Google server for the device's address; if a network blocks the direct way, after 9 s the call goes through an encrypted relay (`relay.js`): drawn face, voice and slides, no ordinary video. Measured between this laptop and a cloud computer: 0.3 to 1.6 s of delay, 82 to 88 % match, about 45 to 55 kb/s in all with voice and packaging |
 | Internet headers | shown separately: at about 11 packets a second they add about 8 to 10 kb/s to the codec data |
 | Safety code | 30 digits from both devices' encryption keys. Read them aloud: the same digits mean nobody sits in between |
 | Voice | the browser's Opus at up to 16 kb/s, off until switched on; our own voice codec runs only in the offline pipeline |

@@ -18,11 +18,15 @@ import { TruthMeter } from './truth.js';
 import { Graph } from './graph.js';
 import { readControl, videoOk, Inbox } from './wire.js';
 import { SlideShare, unpackSlide, arrived } from './slides.js';
+import { Relay } from './relay.js';
 import { Meeting, newSecret, secretOf } from './meeting.js';
 import { drawQr } from '../message/qr.js';
 
 const $ = (id) => document.getElementById(id);
 // The internet lever, from strong to almost gone: bits per second, share of packets lost.
+const PATIENCE_MS = 9000; // for a direct connection
+const RELAY_BPS = 100_000;
+const BLOCKED = 'The two devices could not reach each other. Put both on the same Wi-Fi or phone hotspot, then start again.';
 const LIMITS = [[2_000_000, 0], [100_000, 0], [30_000, 0.05], [8000, 0.2], [5000, 0.35]];
 const SAYS = ['Strong', 'Fair: 100 kb/s', 'Weak: 30 kb/s, 5 % lost', 'Very weak: 8 kb/s, 20 % lost', 'Almost gone: 5 kb/s, 35 % lost'];
 const FRESH_MS = 1200; // ordinary video older than this gives way to the drawn face
@@ -95,7 +99,7 @@ async function open() {
   const c = (call = { link, linkP, open: false, inLog: [], pxLog: [], timer: null, mic: null, level: 0, compare: false, direct: false, theyCompare: false, theyDirect: false, late: [], slideIn: new Inbox() });
   const tell = (m) => c.peer.send('control', JSON.stringify(m));
   c.tell = tell;
-  c.peer = new Peer({ stun: !!meeting || $('stun').checked, on: { state: (s) => onState(c, s), message: (ch, d) => onMessage(c, ch, d), audio: (s) => { c.audio = new Audio(); c.audio.srcObject = s; c.audio.play().catch(() => {}); } } });
+  c.peer = new Peer({ stun: !!meeting || $('stun').checked, on: { state: (s) => onState(c, s), message: (ch, d) => onMessage(c, ch, d), audio: (s) => hear(c, s) } });
   c.delay = new DelayMeter();
   c.faults = new Faults({ take: (b, now) => c.receiver.onMotion(b, now), done: (name, text) => { if (c === call) { $('faultNote').textContent = text; faultButtons(false); } } });
   c.truth = new TruthMeter({ tracker, net, frozen: () => c.faults.frozen, result: (r) => showTruth(c, r), strained: () => c.receiver.mode === 'face' && c.receiver.slow > TOO_SLOW_MS });
@@ -126,17 +130,40 @@ async function open() {
   return c;
 }
 
+function hear(c, stream) { c.audio = new Audio(); c.audio.srcObject = stream; c.audio.play().catch(() => {}); }
+
 function onState(c, s) {
   if (c !== call) return;
   if (s === 'open') return begin(c);
   if (s === 'failed') {
     if (c.open) finish('The connection was lost.');
-    else leave(new Error('The two devices could not reach each other. Some networks block direct calls: put both on the same Wi-Fi or phone hotspot, then start again.'));
+    else if (c.secret) goRound(c);
+    else leave(new Error(BLOCKED));
   }
 }
 
+// No direct connection: the call goes through the encrypted relay instead. The host decides, so that the two
+// devices never end up on different ways; the guest keeps listening for a late direct connection until then.
+function goRound(c) {
+  if (c !== call || c.open || c.relay) return;
+  if (c.role === 'host') c.peer.close();
+  $('meetState').textContent = 'This network blocks direct calls. Going another way…';
+  c.relay = new Relay({ secret: c.secret, role: c.role, on: {
+    state: (s) => {
+      if (c !== call) return;
+      if (s === 'open') { c.peer.close(); c.peer = c.relay; begin(c); } else if (c.open) finish('The connection was lost.'); else leave(new Error(BLOCKED));
+    },
+    message: (ch, d) => onMessage(c, ch, d),
+    audio: (s) => hear(c, s),
+  } });
+  c.relay.open().catch(leave);
+}
+
 function begin(c) {
+  if (c.open) return;
   c.open = true;
+  clearTimeout(c.patience);
+  if (c.peer !== c.relay) c.relay?.close();
   closeMeeting();
   $('err').textContent = '';
   for (const id of ['sOut', 'sIn', 'sWire', 'sRtt', 'sDelay', 'inRate']) $(id).textContent = '–';
@@ -249,7 +276,7 @@ function tick(c) {
 
 // ---- controls ---------------------------------------------------------------------------------
 function applyLimit(i) {
-  const [bps, loss] = LIMITS[i];
+  const [most, loss] = LIMITS[i], bps = call.peer === call.relay ? Math.min(most, RELAY_BPS) : most;
   for (const l of [call.link, call.linkP]) Object.assign(l, { capacityBps: bps, lossRate: loss, bursty: loss > 0 });
   if (i !== call.level) $('note').textContent = i ? 'Only the face’s motion is sent now: a few hundred bytes a second.' : '';
   call.level = i;
@@ -261,7 +288,7 @@ function applyLimit(i) {
 // face is ready at the moment the link gets weak. Never with a blurred room or a drawn character: video would show both.
 function updateVideo(c) {
   const drawnOnly = c.sender.blur || c.sender.show !== 'photo';
-  const direct = c.level === 0 && !c.compare && !drawnOnly && !c.restUntil && c.pxOut.supported, running = c.direct || c.compare;
+  const round = c.peer === c.relay, direct = !round && c.level === 0 && !c.compare && !drawnOnly && !c.restUntil && c.pxOut.supported, running = c.direct || c.compare;
   if (direct !== c.direct) {
     c.direct = direct;
     if (direct && !running) c.pxOut.start(picture.video, 700_000);
@@ -270,8 +297,8 @@ function updateVideo(c) {
   }
   $('limit').value = String(LIMITS.length - 1 - c.level);
   $('limitSays').textContent = SAYS[c.level];
-  $('limitDoes').textContent = direct ? 'best quality: ordinary video. Pull the lever down to see what we do on a weak link' : c.level === 0 && c.restUntil ? 'but your real internet is weak: the face is drawn' : c.level === 0 && drawnOnly ? 'you chose not to send video, so you are drawn' : 'the face is drawn from a few numbers';
-  $('compareBtn').hidden = c.level === 0 && !c.compare;
+  $('limitDoes').textContent = round ? 'this network blocks direct video, so the face is drawn from a few numbers' : direct ? 'best quality: ordinary video. Pull the lever down to see what we do on a weak link' : c.level === 0 && c.restUntil ? 'but your real internet is weak: the face is drawn' : c.level === 0 && drawnOnly ? 'you chose not to send video, so you are drawn' : 'the face is drawn from a few numbers';
+  $('compareBtn').hidden = round || (c.level === 0 && !c.compare);
   $('compareBtn').textContent = c.compare ? 'Hide ordinary video' : 'Show ordinary video on this link';
   $('compareBtn').setAttribute('aria-pressed', c.compare);
 }
@@ -464,7 +491,7 @@ async function showStats(c) {
   if (c.wire) $('sWire').textContent = fmt(((t.sent - c.wire.sent) * 8000) / (now - c.wire.at));
   c.wire = { sent: t.sent, at: now };
   $('sRtt').textContent = t.rttMs === null ? '–' : t.rttMs < 1 ? '< 1 ms' : `${t.rttMs.toFixed(0)} ms`;
-  $('sRoute').textContent = `direct, ${t.route}`;
+  $('sRoute').textContent = t.route === 'relay' ? 'through an encrypted relay' : `direct, ${t.route}`;
 }
 
 // ---- start and end ----------------------------------------------------------------------------
@@ -482,6 +509,8 @@ async function endCall() {
     c.pxIn.stop();
     c.receiver.close();
     c.peer.close();
+    clearTimeout(c.patience);
+    c.relay?.close();
     if (c.audio) c.audio.srcObject = null;
   }
   picture?.stop();
@@ -574,10 +603,15 @@ async function meet(role, secret) {
     guest: async () => {
       const c = used ? await prepare() : call;
       used = true;
+      Object.assign(c, { secret, role });
       return c.peer.invite();
     },
-    invite: (code) => call.peer.reply(code),
-    reply: (code) => call.peer.accept(code),
+    invite: async (code) => {
+      const c = Object.assign(call, { secret, role }), reply = await c.peer.reply(code);
+      c.patience = setTimeout(goRound, PATIENCE_MS, c);
+      return reply;
+    },
+    reply: async (code) => { const c = call; c.patience = setTimeout(goRound, PATIENCE_MS, c); await c.peer.accept(code); },
   } }));
   try { await prepare(); } catch (e) { closeMeeting(); throw e; }
   if (m !== meeting) return;

@@ -24,7 +24,9 @@ export class DelayMeter {
   shown(now, smoothMs, taken = this.newest) {
     if (this.offset === null || taken === undefined || taken === this.counted) return;
     this.counted = taken;
-    this.log.push(now - (taken - this.offset) + smoothMs);
+    // Packets carry only 16 bits of time, so somebody who joined late is off by whole turns of 65.536 s.
+    const d = now - (taken - this.offset);
+    this.log.push(d - Math.round(d / 65536) * 65536 + smoothMs);
     if (this.log.length > 60) this.log.shift();
   }
 

@@ -72,3 +72,10 @@ test('the delay meter finds the delay although the two clocks differ', () => {
   assert.equal(m.median(), 150);
   assert.equal(new DelayMeter().median(), null);
 });
+
+test('delay meter: right for somebody who joined after the 16-bit clock went round', () => {
+  const d = new DelayMeter();
+  d.pong(1000, 71_000, 1200); // their clock is 69.9 s ahead
+  for (let i = 0; i < 9; i++) d.shown(2000 + i * 40, 10, 71_700 + i * 40 - 65_536);
+  assert.equal(Math.round(d.median()), 210);
+});

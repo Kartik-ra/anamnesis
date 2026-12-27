@@ -46,7 +46,9 @@ export async function safetyCode(sdpA, sdpB) {
     if (!m) throw new Error('This connection has no encryption key.');
     return m[1].toUpperCase();
   };
-  const h = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode([key(sdpA), key(sdpB)].sort().join('|'))));
+  return digits(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode([key(sdpA), key(sdpB)].sort().join('|')))));
+}
+export function digits(h) {
   let n = 0n;
   for (const b of h) n = (n << 8n) | BigInt(b);
   return (n % 10n ** 30n).toString().padStart(30, '0').match(/.{5}/g).join(' ');

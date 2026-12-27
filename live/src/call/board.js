@@ -3,7 +3,9 @@
 // It uses free public MQTT brokers, several at once, so a call still starts when one of them is down.
 // Only the small part of MQTT 3.1.1 that this needs. Everything read from a broker is untrusted.
 
-export const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+// Measured: the first passes on 100 messages a second, the second drops all above 10.
+export const BROKERS = ['wss://broker.hivemq.com:8884/mqtt', 'wss://broker.emqx.io:8084/mqtt'];
+const PACE_MS = { [BROKERS[0]]: 40 }, SLOW_MS = 115;
 const PING_MS = 25_000, MAX_FRAME = 40_000, MAX_TRIES = 4;
 const enc = new TextEncoder(), dec = new TextDecoder();
 
@@ -34,14 +36,14 @@ export class Frames {
     this.rest = b.slice(o);
   }
 }
-export const publish = (topic, text) => frame(0x30, [...str(topic), ...enc.encode(text)]);
+export const publish = (topic, x) => frame(0x30, [...str(topic), ...(typeof x === 'string' ? enc.encode(x) : x)]);
 export function published(body) {
   const n = (body[0] << 8) | body[1];
-  return body.length >= 2 + n ? { topic: dec.decode(body.subarray(2, 2 + n)), text: dec.decode(body.subarray(2 + n)) } : null;
+  return body.length >= 2 + n ? { topic: dec.decode(body.subarray(2, 2 + n)), get text() { return dec.decode(this.data); }, data: body.subarray(2 + n) } : null;
 }
 
 export class Board {
-  // on: { ready(), message(text), fail() }
+  // on: { ready(), message(text, bytes, line), fail() }
   constructor({ watch, on, Socket = WebSocket, brokers = BROKERS, retryMs = 2000 }) {
     Object.assign(this, { watch, on, Socket, retryMs });
     this.lines = brokers.map((url) => ({ url, tries: 0, up: false }));
@@ -65,7 +67,7 @@ export class Board {
             this.on.ready();
           } else if (type >> 4 === 3) {
             const m = published(body);
-            if (m?.topic === this.watch) this.on.message(m.text);
+            if (m?.topic === this.watch) this.on.message(m.text, m.data, l);
           }
         }
       } catch { s.close(); }
@@ -83,6 +85,20 @@ export class Board {
     const f = publish(topic, text);
     for (const l of this.lines) if (l.up && l.socket.readyState === 1) l.socket.send(f);
   }
+
+  // For a whole call: over one line, the first on which the other side was heard, or over all while there is none.
+  best() {
+    const up = this.lines.filter((l) => l.up && l.socket.readyState === 1), one = up.find((l) => l.heard);
+    return one ? [one] : up;
+  }
+  send(topic, bytes) {
+    const f = publish(topic, bytes);
+    for (const l of this.best()) l.socket.send(f);
+  }
+  // The shortest time between two messages that the line in use accepts.
+  pace() { return Math.max(0, ...this.best().map((l) => PACE_MS[l.url] ?? SLOW_MS)); }
+  prefer(line) { line.heard = true; }
+  busy() { return Math.max(0, ...this.lines.map((l) => (l.up && l.socket.bufferedAmount) || 0)); }
 
   close() {
     this.closed = true;
