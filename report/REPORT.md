@@ -573,8 +573,10 @@ networks, is still to be tested. There is no relay server, so some networks will
 | Picture refiners | 2 | slightly worse | no |
 | Lighter face drawer | failed | 16-bit numbers overflowed at step 1,841 and every weight was lost; the training code now uses full precision and returns to the last healthy state | no |
 
-The networks of section 6.8 and the voice-to-face networks took about 39 hours of training: 20.0 and 8.0 hours measured, 6.3 and 4.8 hours as set in the notebooks. All
-runs used free Kaggle T4 GPUs and public data. No recording of the team was used for training.
+The networks of section 6.8 and the voice-to-face networks took about 39 hours of training: 20.0 and 8.0 hours measured, 6.3 and 4.8 hours as set in the notebooks. All GPU work of the project,
+with data preparation, rendering, tests and failed runs, adds up to about 92 hours of sessions. Most sessions had two T4 GPUs; counting
+each GPU, that is about 180 GPU hours (`results/training/gpu_hours.json` lists every part and its source). All
+runs used free Kaggle and Colab GPUs and public data. No recording of the team was used for training.
 
 ## 7. Temporal consistency approach
 
@@ -719,7 +721,7 @@ crop). **Standard codecs:** ffmpeg libx264, libx265 and libaom-av1, two-pass, as
 **Ours:** the key photo plus motion, decoded by LivePortrait. **Scores:** LPIPS and DISTS (perceptual, lower is
 better), PSNR, and SFace identity similarity (higher is better), averaged over the four calls. Video only; voice
 is not counted for any method. Notebooks: `kaggle/anamnesis_train_face_tokens.ipynb` and
-`colab/anamnesis_benchmark_standard.ipynb` (both run on a free Kaggle T4).
+`kaggle/public_benchmark/anamnesis_benchmark_standard.ipynb` (both run on a free Kaggle T4).
 
 ![Rate and quality on the public benchmark](bench_public.png)
 
@@ -1131,4 +1133,4 @@ from computer vision, and Shannon and Weaver's separation of the semantic and te
 See `genai/README.md` (offline GenAI codec) and `README.md` (live app). All models are free and open:
 LivePortrait (MIT), Mimi (CC-BY 4.0), Whisper (MIT), YuNet and SFace (OpenCV zoo), MediaPipe (Apache 2.0),
 WavLM-plus-sv (MIT, used only for the speaker-similarity metric), Ditto (Apache 2.0, the voice and words rungs), Chatterbox (MIT, the cloned voice of the words rung).
-The command for each step is listed in `genai/README.md`; the GPU numbers in `results/compute/gpu_kaggle_t4.json` (notebook: `kaggle/anamnesis_gpu_decode.ipynb`); the public benchmark in `kaggle/anamnesis_train_face_tokens.ipynb` and `colab/anamnesis_benchmark_standard.ipynb`, raw results in `results/`.
+The command for each step is listed in `genai/README.md`; the GPU numbers in `results/compute/gpu_kaggle_t4.json` (notebook: `kaggle/anamnesis_gpu_decode.ipynb`); the public benchmark in `kaggle/anamnesis_train_face_tokens.ipynb` and `kaggle/public_benchmark/anamnesis_benchmark_standard.ipynb`, raw results in `results/`.
