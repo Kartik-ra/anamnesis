@@ -41,6 +41,7 @@ photo.whole = true;
 const film = new FilmAvatar($('filmCanvas'));
 const net = new FaceNet({ wantDetail: new URLSearchParams(location.search).has('detail') });
 const graph = new Graph($('graph'), $('graphNow'));
+const draws = !new URLSearchParams(location.search).has('mesh'); // call.html?mesh: always the bent photo
 let trackerReady = null;
 let call = null; // everything that belongs to one call
 let picture = null; // { video, stop() }
@@ -108,7 +109,6 @@ async function open() {
   c.sender = new Sender({ tracker, link, net, truth: c.truth, note: (t) => { $('note').textContent = c.direct && !c.restUntil ? 'Your photo is ready: if the internet drops, your face is drawn from it.' : t; } });
   c.sender.blur = $('blur').checked;
   c.sender.onNoToon = () => { $('note').textContent = 'The cartoon network cannot run on this device; showing the 3D character instead.'; setShow('cartoon'); };
-  const draws = !new URLSearchParams(location.search).has('mesh'); // call.html?mesh: always the bent photo
   if (!draws) net.load(); // it can still send the numbers
   c.receiver = new Receiver({ tracker, photo, film, net: draws ? net : null, face: $('faceCanvas'), delay: c.delay, reply: tell });
   link.onDeliver = (p) => {
@@ -500,8 +500,14 @@ toggle('handBtn', 'hand');
 $('endBtn').addEventListener('click', () => { call?.tell({ bye: 1 }); setTimeout(() => finish('Call ended. Camera and microphone are off.'), 100); });
 window.addEventListener('pagehide', () => call?.tell?.({ bye: 1 }));
 window.addEventListener('resize', refit);
-// Load the face tracker while the person reads this page, so that a call starts sooner.
-setTimeout(() => { trackerReady ||= tracker.init().catch(() => { trackerReady = null; }); }, 400);
+// Load everything while the person reads this page. Preparing the networks keeps the graphics chip busy for seconds, and
+// in the middle of a call the picture would stand still for that long (measured: up to 8 s).
+setTimeout(async () => {
+  trackerReady ||= tracker.init().catch(() => { trackerReady = null; });
+  await trackerReady;
+  if (draws && !navigator.connection?.saveData) net.load();
+}, 400);
+const READY_MS = 20_000; // a guest waits at most this long for the networks before joining
 
 // ---- meters -----------------------------------------------------------------------------------
 const rate = (log, now, ms = 2000) => {
@@ -700,6 +706,11 @@ async function meet(role, secret) {
     $('shareMeet').hidden = !navigator.share;
   }
   step('stepMeet');
+  if (role === 'guest' && draws) {
+    $('meetState').textContent = 'Getting your device ready, a few seconds the first time…';
+    await Promise.race([net.load(), new Promise((r) => setTimeout(r, READY_MS))]);
+    if (m !== meeting) return;
+  }
   await m.open();
 }
 $('newBtn').onclick = busy($('newBtn'), () => (invited ? meet('guest', invited) : meet('host', newSecret())), 'Opening your camera…');
