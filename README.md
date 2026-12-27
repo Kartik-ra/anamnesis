@@ -184,7 +184,7 @@ and open http://localhost:5173. The offline pipeline (Python 3.12) is described 
 111 automatic tests run on Linux and Windows after every push.
 
 **About speed.** Our own machine is a laptop without an NVIDIA graphics card (Intel Iris Xe); only the training ran on free cloud GPUs. On the laptop our live face network
-draws 4 to 6 pictures a second with both ends of the call on that one laptop, and the photoreal decoder needs 2.7 s per picture. On a free
+draws 3 to 6 pictures a second with both ends of the call on that one laptop, and the photoreal decoder needs 2.7 s per picture. On a free
 NVIDIA T4 the photoreal decoder is about 21 times faster (0.13 s, 7.9 pictures a second); we estimate that an RTX 3060-class card would make it
 real time. We have not measured the live call on an NVIDIA card.
 
@@ -200,8 +200,8 @@ video and our voice codec are made offline.
 |---|---|---|
 | Face reading, motion packets, loss repair | yes, on the device | |
 | Call between two devices | yes, a real encrypted connection | tried between a laptop and a real phone with their own cameras, and between this laptop and a computer in another network with a recorded clip; a network that blocks direct calls uses an encrypted relay, without ordinary video |
-| Realistic face in a call | yes, drawn by our own network: 4 to 6 pictures/s with both ends on one laptop | the networks are published encrypted: our website opens them, a copy of this repository bends the key photo instead |
-| A call that keeps moving | yes: between two drawn faces the head follows the motion numbers. Longest standstill 0.64 s at every lever position; a dropped connection came back within 3 s | both ends on one laptop; the phone was an emulated one |
+| Realistic face in a call | yes, drawn by our own network: 3 to 6 pictures/s with both ends on one laptop | the networks are published encrypted: our website opens them, a copy of this repository bends the key photo instead |
+| A call that keeps moving | yes: between two drawn faces the head follows the motion numbers. Longest standstill 0.8 s at every lever position; a dropped connection came back within 3 s | both ends on one laptop; the phone was an emulated one |
 | Truth meter in a call | yes: every few seconds the sender's device redraws the face from the bytes it sent and compares it with the camera; it says "not sure yet" when its checks disagree | |
 | Fault buttons in a call | yes: cut the link, send random bytes, or freeze the checked face to see whether the truth meter notices | |
 | Weak link | the brake on the data is real: packets are held back and dropped. The takeover by the drawn face also starts by itself when video stops arriving | the lever chooses speed and loss; not yet measured on a mobile network |
@@ -219,8 +219,8 @@ video and our voice codec are made offline.
 - The voice clone runs only on the sender's own machine, needs a consent file, uses only the clip's own voice sample
   and refuses to write audio unless its watermark is detected.
 - The demo videos show a team member, with consent. Raw camera recordings and voice-clone files are not published.
-- The offline photoreal decoder takes 2.7 s per frame on our laptop (7.9 frames/s on a T4). Our own live face network manages 4 to 6
-  pictures a second, still far from smooth video, and shows the caller 0.5 to 0.8 s late. Large head turns
+- The offline photoreal decoder takes 2.7 s per frame on our laptop (7.9 frames/s on a T4). Our own live face network manages 3 to 6
+  pictures a second, still far from smooth video, and shows the caller 0.5 to 1.0 s late. Large head turns
   are drawn smaller than they are (the offline decoder smears them), hands are softer than the face, and side by side viewers still tell the picture from the camera (14 of 15 answers).
   The report's section 13 lists every known failure.
 
