@@ -183,6 +183,11 @@ npm run dev
 and open http://localhost:5173. The offline pipeline (Python 3.12) is described in [genai/README.md](genai/README.md).
 111 automatic tests run on Linux and Windows after every push.
 
+**About speed.** Our own machine is a laptop without an NVIDIA graphics card (Intel Iris Xe); only the training ran on free cloud GPUs. On the laptop our live face network
+draws 4 to 6 pictures a second with both ends of the call on that one laptop, and the photoreal decoder needs 2.7 s per picture. On a free
+NVIDIA T4 the photoreal decoder is about 21 times faster (0.13 s, 7.9 pictures a second); we estimate that an RTX 3060-class card would make it
+real time. We have not measured the live call on an NVIDIA card.
+
 ## What is live and what is recorded
 
 The live call, the realistic face, the truth meter and the cartoon run in the browser. The photoreal face in the demo
