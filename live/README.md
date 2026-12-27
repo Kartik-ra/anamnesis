@@ -68,7 +68,7 @@ other side reports as lost are repaired with the current values.
 | Try a fault | three buttons under Details break the call on purpose. Measured in test calls: link cut for 3 s, 31 messages lost, match 85 % before and after; 6,960 random messages, all refused; checked face frozen, the truth meter fell from 84 % to 64 %, said "not sure yet", and recovered to 90 % |
 | Last minute | **Details** draws the data sent, the limit of the link and the match score over the last minute |
 | Hostile callers | `attack.test.js` sends about 460,000 random, damaged and crafted messages at every input of the call. All are refused or shown as an ordinary face; none crashes it or fills the memory |
-| Tested | between two separate pages on one computer, with recorded clips as cameras |
+| Tested | between two separate pages on one computer, with recorded clips as cameras; one call between a laptop and a real phone |
 
 ## Shrink a talking video
 
