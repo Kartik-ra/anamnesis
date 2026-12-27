@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """REPORT.md -> REPORT.html -> REPORT.pdf (Microsoft Edge, headless). Needs: pip install markdown.
 
 usage: python report/make_pdf.py [input.md]   (default report/REPORT.md; writes the .html and .pdf next to it)

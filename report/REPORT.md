@@ -1,10 +1,6 @@
 # Anamnesis: a semantic codec for talking-person video
 
-![Event, track and problem statement](event_banner.png)
-
-**Team Sacred_coders**
-
-Khushi (1DS23EI028) · Inchara Swamy (1DS23EI022) · Kartik Mishra (1DS24EI026)
+![Event, track, problem statement, team and members](event_banner.png)
 
 > *"You are not trying to reproduce the original video. You are trying to reproduce the experience."* (problem statement, section 22)
 
