@@ -1,0 +1,192 @@
+{
+ "what": "Events found on the camera frames and, separately, on the rebuilt frames, by the same finder (genai/event_check.py)",
+ "tolerance_s": 0.4,
+ "clips": [
+  {
+   "clip": "talk",
+   "camera_events": 4,
+   "kept": 4,
+   "missed": 0,
+   "invented": 2,
+   "start_error_s_median": 0.04,
+   "camera": [
+    {
+     "t0": 15.04,
+     "t1": 15.92,
+     "what": "looks left"
+    },
+    {
+     "t0": 19.44,
+     "t1": 20.04,
+     "what": "raises eyebrows"
+    },
+    {
+     "t0": 38.68,
+     "t1": 39.36,
+     "what": "smiles"
+    },
+    {
+     "t0": 39.8,
+     "t1": 40.92,
+     "what": "smiles"
+    }
+   ],
+   "rebuilt": [
+    {
+     "t0": 6.72,
+     "t1": 7.04,
+     "what": "raises eyebrows"
+    },
+    {
+     "t0": 12.84,
+     "t1": 13.36,
+     "what": "raises eyebrows"
+    },
+    {
+     "t0": 15.04,
+     "t1": 15.92,
+     "what": "looks left"
+    },
+    {
+     "t0": 19.4,
+     "t1": 20.08,
+     "what": "raises eyebrows"
+    },
+    {
+     "t0": 38.64,
+     "t1": 39.36,
+     "what": "smiles"
+    },
+    {
+     "t0": 39.84,
+     "t1": 40.88,
+     "what": "smiles"
+    }
+   ]
+  },
+  {
+   "clip": "me2",
+   "camera_events": 3,
+   "kept": 3,
+   "missed": 0,
+   "invented": 0,
+   "start_error_s_median": 0.0,
+   "camera": [
+    {
+     "t0": 17.56,
+     "t1": 18.08,
+     "what": "looks right"
+    },
+    {
+     "t0": 21.76,
+     "t1": 23.08,
+     "what": "looks right"
+    },
+    {
+     "t0": 24.16,
+     "t1": 25.12,
+     "what": "looks left"
+    }
+   ],
+   "rebuilt": [
+    {
+     "t0": 17.56,
+     "t1": 18.08,
+     "what": "looks right"
+    },
+    {
+     "t0": 21.76,
+     "t1": 23.12,
+     "what": "looks right"
+    },
+    {
+     "t0": 24.16,
+     "t1": 25.28,
+     "what": "looks left"
+    }
+   ]
+  },
+  {
+   "clip": "me",
+   "camera_events": 6,
+   "kept": 6,
+   "missed": 0,
+   "invented": 2,
+   "start_error_s_median": 0.06,
+   "camera": [
+    {
+     "t0": 9.24,
+     "t1": 9.96,
+     "what": "looks right"
+    },
+    {
+     "t0": 18.68,
+     "t1": 19.52,
+     "what": "looks left"
+    },
+    {
+     "t0": 20.6,
+     "t1": 21.68,
+     "what": "looks left"
+    },
+    {
+     "t0": 23.8,
+     "t1": 24.32,
+     "what": "looks left"
+    },
+    {
+     "t0": 24.8,
+     "t1": 25.84,
+     "what": "looks right"
+    },
+    {
+     "t0": 25.2,
+     "t1": 30.0,
+     "what": "nods"
+    }
+   ],
+   "rebuilt": [
+    {
+     "t0": 9.4,
+     "t1": 9.92,
+     "what": "looks right"
+    },
+    {
+     "t0": 12.6,
+     "t1": 13.08,
+     "what": "raises eyebrows"
+    },
+    {
+     "t0": 18.76,
+     "t1": 19.52,
+     "what": "looks left"
+    },
+    {
+     "t0": 20.64,
+     "t1": 21.68,
+     "what": "looks left"
+    },
+    {
+     "t0": 23.8,
+     "t1": 24.32,
+     "what": "looks left"
+    },
+    {
+     "t0": 24.96,
+     "t1": 25.88,
+     "what": "looks right"
+    },
+    {
+     "t0": 25.2,
+     "t1": 30.0,
+     "what": "nods"
+    },
+    {
+     "t0": 30.52,
+     "t1": 31.0,
+     "what": "looks right"
+    }
+   ]
+  }
+ ]
+}

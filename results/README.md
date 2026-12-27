@@ -101,6 +101,8 @@ Equal quality to P2PSynCodec with 42 % less data; UMelCodec is not beaten. Full 
 | Lip sync | +40 ms (one frame) |
 | Voice (Mimi, 16 codebooks) | 2.2 kb/s, speaker similarity 0.99 |
 
+`talking_clip/event_check.json`: events on the camera frames against events on the rebuilt frames, three clips: 13 of 13 kept, 4 extra.
+
 Files: `talking_clip/metrics.json`, `compare.json` (same bytes against AV1), `voice_sweep.json` (4–32 codebooks),
 `lips.json`.
 
