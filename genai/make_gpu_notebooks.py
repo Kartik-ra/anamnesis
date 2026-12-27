@@ -4,7 +4,7 @@
   kaggle/anamnesis_train_face_tokens.ipynb  (Kaggle, attach dataset orvile/ravdess-dataset, GPU T4, Internet on):
       RAVDESS -> motion for actors 1-20 (training) and 21-24 (test) -> train face tokens -> render Anamnesis v1 and
       face tokens on the test calls and score them.
-  colab/anamnesis_benchmark_standard.ipynb  (Colab, T4):
+  kaggle/public_benchmark/anamnesis_benchmark_standard.ipynb  (Colab, T4):
       RAVDESS actors 21-24 from Zenodo -> the same test calls -> H.264 / H.265 / AV1 at 5-80 kb/s, same scores.
 
 usage: python make_gpu_notebooks.py
@@ -89,7 +89,7 @@ def main():
         code("!python face_tokens.py train data/motion.npz out --test data_test/motion.npz --steps 20000 --prior-steps 12000"),
         code("!python bench_public.py data_test/calls out --tokens out/face_tokens.pt --ours-only\n"
              "!cat out/face_tokens_eval.json; cat out/bench_summary.json")])
-    write(os.path.join(root, 'colab', 'anamnesis_benchmark_standard.ipynb'), [
+    write(os.path.join(root, 'kaggle', 'public_benchmark', 'anamnesis_benchmark_standard.ipynb'), [
         md("# Anamnesis benchmark: standard codecs on the same public test calls\n\n"
            "Colab: Runtime → *T4 GPU*, then *Run all*. Kaggle: GPU and Internet on, then *Save Version → Save & Run All*. Downloads RAVDESS actors 21–24 (CC BY-NC-SA 4.0) from Zenodo, builds "
            "the same 4 test calls as the Kaggle notebook (same crop code), and encodes them with H.264, H.265 and AV1 "
