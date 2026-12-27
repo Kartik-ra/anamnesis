@@ -19,7 +19,7 @@ Open http://localhost:5173, choose a test clip (or your webcam) and press **Star
 
 On Windows, double-clicking `start.bat` in the main folder does all of this.
 
-Tests: `npm test` (77 tests).
+Tests: `npm test` (80 tests).
 
 ## Call between two devices
 
@@ -58,7 +58,9 @@ other side reports as lost are repaired with the current values.
 | Truth meter | a second receiver on the sender's device gets the same bytes that leave for the other side. About every 4 s it draws one face, and the face tracker, which has no part in drawing, compares 478 points with the camera frame. 100 % is every point in place; 0 % is a mean error of a tenth of the eye distance. A sideways shift of the whole face is shown separately. On the talking clip (17 checks in one call): 89 % on average with the realistic face, 84 % at 8 kb/s with 20 % loss; 80 % with the bent photo in a shorter call. The key photo alone, never moving, gets about 60 to 75 %. It checks the drawing, not who sits at the camera, and a changed program could report a false score. It runs on the device and is off for cartoons |
 | Not sure | with fewer than three checks, or when the last five differ by more than 40 points, the truth meter says "not sure yet" instead of a number |
 | Realistic face | where the device can run them, two networks trained by us replace the bent photo: one reads the motion from the camera, one draws the face at 512 × 512. On one laptop doing both ends: 4 to 6 pictures/s, 0.5 to 0.8 s from camera to screen, about 3 kb/s. The networks are published encrypted (AES-128-GCM, `scripts/lock-models.mjs`): only our website's build gets the key, from a repository secret, mixed with the site's address. A copy of the repository uses the bent photo. Encryption stops copying from the repository; an expert could still take the networks out of the running page. `call.html?mesh` turns it off |
-| No standing still | between two drawn faces the last head follows the newest motion numbers (`carry.js`): longest standstill 0.64 s at every lever position, both ends on one laptop. Under four faces in 4 s, the bent photo takes over for a while |
+| No standing still | between two drawn faces the last picture is bent to follow the newest motion numbers (`carry.js`): longest standstill 0.64 s at every lever position, both ends on one laptop. Under four faces in 4 s, the bent photo takes over for a while |
+| Hand-held phones | the square that is read goes along with the face, so a shaking hand does not move the drawn head (`follow.js`). The truth meter compares after the same correction: it judges expression and head angle, not the place in the picture |
+| Head turns | the drawn head follows up to about 9° from the photo, then less and less, 17° at most; beyond that one photo is not enough and the picture would smear. After 2.5 s turned away a new photo is taken, on links of 30 kb/s or more |
 | First visit | the networks load while the page is open, not in the call; a guest waits for them in the lobby, 20 s at most |
 | Dropped connection | the call goes on through the relay, within 3 s in our test. Calls started with codes swapped by hand cannot do this |
 | Phones | the networks run in their own threads, so the page keeps answering; upright pictures are shown whole. Tested on an emulated phone with a processor four times slower than the laptop's |
