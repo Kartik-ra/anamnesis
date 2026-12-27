@@ -54,6 +54,7 @@ Then, from `genai/`:
     $P sign.py trust <name> <public key>              # someone's key, received from them directly
     $P sign.py verify runs/<name>/clip.anam           # verified / unknown key / unsigned / invalid
     $P decode.py runs/<name>/clip.anam                # -> clip.decoded.mp4 (from the .anam only)
+    $P event_check.py runs/<name> [frames_dir]        # do smiles, nods and turns survive? -> event_check.json
     $P metrics.py runs/<name> [frames_dir]            # -> metrics.json (or metrics_<dir>.json for other frames)
     $P compose.py runs/<name> --anam                  # side by side: original | Anamnesis | AV1 given the same bytes
 
