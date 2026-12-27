@@ -533,7 +533,7 @@ pictures of unseen people it scored LPIPS 0.1033, against 0.0932 for the drawer 
 0.119 against 0.100. Its plain pixel error was lower (26.6 against 25.5 dB PSNR), so its pictures are smoother but less sharp. The detail code did not
 rescue it (0.1037). We kept the drawer in use (`results/training/live_face_light.json`).
 
-**In a real call**, with both ends on our one laptop: 4 to 6 pictures a second, 0.5 to 0.8 s from camera to screen, about 2 to 3 kb/s.
+**In a real call**, with both ends on our one laptop: 3 to 6 pictures a second, 0.5 to 1.0 s from camera to screen, about 2 to 3 kb/s.
 Against the earlier bent photo, on 14 pairs with the same crop, LPIPS fell from 0.218 to 0.062 (face only: 0.265 to 0.192).
 
 ### 6.9 A call between two devices that checks itself (`live/call.html`)
@@ -560,7 +560,7 @@ Against the earlier bent photo, on 14 pairs with the same crop, LPIPS fell from 
   fresh random numbers from both sides. There is no ordinary video there; the drawn face, the voice and the slides fit.
 - **The drawn face does not stand still.** A normal graphics chip draws a few faces a second. Between two of them the last picture is bent, as one piece, to
   where the newest motion numbers say the head is, at every screen refresh (`carry.js`). If fewer than four faces arrive in 4 s, the bent photo takes over and the realistic face is tried
-  again later. Measured with both ends on one laptop: at every lever position, down to 5 kb/s with 35 % loss, the longest standstill of the picture was 0.64 s.
+  again later. Measured with both ends on one laptop: at every lever position, down to 5 kb/s with 35 % loss, the longest standstill of the picture was 0.8 s.
   In these runs a camera frame took 0.7 to 1.4 s to the other screen.
 - **The heavy start is over before the call.** Preparing the networks keeps a graphics chip busy for seconds; during a call the picture stood still for up to 8 s.
   They now load while the page is open, and a guest joins when they are ready, or after 20 s at most. On a first visit, with both ends on one laptop, the longest standstill was then
@@ -1044,7 +1044,7 @@ not in the page in plain form (`locked.test.js`, `relay.test.js`, `meeting.test.
 ## 12. Compute and memory analysis
 
 **Speed class.** Photoreal decoder: offline. Encoder of the offline pipeline: offline. Live call, both directions: real time for motion and voice, near real
-time for the drawn face (4 to 6 pictures a second, 0.5 to 0.8 s late).
+time for the drawn face (3 to 6 pictures a second, 0.5 to 1.0 s late).
 
 ### 12.1 Where the work is
 
@@ -1122,7 +1122,7 @@ at batch 16). For comparison, the LivePortrait paper reports 12.8 ms per frame o
 real-time 25 frames/s. Real time needs a consumer NVIDIA card of the RTX 3060 class or better, or a 12.5 frames/s
 render with frames interpolated in between (a T4 pair reaches about 16 frames/s). We therefore report the photoreal
 decoder as **offline** on our hardware, as the problem statement allows when documented. The live app has lighter
-decoders: the bent photo and avatars in real time, and our own face network at 4 to 6 pictures a second (section 6.8).
+decoders: the bent photo and avatars in real time, and our own face network at 3 to 6 pictures a second (section 6.8).
 
 ### 12.4 Encoder vs decoder asymmetry
 
@@ -1141,7 +1141,7 @@ sending over a bad link to a stronger receiver, or archives that are rendered on
 | Body | Moves only as the head drags it. | The generator warps around the face. | Live app draws shoulders separately. |
 | Low voice bit rate | Words become wrong (e.g. "turning" heard as "still burning"). | Too few codebooks keep timbre but lose consonants. | Use 16 codebooks (section 10.3). |
 | Whisper on silence | Invents sentences. | Known Whisper behaviour. | Voice-activity gate before Whisper. |
-| Speed | 2.7 s per frame on Iris Xe; 11.5 s on CPU; 0.13 s on a free Kaggle T4. | 421 MB generator; a T4 is compute-bound at ~120 ms per 512×512 frame. | Offline here, allowed if documented (section 12). In calls our own network draws 4 to 6 pictures a second (section 6.8), still far from smooth video. |
+| Speed | 2.7 s per frame on Iris Xe; 11.5 s on CPU; 0.13 s on a free Kaggle T4. | 421 MB generator; a T4 is compute-bound at ~120 ms per 512×512 frame. | Offline here, allowed if documented (section 12). In calls our own network draws 3 to 6 pictures a second (section 6.8), still far from smooth video. |
 | Words rung: misuse | Anyone who has a key photo and an 8 s voice sample could type words the person never said. | The words rung is, by design, a talking-head generator driven by text. | Four locks in `clone_words.py`: (1) it refuses to run without the speaker's consent file for that clip; (2) it refuses any voice sample other than the clip's own; (3) it runs with the network switched off, so the sample, model and output never leave the machine (no cloud voice service); (4) it writes nothing unless the inaudible Perth watermark is detected in the output (1.0 on the clone, 0.0 on the real voice). The player labels the rung "AI-cloned voice". The GPU notebook carries only photo and motion, no voice. Later: sign files with the sender's key. |
 | Words rung: timing | Cloned speech follows its own pace; speech/silence rhythm matches 79 %. | Text-to-speech chooses its own durations. | Each phrase is time-fitted 0.8–1.3× to its word times. Later: per-word duration control. |
 | Cartoon avatar: wrong look | The male/female estimate or hair length can be wrong (a dark hood was first read as long hair). | A 420 kB network and simple colour rules see one frame. | The estimate is shown with its confidence, never stored, and the receiver's menu overrides it; a hood beside the neck now limits the guess to medium hair. |
@@ -1150,7 +1150,7 @@ sending over a bad link to a stronger receiver, or archives that are rendered on
 
 ## 14. Future improvements
 
-1. **A faster live face.** Our network draws 4 to 6 pictures a second in the browser (section 6.8); smooth video needs about 25. A smaller
+1. **A faster live face.** Our network draws 3 to 6 pictures a second in the browser (section 6.8); smooth video needs about 25. A smaller
    drawer alone lost too much sharpness, so the next steps are longer training for it and webcam-quality video, where the detail code failed.
 2. **μ-law companding of expression values.** On calm clips, half the expression channels stay within ±0.007 of a
    ±0.24 range, so the uniform 8-bit step is coarser than their natural movement. A fixed G.711-style curve would give
@@ -1220,7 +1220,7 @@ from computer vision, and Shannon and Weaver's separation of the semantic and te
 | How should motion be described? | As 69 numbers per frame, sent only when they change. Learned face tokens are better only below about 0.6 kb/s. | 4, 6.3 |
 | How much does extra metadata help? | Words and events do not sharpen the picture. They cost about 0.12 kb/s and add captions, search and the lowest level. | 4, 6.1, 6.7 |
 | Encoding or decoding: what costs more? | Drawing the picture: 317 s for a 4 s piece, against 45 s for all of the encoder except speech recognition. Recognition with the large model on a CPU adds 489 s. | 12.2 |
-| Where is the practical trade-off? | On a laptop, the small live network: 4 to 6 pictures a second at nearly LivePortrait's error on unseen people. With a graphics card, the offline decoder: 7.9 a second on a free T4. | 6.8, 12.3 |
+| Where is the practical trade-off? | On a laptop, the small live network: 3 to 6 pictures a second at nearly LivePortrait's error on unseen people. With a graphics card, the offline decoder: 7.9 a second on a free T4. | 6.8, 12.3 |
 | Can one representation serve several decoders? | Yes: three levels of the same file, plus the cartoon and 3D characters. | 6.1, 6.4, 6.5 |
 
 ---
