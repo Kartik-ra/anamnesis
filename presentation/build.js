@@ -523,7 +523,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
       ['The picture is recognised', '15 side-by-side answers so far: viewers picked the real camera 14 times. The latest 5 answers include the one miss.', 'warn'],
       ['The voice nearly passes', '4 listening sessions, 1 to 5: original 4.25, ours 3.75, Opus at 6 kb/s 2.0. Too few people to be sure.', 'good'],
       ['LPIPS 0.149 vs 0.115', 'AV1 at 17 kb/s still scores better on picture error. PSNR too: 18 vs 32 dB, because we redraw instead of copy.', 'crit'],
-      ['The live face is slow', 'Our network draws 4 to 6 pictures a second on one laptop. The sharper offline decoder takes 2.7 s per frame.', 'warn'],
+      ['Speed: no NVIDIA card', 'Live face: 4 to 6 pictures a second, both ends on one laptop. Offline decoder: 2.7 s a picture there, 0.13 s on an NVIDIA T4, 21 times faster.', 'warn'],
       ['Big head turns, hands', 'Offline, large turns smear; in a call they are drawn smaller. Hands are softer than the face, so a repair layer sends them as pixels.', 'warn'],
       ['Guessing lost packets', 'Our learned guesser did worse than holding the last frame, so we do not use it.', 'crit'],
     ];
