@@ -250,7 +250,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
   // ---------------------------------------------------------------- What we trained (every run)
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
-    header(s, 'What we trained', '23 training runs, about 180 GPU hours, 7 models in use');
+    header(s, 'What we trained', '24 training runs, about 187 GPU hours, 7 models in use');
     const cell = (t, o = {}) => ({ text: t, options: { fontFace: BODY, fontSize: 11.5, margin: [0.02, 0.1, 0.02, 0.1], color: C.ink, valign: 'middle', ...o } });
     const top = (t) => cell(t, { bold: true, fontSize: 11, color: C.muted });
     const use = (t) => cell(t, { bold: true, color: C.goodTx, fill: { color: C.goodBg } });
@@ -266,6 +266,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
       ['FocalCodec priors', '3', '0.29 kb/s voice, level with P2PSynCodec', part('research result')],
       ['Face tokens v3 on 49 held-out people', '1', 'expression 0.87 on strangers: the design holds', part('research result')],
       ['Detail code, 2 bytes per picture', '1', 'beats LivePortrait on public video; softer mouth on our webcam', part('option, off')],
+      ['Lighter live face (6 MB, not 15)', '1', 'less sharp on strangers: error 0.103, against 0.093 in use', no('dropped')],
       ['Voice to face', '3', 'lip correlation 0.27 live, 0.36 offline: too weak', no('dropped')],
       ['Face tokens v1, v2 and a bigger v4', '3', 'v1 0.68; v2 memorised its clips; v4 0.82, below v3', no('replaced')],
       ['Voice decoder fine-tuning', '2', 'no gain: ViSQOL 3.51 before and after', no('dropped')],
@@ -273,8 +274,8 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     ];
     s.addTable([[top('Model'), top('Runs'), top('What we measured'), top('Used?')],
       ...rows.map(([n, k, r, u]) => [cell(n, { bold: true }), cell(k), cell(r), u])],
-    { x: 0.6, y: 1.6, w: 12.15, colW: [3.75, 0.7, 5.2, 2.5], rowH: 0.335, border: { type: 'solid', pt: 0.5, color: C.line }, fill: { color: C.card } });
-    s.addText('One more run, a lighter face network, failed on number overflow. Public data only: RAVDESS, HDTF, CelebV-HQ, LibriSpeech, LibriTTS, FFHQ. Ready-made open models we build on: LivePortrait, Mimi, Whisper, Ditto, Chatterbox, SD-Turbo.', { x: 0.6, y: 6.35, w: 12.15, h: 0.45, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
+    { x: 0.6, y: 1.6, w: 12.15, colW: [3.75, 0.7, 5.2, 2.5], rowH: 0.312, border: { type: 'solid', pt: 0.5, color: C.line }, fill: { color: C.card } });
+    s.addText('One more run failed on number overflow and was repeated. Public data only: RAVDESS, HDTF, CelebV-HQ, LibriSpeech, LibriTTS, FFHQ. Ready-made open models we build on: LivePortrait, Mimi, Whisper, Ditto, Chatterbox, SD-Turbo.', { x: 0.6, y: 6.35, w: 12.15, h: 0.45, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
   }
 
   // ---------------------------------------------------------------- Live demo
