@@ -29,7 +29,8 @@ Thumbs.db
 ~$*
 # Large video masters
 demo/*_master.mp4
-# Networks for the realistic live face: trained by us, not published during the competition
+# Networks for the realistic live face: trained by us, published only encrypted (*.onnx.locked)
+live/face-key.txt
 live/public/models/detail_*.onnx
 live/public/models/face_draw.onnx
 live/public/models/face_photo.onnx
