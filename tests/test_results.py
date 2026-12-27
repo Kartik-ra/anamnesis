@@ -58,6 +58,14 @@ class PublishedNumbers(unittest.TestCase):
         for n in (f"{mos['talk_anam.m4a']} of 5", f"{mos['talk_orig.m4a']} for the original", f"{mos['talk_opus6.m4a']:.1f} for Opus"):
             self.assertIn(n, text)
 
+    def test_events_survive(self):
+        clips = data('talking_clip/event_check.json')['clips']
+        total = {k: sum(c[k] for c in clips) for k in ('camera_events', 'kept', 'missed', 'invented')}
+        self.assertEqual(total['missed'], total['camera_events'] - total['kept'])
+        text = cells('README.md', 'Do the events survive?', 2)[0]
+        self.assertIn(f"{total['kept']} of {total['camera_events']} kept", text)
+        self.assertIn(f"{total['invented']} extra", text)
+
     def test_ai_judge(self):
         d = data('ai_judge/ai_judge.json')
         text = cells('README.md', 'What an outside AI judge said', 2)[0]
