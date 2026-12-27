@@ -1,0 +1,50 @@
+<!doctype html>
+<!-- Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE. -->
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="theme-color" content="#17101A" />
+  <title>Anamnesis: shrink a talking video</title>
+  <link rel="stylesheet" href="/src/call/call.css" />
+  <link rel="stylesheet" href="/src/shrink/shrink.css" />
+</head>
+<body>
+  <div class="room">
+    <header class="top">
+      <div class="brand"><span class="logo" aria-hidden="true">ἀ</span>Anamnesis</div>
+      <a href="./">Back to the demo</a>
+    </header>
+    <main class="shrink">
+      <div>
+        <h1>Shrink a talking video</h1>
+        <p class="lead">A video of one person talking becomes a very small file: one photo, how the face moves, and the voice. This page draws it again from that file alone.</p>
+      </div>
+      <section class="glass card">
+        <div class="row">
+          <button class="primary big" id="pickBtn">Choose a video</button>
+          <button class="big" id="clipBtn">Try it with our clip</button>
+          <button class="big" id="openBtn">Open a .story file</button>
+          <input type="file" id="videoIn" accept="video/*,.story" hidden /><input type="file" id="storyIn" accept=".story" hidden />
+        </div>
+        <p class="note">For one person who faces the camera, up to 10 minutes. It takes as long as the video lasts. The video stays on this device.</p>
+        <p class="err" id="err" role="alert"></p>
+        <div class="progress"><span id="state" role="status"></span><progress id="bar" max="1" hidden></progress><button id="stopBtn" hidden>Stop here</button></div>
+      </section>
+      <section class="pairview" id="stages" hidden>
+        <figure id="originalBox"><div class="stage"><video id="original" muted playsinline></video><span class="chip l">Your video</span><span class="chip r" id="sizeA">–</span></div></figure>
+        <figure><div class="stage"><canvas id="photoCanvas" hidden></canvas><canvas id="faceCanvas"></canvas><span class="chip l">Redrawn from the small file</span><span class="chip r" id="sizeB">–</span></div></figure>
+      </section>
+      <section class="glass card" id="result" hidden>
+        <div class="nums">
+          <div class="ours"><span>Size</span><b id="times">–</b><span id="timesNote"></span></div>
+          <div class="ours"><span>Data rate</span><b id="rate">–</b><span id="rateNote"></span></div>
+          <div class="row"><button class="primary" id="playBtn">Play both</button><button id="saveBtn">Save the small file</button><span class="note" id="clock"></span></div>
+        </div>
+        <p class="note"><span id="inside"></span> The face is drawn by our network, so it is a likeness and not a recording: small details can differ, and the background stays as in the photo. The voice is Opus at 8 kb/s. Our offline pipeline is smaller still (4.7 kb/s, voice included).</p>
+      </section>
+    </main>
+  </div>
+  <script type="module" src="/src/shrink/shrink.js"></script>
+</body>
+</html>

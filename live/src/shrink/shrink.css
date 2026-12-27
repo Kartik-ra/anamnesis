@@ -1,0 +1,18 @@
+/* Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE. */
+.shrink { display: grid; gap: 24px; width: min(1180px, 100%); margin: 0 auto; padding: 8px max(4vw, 16px) 48px; }
+.shrink h1 { font-size: clamp(32px, 4vw, 48px); line-height: 1.08; }
+.shrink .lead { max-width: 68ch; margin-bottom: 0; }
+.progress { display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; }
+.progress:not(:has(#state:not(:empty))) { display: none; }
+progress { flex: 1 1 200px; height: 10px; appearance: none; border: 0; border-radius: 10px; overflow: hidden; background: rgba(18, 11, 19, 0.7); }
+progress::-webkit-progress-bar { background: rgba(18, 11, 19, 0.7); }
+progress::-webkit-progress-value { background: linear-gradient(90deg, var(--lamp-deep), #FFD391); }
+progress::-moz-progress-bar { background: var(--lamp); }
+.pairview { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 18px; justify-items: center; }
+.pairview figure { width: 100%; margin: 0; }
+.pairview .stage { aspect-ratio: var(--shape, 4 / 3); max-height: 70vh; margin: 0 auto; max-width: 720px; }
+.pairview video, .pairview canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+#result .nums { align-items: center; }
+#result .nums .row { align-items: center; display: flex; grid-column: span 2; }
+#result .nums b { font-size: 38px; }
+@media (max-width: 760px) { #result .nums .row { grid-column: auto; } }
