@@ -168,7 +168,7 @@ npm run dev
 ```
 
 and open http://localhost:5173. The offline pipeline (Python 3.12) is described in [genai/README.md](genai/README.md).
-107 automatic tests run on Linux and Windows after every push.
+110 automatic tests run on Linux and Windows after every push.
 
 ## What is live and what is recorded
 
