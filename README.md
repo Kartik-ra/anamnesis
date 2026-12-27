@@ -17,8 +17,8 @@ uses about 12 kb/s for the sound alone.
 |---|---|
 | **Live demo** (Chrome or Edge) | **[Open the website](https://kartik-ra.github.io/anamnesis/)**: test clips and a live call by link |
 | **Demo video** (2 min 10 s) | **[Watch on YouTube](https://youtu.be/aiRtYhPGnEg)** · [MP4 file](demo/demo_video.mp4?raw=true) · [all demos](demo/README.md) |
-| **Report** (31 pages) | [PDF](report/REPORT.pdf) · [Markdown](report/REPORT.md) |
-| **Slides** (20 slides) | [Anamnesis_slides.pptx](presentation/Anamnesis_slides.pptx) |
+| **Report** (33 pages) | [PDF](report/REPORT.pdf) · [Markdown](report/REPORT.md) |
+| **Slides** (21 slides) | [Anamnesis_slides.pptx](presentation/Anamnesis_slides.pptx) |
 | **System architecture** | [architecture.png](report/architecture.png) |
 | **Results** (all measured numbers) | [results/](results/README.md) |
 | **Live prototype** (runs in a browser) | [live/](live/README.md) |
@@ -75,6 +75,7 @@ More, with packet loss and a blurred background: [all demos, clips and voice sam
 | Where AV1 still wins | LPIPS 0.115 vs our 0.149; PSNR 32 vs 17.6 dB (a generator redraws, it does not copy pixels) |
 | Lowest rung of the same file | the words alone, **0.18 kb/s** once a key photo and an 8 s voice sample have arrived (2.47 kb/s over the 41 s clip with them), spoken in the speaker's own voice (consent, offline, watermarked) |
 | What an outside AI judge said | GPT 6.3 Astra, blind, 212 pictures of 21 unseen people: our picture was the clearer one in **422 of 422** comparisons with AV1, which had 25 % more bytes. Head, eyes, mouth and expression were read as from the camera in 91 % of answers (AV1 88 %, camera shown twice 98 %) |
+| Do the events survive? | Smiles, raised eyebrows, nods and head turns found on the camera frames and again on the rebuilt frames of three clips: **13 of 13 kept**, none missed, starting within 0.06 s (median per clip); 4 extra ones were found |
 | What viewers said | voice rated 3.75 of 5, against 4.25 for the original and 2.0 for Opus at 6 kb/s; the picture is still told apart side by side (14 of 15). A small test: 4 voice ratings, 15 picture answers |
 | Live browser call | about 2–4 kb/s for the real face, 1–4 kb/s for the cartoon modes, on a laptop without a graphics card |
 
@@ -89,7 +90,7 @@ More, with packet loss and a blurred background: [all demos, clips and voice sam
 | Realistic face in a call | a photo bent by a mesh | **drawn by our own network**: picture error in the call (LPIPS) 0.218 → 0.062 |
 | Is the drawn face true? | checked offline by the encoder | **checked during the call** by the truth meter |
 | Under attack | – | **about 460,000 hostile messages** in the automatic tests: none crashes the call |
-| Automatic tests | – | **95**, run on Linux and Windows after every push |
+| Automatic tests | – | **111**, run on Linux and Windows after every push |
 
 </details>
 
@@ -104,6 +105,18 @@ All measured numbers are in [results/](results/README.md).
 2. **Aletheia, the verifier**, runs the decoder inside the encoder and sends a new photo only when the viewer would see drift
    (12 key photos → 3 on our hardest clip).
 3. **Eikon, the decoder**, sees only that file and rebuilds the face, the expressions and the voice.
+
+**What must the encoder keep, and what does the decoder do with it?** Measured on the 41 s clip:
+
+| Kept | Size | The decoder uses it to | Without it |
+|---|---|---|---|
+| Who: one photo | 9.5 kB | draw the face, hair and room of every frame | there is no face to draw |
+| How they move: 69 numbers per frame | 5.3 kB | bend and repaint the photo | movement is guessed from the voice, and the real lips are missed (match 0.05 of 1) |
+| How they sound: voice tokens | 8.1 kB | speak in the same voice (similarity 0.99) | a cloned voice: the same person (0.88), but its own rhythm |
+| What they say: words with times | 0.5 kB | write captions, search, and speak when nothing else arrives | the lowest level is gone |
+| What happens: smiles, nods, turns | 0.1 kB | find a moment without decoding video | the picture is the same, search by event is lost |
+
+Everything else is left out: the pixels of 1,023 of 1,024 frames, wall texture, camera noise, movement too small to see.
 
 One file plays at three levels: everything at 4.7 kb/s; voice only at 3.6 kb/s, with the face animated from the voice;
 words only at 0.18 kb/s after a one-time photo and voice sample.
@@ -168,7 +181,7 @@ npm run dev
 ```
 
 and open http://localhost:5173. The offline pipeline (Python 3.12) is described in [genai/README.md](genai/README.md).
-110 automatic tests run on Linux and Windows after every push.
+111 automatic tests run on Linux and Windows after every push.
 
 ## What is live and what is recorded
 
@@ -181,7 +194,7 @@ video and our voice codec are made offline.
 | Part | Live in the browser | Recorded or simulated |
 |---|---|---|
 | Face reading, motion packets, loss repair | yes, on the device | |
-| Call between two devices | yes, a real encrypted connection | tested between this laptop and a computer in another network, with a recorded clip as the camera; a network that blocks direct calls uses an encrypted relay, without ordinary video |
+| Call between two devices | yes, a real encrypted connection | tried between a laptop and a real phone with their own cameras, and between this laptop and a computer in another network with a recorded clip; a network that blocks direct calls uses an encrypted relay, without ordinary video |
 | Realistic face in a call | yes, drawn by our own network: 4 to 6 pictures/s with both ends on one laptop | the networks are published encrypted: our website opens them, a copy of this repository bends the key photo instead |
 | A call that keeps moving | yes: between two drawn faces the head follows the motion numbers. Longest standstill 0.64 s at every lever position; a dropped connection came back within 3 s | both ends on one laptop; the phone was an emulated one |
 | Truth meter in a call | yes: every few seconds the sender's device redraws the face from the bytes it sent and compares it with the camera; it says "not sure yet" when its checks disagree | |
@@ -203,7 +216,7 @@ video and our voice codec are made offline.
 - The demo videos show a team member, with consent. Raw camera recordings and voice-clone files are not published.
 - The offline photoreal decoder takes 2.7 s per frame on our laptop (7.9 frames/s on a T4). Our own live face network manages 4 to 6
   pictures a second, still far from smooth video, and shows the caller 0.5 to 0.8 s late. Large head turns
-  smear, hands are softer than the face, and side by side viewers still tell the picture from the camera (14 of 15 answers).
+  are drawn smaller than they are (the offline decoder smears them), hands are softer than the face, and side by side viewers still tell the picture from the camera (14 of 15 answers).
   The report's section 13 lists every known failure.
 
 <details>
