@@ -532,6 +532,11 @@ moments. HDTF is well-lit studio-like video, a webcam is not, and that is the li
 
 ![Top: our camera. Bottom: the live drawer, at five evenly spaced moments](../demo/screens/live_face_camera_ours.jpg)
 
+**A lighter drawer was not good enough.** To cut the delay we trained one with 1.6 M parameters (6.4 MB instead of 15 MB) for 5.5 hours. On its own 600
+pictures of unseen people it scored LPIPS 0.1033, against 0.0932 for the drawer in use and 0.0876 for LivePortrait; the mouth was
+0.119 against 0.100. Its plain pixel error was lower (26.6 against 25.5 dB PSNR), so its pictures are smoother but less sharp. The detail code did not
+rescue it (0.1037). We kept the drawer in use (`results/training/live_face_light.json`).
+
 **In a real call**, with both ends on our one laptop: 4 to 6 pictures a second, 0.5 to 0.8 s from camera to screen, about 2 to 3 kb/s.
 Against the earlier bent photo, on 14 pairs with the same crop, LPIPS fell from 0.218 to 0.062 (face only: 0.265 to 0.192).
 
@@ -554,7 +559,7 @@ networks, is still to be tested. There is no relay server, so some networks will
 
 ### 6.10 Every training run
 
-23 training runs finished and one failed. Seven models are in use.
+24 training runs finished and one failed. Seven models are in use.
 
 | Model | Runs | Result | Used? |
 |---|---|---|---|
@@ -571,11 +576,11 @@ networks, is still to be tested. There is no relay server, so some networks will
 | Face tokens v1, v2 and a bigger model | 3 | replaced by v3 | no |
 | Voice decoder fine-tuning | 2 | no gain | no |
 | Picture refiners | 2 | slightly worse | no |
-| Lighter face drawer | failed | 16-bit numbers overflowed at step 1,841 and every weight was lost; the training code now uses full precision and returns to the last healthy state | no |
+| Lighter face drawer | 1, after 1 failed | first try: 16-bit numbers overflowed at step 1,841; with full precision it finished, but LPIPS 0.1033 is worse than 0.0932 for the drawer in use | no |
 
-The networks of section 6.8 and the voice-to-face networks took about 39 hours of training: 20.0 and 8.0 hours measured, 6.3 and 4.8 hours as set in the notebooks. All GPU work of the project,
-with data preparation, rendering, tests and failed runs, adds up to about 92 hours of sessions. Most sessions had two T4 GPUs; counting
-each GPU, that is about 180 GPU hours (`results/training/gpu_hours.json` lists every part and its source). All
+The networks of section 6.8 and the voice-to-face networks took about 45 hours of training: 20.0, 8.0 and 5.5 hours measured, 6.3 and 4.8 hours as set in the notebooks. All GPU work of the project,
+with data preparation, rendering, tests and failed runs, adds up to about 95 hours of sessions. Most sessions had two T4 GPUs; counting
+each GPU, that is about 187 GPU hours (`results/training/gpu_hours.json` lists every part and its source). All
 runs used free Kaggle and Colab GPUs and public data. No recording of the team was used for training.
 
 ## 7. Temporal consistency approach
@@ -1054,8 +1059,8 @@ sending over a bad link to a stronger receiver, or archives that are rendered on
 
 ## 14. Future improvements
 
-1. **A faster live face.** Our network draws 4 to 6 pictures a second in the browser (section 6.8); smooth video needs about 25. The next steps are a
-   smaller drawer and training on webcam-quality video, where the detail code failed.
+1. **A faster live face.** Our network draws 4 to 6 pictures a second in the browser (section 6.8); smooth video needs about 25. A smaller
+   drawer alone lost too much sharpness, so the next steps are longer training for it and webcam-quality video, where the detail code failed.
 2. **μ-law companding of expression values.** On calm clips, half the expression channels stay within ±0.007 of a
    ±0.24 range, so the uniform 8-bit step is coarser than their natural movement. A fixed G.711-style curve would give
    fine steps near zero at no extra side information (section 11).
