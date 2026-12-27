@@ -143,6 +143,26 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     });
   }
 
+  // ---------------------------------------------------------------- What the encoder keeps, and why it is enough
+  {
+    const s = pres.addSlide({ masterName: 'CONTENT' });
+    header(s, 'The core question', 'What to keep, and what the decoder does with it');
+    const cell = (t, o = {}) => ({ text: t, options: { fontFace: BODY, fontSize: 14, color: C.ink, valign: 'middle', ...o } });
+    const top = (t) => cell(t, { bold: true, fontSize: 12, color: C.muted });
+    const rows = [
+      ['Who: one photo', '9.5 kB', 'Draws the face, hair and room of every frame from it', 'No face. A new photo is sent only when the result drifts', STEP[0]],
+      ['How they move: 69 numbers per frame', '5.3 kB', 'Bends and repaints the photo, 25 frames a second', 'Movement is guessed from the voice: real lips are missed (match 0.05 of 1)', STEP[1]],
+      ['How they sound: voice tokens', '8.1 kB', 'Speaks again in the same voice (similarity 0.99)', 'A cloned voice: still the same person (0.88), but its own rhythm', STEP[2]],
+      ['What they say: words with times', '0.5 kB', 'Captions, search, and speech when nothing else arrives', 'No lowest level at 0.18 kb/s', STEP[3]],
+      ['What happens: smiles, nods, turns', '0.1 kB', 'Finds a moment without decoding video. In the redrawn video 13 of 13 are still there', 'The picture stays the same; search by event is lost', STEP[0]],
+    ];
+    s.addTable([[top('Kept by the encoder'), top('In the 41 s file'), top('What the decoder does with it'), top('What is lost without it')],
+      ...rows.map(([a, b, c, d, k]) => [cell(a, { bold: true, color: k }), cell(b, { bold: true }), cell(c), cell(d, { color: C.muted })])],
+    { x: 0.6, y: 1.6, w: 12.15, colW: [3.15, 1.45, 3.75, 3.8], rowH: [0.4, 0.72, 0.72, 0.72, 0.72, 0.72], border: { type: 'solid', pt: 0.5, color: C.line }, fill: { color: C.card } });
+    s.addText([{ text: 'Left out: ', options: { bold: true, color: C.warn } }, { text: 'the pixels of 1,023 of 1,024 frames, wall texture, camera noise, and movement too small to see. Time costs nothing: the place in the file is the time, and mouth and voice stay within 40 ms.' }],
+      { x: 0.6, y: 5.95, w: 12.15, h: 0.75, fontFace: BODY, fontSize: 14, color: C.ink, valign: 'top', margin: 0, isTextBox: true });
+  }
+
   // ---------------------------------------------------------------- Same moment, three ways (real frames)
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
@@ -432,7 +452,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     ];
     s.addTable([[top('What'), top('First version'), top('Now')], ...rows.map(([a, b, c]) => [cell(a, { bold: true }), cell(b, { color: C.muted }), cell(c, { bold: true, color: C.goodTx, fill: { color: C.goodBg } })])],
       { x: 0.6, y: 1.65, w: 12.15, colW: [3.45, 3.7, 5.0], rowH: 0.62, border: { type: 'solid', pt: 0.5, color: C.line }, fill: { color: C.card } });
-    s.addText('Call error is LPIPS on 14 pairs with the same crop, lower is better. 110 automatic tests check the code and the published numbers.', { x: 0.6, y: 6.35, w: 12.15, h: 0.4, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
+    s.addText('Call error is LPIPS on 14 pairs with the same crop, lower is better. 111 automatic tests check the code and the published numbers.', { x: 0.6, y: 6.35, w: 12.15, h: 0.4, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
   }
 
   // ---------------------------------------------------------------- Generative models, privacy and safety
@@ -504,7 +524,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
       ['The voice nearly passes', '4 listening sessions, 1 to 5: original 4.25, ours 3.75, Opus at 6 kb/s 2.0. Too few people to be sure.', 'good'],
       ['LPIPS 0.149 vs 0.115', 'AV1 at 17 kb/s still scores better on picture error. PSNR too: 18 vs 32 dB, because we redraw instead of copy.', 'crit'],
       ['The live face is slow', 'Our network draws 4 to 6 pictures a second on one laptop. The sharper offline decoder takes 2.7 s per frame.', 'warn'],
-      ['Big head turns, hands', 'Large turns smear; hands are softer than the face, so a repair layer sends them as pixels.', 'warn'],
+      ['Big head turns, hands', 'Offline, large turns smear; in a call they are drawn smaller. Hands are softer than the face, so a repair layer sends them as pixels.', 'warn'],
       ['Guessing lost packets', 'Our learned guesser did worse than holding the last frame, so we do not use it.', 'crit'],
     ];
     L.forEach(([t, d, k], i) => {
