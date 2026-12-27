@@ -562,6 +562,9 @@ Against the earlier bent photo, on 14 pairs with the same crop, LPIPS fell from 
   resized by the newest motion numbers at every screen refresh (`carry.js`). If fewer than four faces arrive in 4 s, the bent photo takes over and the realistic face is tried
   again later. Measured with both ends on one laptop: at every lever position, down to 5 kb/s with 35 % loss, the longest standstill of the picture was 0.64 s.
   In these runs a camera frame took 0.7 to 1.4 s to the other screen.
+- **The heavy start is over before the call.** Preparing the networks keeps a graphics chip busy for seconds; during a call the picture stood still for up to 8 s.
+  They now load while the page is open, and a guest joins when they are ready, or after 20 s at most. On a first visit, with both ends on one laptop, the longest standstill was then
+  1.05 s while ordinary video was shown and 0.34 s on the very weak link.
 - **A dropped connection comes back.** When the direct connection was closed in the middle of a call, the call went on through the relay within 3 s,
   with the photo and the networks still in place.
 - **Phones.** All networks run in threads of their own. On an emulated phone with a processor four times slower than the laptop's, the page used to block for up to
