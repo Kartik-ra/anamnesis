@@ -36,3 +36,4 @@ live/public/models/face_draw.onnx
 live/public/models/face_photo.onnx
 live/public/models/motion_fast.onnx
 live/public/models/stitching.onnx
+presentation/team.json

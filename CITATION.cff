@@ -3,10 +3,6 @@ message: "If you refer to this project, please cite it as below."
 title: "Anamnesis: a semantic codec for talking-person video"
 type: software
 authors:
-  - given-names: Khushi
-  - given-names: Inchara
-    family-names: Swamy
-  - given-names: Kartik
-    family-names: Mishra
+  - name: "The Anamnesis team (named in report/event_banner.png)"
 date-released: 2026-12-25
 url: "https://github.com/Kartik-ra/anamnesis"
