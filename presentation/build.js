@@ -362,7 +362,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'A call that checks itself', 'Send a link, talk, and see if the face is true');
     const col = [
-      ['Join by link', C.primary, I.users, ['No account and no video server: the call runs straight between the two devices', 'The link carries a 128-bit secret that websites never see', 'A 30-digit safety code shows nobody sits in between', 'About 2 to 3 kb/s in our test calls']],
+      ['Join by link', C.primary, I.users, ['No account and no video server: straight between the devices, or by encrypted relay if a network blocks that', 'The link carries a 128-bit secret that websites never see', 'A 30-digit safety code shows nobody sits in between', 'About 2 to 3 kb/s in our test calls']],
       ['Truth meter', C.good, I.shield, ['The sender redraws the face from the very bytes it sent', 'It compares 478 face points with the camera, about every 4 s', '84 to 90 % match on our clip; a still photo gets 60 to 75 %', 'Says "not sure yet" when its checks disagree']],
       ['Break it yourself', C.crit, I.bolt, ['Cut the link for 3 s: 85 % match before and after', 'Send random bytes: 6,960 of 6,960 refused', 'Freeze the face: the meter falls from 84 to 64 %', 'Our tests fire about 460,000 hostile messages: no crash']],
     ];
@@ -374,7 +374,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
       s.addText(t, { x: x + 1.0, y: 1.9, w: 2.8, h: 0.6, fontFace: HEAD, fontSize: 20, bold: true, color: c, valign: 'middle', margin: 0, isTextBox: true });
       s.addText(rows.map((r, k) => ({ text: r, options: { bullet: { indent: 12 }, breakLine: k < rows.length - 1 } })), { x: x + 0.25, y: 2.75, w: 3.5, h: 3.0, fontFace: BODY, fontSize: 15, color: C.ink, paraSpaceAfter: 9, valign: 'top', margin: 0, isTextBox: true });
     });
-    s.addText('Measured between two pages on one laptop, with a recorded clip as the camera. Two separate laptops with real webcams are the next test.', { x: 0.6, y: 6.4, w: 12.1, h: 0.35, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
+    s.addText('Measured with a recorded clip as the camera, between two pages on one laptop; the relay between this laptop and a cloud computer in another network (82 to 88 % match).', { x: 0.6, y: 6.4, w: 12.1, h: 0.35, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
   }
 
   // ---------------------------------------------------------------- The lever, shared slides, the shrinker
@@ -412,7 +412,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     ];
     s.addTable([[top('What'), top('First version'), top('Now')], ...rows.map(([a, b, c]) => [cell(a, { bold: true }), cell(b, { color: C.muted }), cell(c, { bold: true, color: C.goodTx, fill: { color: C.goodBg } })])],
       { x: 0.6, y: 1.65, w: 12.15, colW: [3.45, 3.7, 5.0], rowH: 0.62, border: { type: 'solid', pt: 0.5, color: C.line }, fill: { color: C.card } });
-    s.addText('Call error is LPIPS on 14 pairs with the same crop, lower is better. 95 automatic tests check the code and the published numbers.', { x: 0.6, y: 6.35, w: 12.15, h: 0.4, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
+    s.addText('Call error is LPIPS on 14 pairs with the same crop, lower is better. 101 automatic tests check the code and the published numbers.', { x: 0.6, y: 6.35, w: 12.15, h: 0.4, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
   }
 
   // ---------------------------------------------------------------- Generative models, privacy and safety
