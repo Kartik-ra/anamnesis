@@ -1,0 +1,9 @@
+{
+ "head_angle_error_deg": 0.826,
+ "expression_correlation": 0.8075,
+ "lip_correlation": 0.8437,
+ "frame_to_frame_change_vs_teacher": 0.884,
+ "pictures": 15550,
+ "MB": 22.0,
+ "parameters_M": 5.5
+}

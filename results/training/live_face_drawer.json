@@ -1,0 +1,33 @@
+{
+ "student_to_camera": {
+  "lpips": 0.0919,
+  "psnr": 25.68
+ },
+ "livePortrait_to_camera": {
+  "lpips": 0.0876,
+  "psnr": 25.46
+ },
+ "still_photo_to_camera": {
+  "lpips": 0.1178,
+  "psnr": 23.72
+ },
+ "student_to_livePortrait": {
+  "lpips": 0.0257,
+  "psnr": 34.35
+ },
+ "student_read_back": {
+  "head_angle_error_deg": 0.32,
+  "lip_correlation": 0.953
+ },
+ "livePortrait_read_back": {
+  "head_angle_error_deg": 0.3,
+  "lip_correlation": 0.966
+ },
+ "photo_encoder_MB": 4.7,
+ "drawer_MB": 15.3,
+ "test_pictures": 600,
+ "test_videos_never_trained_on": true,
+ "hours": 20.0,
+ "steps": 142554,
+ "parameters_M": 4.97
+}

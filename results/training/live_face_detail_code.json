@@ -1,0 +1,89 @@
+{
+ "still_photo": {
+  "lpips": 0.1126,
+  "psnr": 23.8206,
+  "mouth_lpips": 0.1861,
+  "mouth_psnr": 19.5621
+ },
+ "livePortrait": {
+  "lpips": 0.084,
+  "psnr": 25.5756,
+  "mouth_lpips": 0.0909,
+  "mouth_psnr": 23.3155,
+  "head_angle_error_deg": 0.28,
+  "lip_correlation": 0.953
+ },
+ "first_stage": {
+  "lpips": 0.0889,
+  "psnr": 25.8588,
+  "mouth_lpips": 0.0972,
+  "mouth_psnr": 23.3993,
+  "head_angle_error_deg": 0.3,
+  "lip_correlation": 0.93
+ },
+ "new_0_bytes": {
+  "lpips": 0.0909,
+  "psnr": 27.2007,
+  "mouth_lpips": 0.0986,
+  "mouth_psnr": 25.4488,
+  "closer_than_livePortrait": 0.4,
+  "closer_than_first_stage": 0.565,
+  "head_angle_error_deg": 0.4,
+  "lip_correlation": 0.88
+ },
+ "new_2_bytes": {
+  "lpips": 0.0765,
+  "psnr": 29.3898,
+  "mouth_lpips": 0.0742,
+  "mouth_psnr": 27.7202,
+  "closer_than_livePortrait": 0.738,
+  "closer_than_first_stage": 0.848,
+  "head_angle_error_deg": 0.37,
+  "lip_correlation": 0.912
+ },
+ "new_4_bytes": {
+  "lpips": 0.0764,
+  "psnr": 29.4123,
+  "mouth_lpips": 0.0742,
+  "mouth_psnr": 27.72,
+  "closer_than_livePortrait": 0.728,
+  "closer_than_first_stage": 0.837,
+  "head_angle_error_deg": 0.38,
+  "lip_correlation": 0.867
+ },
+ "new_6_bytes": {
+  "lpips": 0.0764,
+  "psnr": 29.4026,
+  "mouth_lpips": 0.074,
+  "mouth_psnr": 27.7106,
+  "closer_than_livePortrait": 0.725,
+  "closer_than_first_stage": 0.843,
+  "head_angle_error_deg": 0.38,
+  "lip_correlation": 0.866
+ },
+ "new_6_bytes_of_another_picture": {
+  "lpips": 0.1033,
+  "psnr": 25.6846,
+  "mouth_lpips": 0.1046,
+  "mouth_psnr": 24.4097,
+  "closer_than_livePortrait": 0.378,
+  "closer_than_first_stage": 0.458
+ },
+ "bits_used_of_16_per_group": [
+  14.89,
+  15.28,
+  14.93
+ ],
+ "photo_encoder_MB": 4.7,
+ "drawer_MB": 16.9,
+ "writer_MB": 11.8,
+ "parameters_M": {
+  "enc": 1.16,
+  "dec": 4.22,
+  "wr": 2.87
+ },
+ "test_pictures": 600,
+ "test_videos_never_trained_on": true,
+ "hours": 8.0,
+ "steps": 52881
+}

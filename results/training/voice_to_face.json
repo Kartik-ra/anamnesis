@@ -1,0 +1,26 @@
+{
+ "live": {
+  "lip_correlation": 0.2647,
+  "lip_opening_correlation": 0.378,
+  "lip_error_vs_still_face": 0.8354,
+  "clips": 456,
+  "with_another_persons_voice": 0.0266,
+  "MB": 38.0
+ },
+ "offline": {
+  "lip_correlation": 0.356,
+  "lip_opening_correlation": 0.5432,
+  "lip_error_vs_still_face": 0.7922,
+  "clips": 456,
+  "with_another_persons_voice": 0.0569,
+  "MB": 39.1
+ },
+ "simple": {
+  "lip_correlation": 0.219,
+  "lip_opening_correlation": 0.3148,
+  "lip_error_vs_still_face": 0.9141,
+  "clips": 456,
+  "with_another_persons_voice": 0.042,
+  "MB": 3.6
+ }
+}

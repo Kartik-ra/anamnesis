@@ -1,0 +1,24 @@
+{
+ "clip": "our 41 s webcam talking clip, not used in training",
+ "moments": 30,
+ "how": "evenly spaced; key photo = frame 15; motion read by LivePortrait's reader",
+ "still_photo": {
+  "lpips": 0.239,
+  "mouth_lpips": 0.3624,
+  "psnr": 16.54,
+  "mouth_psnr": 16.83
+ },
+ "live_face_drawer": {
+  "lpips": 0.1933,
+  "mouth_lpips": 0.1816,
+  "psnr": 17.93,
+  "mouth_psnr": 20.72
+ },
+ "with_detail_code": {
+  "lpips": 0.1952,
+  "mouth_lpips": 0.2152,
+  "psnr": 18.81,
+  "mouth_psnr": 20.3,
+  "mouth_closer_than_drawer": 0.2
+ }
+}
