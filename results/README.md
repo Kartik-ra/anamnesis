@@ -29,6 +29,10 @@ Files: `public_benchmark/bench_summary_ours.json`, `public_benchmark/bench_summa
 | Voice-token prior, codebooks 1–4 (LibriSpeech) | estimated 6.3 bits per token instead of 11 | optional | `training/voice_prior_q4_eval.json` |
 | Voice-token prior, 16 codebooks (LibriTTS, 37.4 h) | 9.1 bits per token instead of 11; 17 % smaller on 1,000 clips of unseen speakers. In use for codebooks 5–16; with the model above, our clip's voice layer is 28 % smaller, losslessly | optional | `training/voice_prior_q16_eval.json`, `codec_v2/voice_prior_split.json` |
 | Voice-token prior, 8 codebooks (LibriSpeech) | estimated 8.0 bits per token instead of 11 | only for 8-codebook voices | `training/voice_prior_q8_eval.json` |
+| Live face drawer (5.0 M parameters, HDTF; 20.0 h) | 600 pictures of unseen people: LPIPS 0.0919, PSNR 25.7 dB; LivePortrait 0.0876, 25.5 dB; still photo 0.1178, 23.7 dB. On our webcam clip 0.193, still photo 0.239 | yes, live call | `training/live_face_drawer.json`, `training/live_face_webcam.json` |
+| Live motion reader (5.5 M parameters) | head angle error 0.83°, lip correlation 0.84, expression correlation 0.81 on 15,550 pictures of unseen people | yes, live call | `training/live_motion_reader.json` |
+| Detail code, 2 bytes per picture (8.0 h) | unseen people: LPIPS 0.0765, mouth 0.0742 (LivePortrait 0.0840, 0.0909). Our webcam clip: mouth 0.215, worse than 0.182 without it | optional, off | `training/live_face_detail_code.json`, `training/live_face_webcam.json` |
+| Voice to face (three networks) | lip correlation 0.265 live, 0.356 offline, 0.219 smallest, on 456 clips | no | `training/voice_to_face.json` |
 | Cartoon network (4.4 M, distilled from SD-Turbo on 10,000 FFHQ faces) | close to the teacher on 300 held-out faces; 2.6 s per cartoon in the browser | yes, live app | `training/cartoon_network_student_vs_teacher.jpg` (columns: input, ours, SD-Turbo) |
 
 The FFHQ faces in the cartoon image are from NVIDIA's FFHQ dataset (CC BY-NC-SA 4.0).

@@ -76,7 +76,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     s.addText('SAMSUNG SIC GENAI HACKATHON  ·  PROBLEM STATEMENT 3', { x: 0.7, y: 0.6, w: 8, h: 0.3, fontFace: BODY, fontSize: 13, bold: true, color: 'F5C76B', charSpacing: 2, margin: 0, isTextBox: true });
     s.addText('Anamnesis', { x: 0.7, y: 1.75, w: 5.4, h: 1.15, fontFace: HEAD, fontSize: 64, bold: true, color: C.white, margin: 0, isTextBox: true });
     s.addText('Send the story, not the pixels', { x: 0.7, y: 2.9, w: 5.3, h: 0.55, fontFace: HEAD, fontSize: 25, italic: true, color: 'FFE3B0', margin: 0, isTextBox: true });
-    s.addText('A generative video-call codec: one photo, 69 numbers per frame, the voice and the words.', { x: 0.7, y: 3.65, w: 4.9, h: 0.75, fontFace: BODY, fontSize: 17, color: 'E4EDF6', margin: 0, valign: 'top', isTextBox: true });
+    s.addText('Video calls for links too weak for video: generative models redraw the caller from a photo and a description.', { x: 0.7, y: 3.65, w: 4.9, h: 0.75, fontFace: BODY, fontSize: 17, color: 'E4EDF6', margin: 0, valign: 'top', isTextBox: true });
     const cap = (big, small, x, color) => s.addText([{ text: big, options: { fontSize: 20, bold: true, color, breakLine: true } }, { text: small, options: { fontSize: 13, color: 'E4EDF6' } }], { x, y: 4.42, w: 2.7, h: 0.75, fontFace: BODY, align: 'center', valign: 'top', margin: 0, isTextBox: true });
     cap('92.9 MB', 'filmed by the camera', 5.94, C.white);
     cap('23.9 kB', 'rebuilt by the receiver', 10.39, 'FFC857');
@@ -250,8 +250,8 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
   // ---------------------------------------------------------------- What we trained (every run)
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
-    header(s, 'What we trained', '17 training runs on free GPUs; 5 models earned a place');
-    const cell = (t, o = {}) => ({ text: t, options: { fontFace: BODY, fontSize: 12.5, color: C.ink, valign: 'middle', ...o } });
+    header(s, 'What we trained', '23 training runs on free GPUs; 7 models in use');
+    const cell = (t, o = {}) => ({ text: t, options: { fontFace: BODY, fontSize: 11.5, margin: [0.02, 0.1, 0.02, 0.1], color: C.ink, valign: 'middle', ...o } });
     const top = (t) => cell(t, { bold: true, fontSize: 11, color: C.muted });
     const use = (t) => cell(t, { bold: true, color: C.goodTx, fill: { color: C.goodBg } });
     const no = (t) => cell(t, { color: C.muted });
@@ -260,17 +260,21 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
       ['Motion entropy model', '1', 'motion 2.5–3.3 to 0.9–1.2 kb/s, unseen people', use('in every file')],
       ['Voice priors (4, 8 and 16 codebooks)', '3', 'voice layer 28 % smaller, decoded voice identical', use('two in the file, 8 as option')],
       ['Face tokens v3', '1', 'motion in 0.2 to 0.4 kb/s; expression 0.94 on our clip', use('very thin links')],
+      ['Live face network (20 h)', '1', 'error 0.092 on strangers; LivePortrait 0.088, still photo 0.118', use('live call')],
+      ['Live motion reader', '1', 'head angle within 0.83°, lip correlation 0.84', use('live call')],
       ['Cartoon network', '1', 'SD-Turbo\'s look in one pass: 9 s to 2.6 s', use('live app')],
       ['FocalCodec priors', '3', '0.29 kb/s voice, level with P2PSynCodec', part('research result')],
       ['Face tokens v3 on 49 held-out people', '1', 'expression 0.87 on strangers: the design holds', part('research result')],
+      ['Detail code, 2 bytes per picture', '1', 'beats LivePortrait on public video; softer mouth on our webcam', part('option, off')],
+      ['Voice to face', '3', 'lip correlation 0.27 live, 0.36 offline: too weak', no('dropped')],
       ['Face tokens v1, v2 and a bigger v4', '3', 'v1 0.68; v2 memorised its clips; v4 0.82, below v3', no('replaced')],
       ['Voice decoder fine-tuning', '2', 'no gain: ViSQOL 3.51 before and after', no('dropped')],
       ['Picture refiners (U-Net)', '2', 'our clip got slightly worse: LPIPS 0.218 to 0.223', no('dropped')],
     ];
     s.addTable([[top('Model'), top('Runs'), top('What we measured'), top('Used?')],
       ...rows.map(([n, k, r, u]) => [cell(n, { bold: true }), cell(k), cell(r), u])],
-    { x: 0.6, y: 1.6, w: 12.15, colW: [3.75, 0.7, 5.2, 2.5], rowH: 0.45, border: { type: 'solid', pt: 0.5, color: C.line }, fill: { color: C.card } });
-    s.addText('Public data only: RAVDESS, HDTF, CelebV-HQ, LibriSpeech, LibriTTS, FFHQ. Ready-made open models we build on: LivePortrait, Mimi, Whisper, Ditto, Chatterbox, SD-Turbo.', { x: 0.6, y: 6.35, w: 12.15, h: 0.45, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
+    { x: 0.6, y: 1.6, w: 12.15, colW: [3.75, 0.7, 5.2, 2.5], rowH: 0.335, border: { type: 'solid', pt: 0.5, color: C.line }, fill: { color: C.card } });
+    s.addText('One more run, a lighter face network, failed on number overflow. Public data only: RAVDESS, HDTF, CelebV-HQ, LibriSpeech, LibriTTS, FFHQ. Ready-made open models we build on: LivePortrait, Mimi, Whisper, Ditto, Chatterbox, SD-Turbo.', { x: 0.6, y: 6.35, w: 12.15, h: 0.45, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
   }
 
   // ---------------------------------------------------------------- Live demo
@@ -296,6 +300,67 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
       s.addImage({ data: ic, x: 8.27, y: y + 0.45, w: 0.3, h: 0.3 });
       s.addText([{ text: t, options: { bold: true, fontSize: 15, color: C.ink, breakLine: true } }, { text: d, options: { color: C.ink, fontSize: 12 } }], { x: 8.9, y: y + 0.06, w: 3.75, h: 1.08, fontFace: BODY, margin: 0, valign: 'middle', isTextBox: true });
     });
+  }
+
+  // ---------------------------------------------------------------- Our own live face
+  {
+    const s = pres.addSlide({ masterName: 'CONTENT' });
+    header(s, 'Our own live face', 'The browser draws a real face with our network');
+    card(s, 0.6, 1.6, 12.15, 5.2);
+    const iw = 8.0, ih = iw * 724 / 1820;
+    s.addImage({ path: 'assets/live_face.jpg', x: 0.85, y: 1.9, w: iw, h: ih });
+    s.addText([{ text: 'Top: the camera.  Bottom: our live face network. ', options: { bold: true, color: C.good } }, { text: 'Five moments spread evenly over our webcam clip, not picked. The network never saw this clip. Drawn offline with the call\'s network.', options: { color: C.ink } }], { x: 0.85, y: 5.2, w: iw, h: 0.6, fontFace: BODY, fontSize: 13, margin: 0, valign: 'top', isTextBox: true });
+    s.addText('LPIPS is picture error, lower is better. 600 pictures of people never seen in training. The network learned by copying LivePortrait on public video for 20 hours.', { x: 0.85, y: 5.95, w: iw, h: 0.6, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, valign: 'top', isTextBox: true });
+    const facts = [
+      ['15 MB', 'drawer, where LivePortrait needs 421 MB', C.good],
+      ['0.092', 'picture error on strangers; LivePortrait 0.088, still photo 0.118', C.good],
+      ['4 to 6', 'pictures a second in a call, both ends on one laptop', C.warn],
+      ['0.8°', 'head-angle error of our own motion reader', C.good],
+    ];
+    facts.forEach(([n, d, col], i) => {
+      const y = 1.85 + i * 1.2;
+      s.addText(n, { x: 9.15, y, w: 3.4, h: 0.55, fontFace: HEAD, fontSize: 28, bold: true, color: col, margin: 0, isTextBox: true });
+      s.addText(d, { x: 9.15, y: y + 0.55, w: 3.4, h: 0.5, fontFace: BODY, fontSize: 12.5, color: C.ink, margin: 0, valign: 'top', isTextBox: true });
+    });
+  }
+
+  // ---------------------------------------------------------------- The call between two devices
+  {
+    const s = pres.addSlide({ masterName: 'CONTENT' });
+    header(s, 'A call that checks itself', 'Send a link, talk, and see if the face is true');
+    const col = [
+      ['Join by link', C.primary, I.users, ['No account and no video server: the call runs straight between the two devices', 'The link carries a 128-bit secret that websites never see', 'A 30-digit safety code shows nobody sits in between', 'About 2 to 3 kb/s in our test calls']],
+      ['Truth meter', C.good, I.shield, ['The sender redraws the face from the very bytes it sent', 'It compares 478 face points with the camera, about every 4 s', '84 to 90 % match on our clip; a still photo gets 60 to 75 %', 'Says "not sure yet" when its checks disagree']],
+      ['Break it yourself', C.crit, I.bolt, ['Cut the link for 3 s: 85 % match before and after', 'Send random bytes: 6,960 of 6,960 refused', 'Freeze the face: the meter falls from 84 to 64 %', 'Our tests fire about 460,000 hostile messages: no crash']],
+    ];
+    col.forEach(([t, c, ic, rows], i) => {
+      const x = 0.6 + i * 4.1;
+      card(s, x, 1.65, 3.95, 4.2);
+      s.addShape(pres.shapes.OVAL, { x: x + 0.25, y: 1.9, w: 0.6, h: 0.6, fill: { color: c }, line: { type: 'none' } });
+      s.addImage({ data: ic, x: x + 0.4, y: 2.05, w: 0.3, h: 0.3 });
+      s.addText(t, { x: x + 1.0, y: 1.9, w: 2.8, h: 0.6, fontFace: HEAD, fontSize: 20, bold: true, color: c, valign: 'middle', margin: 0, isTextBox: true });
+      s.addText(rows.map((r, k) => ({ text: r, options: { bullet: { indent: 12 }, breakLine: k < rows.length - 1 } })), { x: x + 0.25, y: 2.75, w: 3.5, h: 3.0, fontFace: BODY, fontSize: 15, color: C.ink, paraSpaceAfter: 9, valign: 'top', margin: 0, isTextBox: true });
+    });
+    s.addText('Measured between two pages on one laptop, with a recorded clip as the camera. Two separate laptops with real webcams are the next test.', { x: 0.6, y: 6.4, w: 12.1, h: 0.35, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
+  }
+
+  // ---------------------------------------------------------------- First version and now
+  {
+    const s = pres.addSlide({ masterName: 'CONTENT' });
+    header(s, 'What we improved', 'First version and now');
+    const cell = (t, o = {}) => ({ text: t, options: { fontFace: BODY, fontSize: 15, color: C.ink, valign: 'middle', ...o } });
+    const top = (t) => cell(t, { bold: true, fontSize: 12, color: C.muted });
+    const rows = [
+      ['41 s clip, voice included', '40.9 kB (8.0 kb/s)', '23.9 kB (4.7 kb/s), same measured picture quality'],
+      ['Face motion, unseen people', '2.5 to 3.3 kb/s', '0.9 to 1.2 kb/s'],
+      ['Voice layer of the clip', '11.3 kB', '8.1 kB, identical voice'],
+      ['Real face in a call', 'photo bent by a mesh, error 0.218', 'our own network, error 0.062'],
+      ['A call', 'both ends on one page', 'two devices, joined by a link, encrypted'],
+      ['Is the drawn face true?', 'checked offline', 'checked during the call'],
+    ];
+    s.addTable([[top('What'), top('First version'), top('Now')], ...rows.map(([a, b, c]) => [cell(a, { bold: true }), cell(b, { color: C.muted }), cell(c, { bold: true, color: C.goodTx, fill: { color: C.goodBg } })])],
+      { x: 0.6, y: 1.65, w: 12.15, colW: [3.45, 3.7, 5.0], rowH: 0.62, border: { type: 'solid', pt: 0.5, color: C.line }, fill: { color: C.card } });
+    s.addText('Call error is LPIPS on 14 pairs with the same crop, lower is better. 83 automatic tests check the code and the published numbers.', { x: 0.6, y: 6.35, w: 12.15, h: 0.4, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
   }
 
   // ---------------------------------------------------------------- Generative models, privacy and safety
@@ -333,7 +398,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
   // ---------------------------------------------------------------- Novelty (vertical snake)
   {
     const s = pres.addSlide({ masterName: 'CONTENT' });
-    header(s, 'What is new', 'Eight things Anamnesis adds to prior work');
+    header(s, 'What is new', 'Nine things Anamnesis adds to prior work');
     s.addText('Prior work we cite: MPEG-4 face animation (1999), NVIDIA talking-head calls (CVPR 2021), Stanford Txt2Vid (2021), JVET generative face video.', { x: 0.6, y: 1.4, w: 12.1, h: 0.3, fontFace: BODY, fontSize: 11.5, italic: true, color: C.muted, margin: 0, isTextBox: true });
     const items = [
       'One file, three decoders: 4.7 kb/s video down to words alone',
@@ -344,9 +409,10 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
       'Private: cartoon calls never send the face; clones stay offline',
       'A signed, searchable video file: forgery is caught to the bit',
       'A whole video message inside one QR code',
+      'A truth meter: the call checks its own drawn face while you talk',
     ];
-    const cx = 6.67, y0 = 2.05, st = 0.66, d = 0.42;
-    for (let i = 0; i < 7; i++)
+    const cx = 6.67, y0 = 2.0, st = 0.58, d = 0.4;
+    for (let i = 0; i < 8; i++)
       s.addShape(pres.shapes.BLOCK_ARC, { x: cx - st / 2, y: y0 + i * st, w: st, h: st, angleRange: i % 2 ? [90, 270] : [270, 90], arcThicknessRatio: 0.3, fill: { color: STEP[i % 4] }, line: { type: 'none' } });
     items.forEach((t, i) => {
       const y = y0 + i * st;
@@ -365,7 +431,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
       ['The picture is recognised', '15 side-by-side answers so far: viewers picked the real camera 14 times. The latest 5 answers include the one miss.', 'warn'],
       ['The voice nearly passes', '4 listening sessions, 1 to 5: original 4.25, ours 3.75, Opus at 6 kb/s 2.0. Too few people to be sure.', 'good'],
       ['LPIPS 0.149 vs 0.115', 'AV1 at 17 kb/s still scores better on picture error. PSNR too: 18 vs 32 dB, because we redraw instead of copy.', 'crit'],
-      ['Photoreal is not live yet', '2.7 s per frame on our laptop, 7.9 frames/s on a free T4. The live call uses lighter decoders in real time.', 'warn'],
+      ['The live face is slow', 'Our network draws 4 to 6 pictures a second on one laptop. The sharper offline decoder takes 2.7 s per frame.', 'warn'],
       ['Big head turns, hands', 'Large turns smear; hands are softer than the face, so a repair layer sends them as pixels.', 'warn'],
       ['Guessing lost packets', 'Our learned guesser did worse than holding the last frame, so we do not use it.', 'crit'],
     ];
@@ -397,7 +463,7 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     });
     card(s, 0.6, 4.6, 12.15, 2.15);
     s.addText('NEXT', { x: 0.85, y: 4.75, w: 2, h: 0.3, fontFace: BODY, fontSize: 11, bold: true, color: C.good, charSpacing: 2, margin: 0, isTextBox: true });
-    const next = ['A blind test with 10+ new viewers, picture and voice', 'Real-time photoreal decoder on an RTX 3060-class GPU', 'Test on many more people and cameras', 'Hands sent as motion points instead of pixels'];
+    const next = ['A blind test with 10+ new viewers, picture and voice', 'A faster live face: from 5 to 25 pictures a second', 'Calls between many laptops, phones and networks', 'Hands sent as motion points instead of pixels'];
     next.forEach((t, i) => {
       const x = 0.85 + i * 3.0;
       circleNum(s, x + 0.25, 5.55, 0.45, STEP[i], String(i + 1), 13);

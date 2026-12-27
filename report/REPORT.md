@@ -41,11 +41,11 @@ link hurts most.
 
 **Two decoders, one representation.** The same idea runs in two places:
 
-1. **Anamnesis Live** (`live/`): a real-time call in the browser at about 7 kb/s, with no GPU and no server. The face
-   is drawn from real face samples bent by the motion stream, or, for privacy, as a cartoon character chosen and coloured from 14 bytes
+1. **Anamnesis Live** (`live/`): a call in the browser at about 2 to 7 kb/s, between two devices, on a laptop without a
+   graphics card. The face is drawn by a network we trained (section 6.8) or from real face samples bent by the motion stream, or, for privacy, as a cartoon character chosen and coloured from 14 bytes
    measured from the caller's face (section 6.4) or a 3D head.
 2. **Anamnesis GenAI** (`genai/`): the photoreal generative codec described in most of this report. It runs offline on
-   our laptop; live use needs an RTX 3060-class GPU (a free T4 reaches 7.9 frames/s, section 12.3). Its file can be
+   our laptop; running this large generator live needs an RTX 3060-class GPU (a free T4 reaches 7.9 frames/s, section 12.3). Its file can be
    decoded at three rungs, from everything down to the words alone (section 6.1).
 
 ## 2. Related concepts and existing approaches
@@ -126,6 +126,7 @@ must create them from a description. Every model below runs on the receiver exce
 | The voice waveform | Mimi neural codec decoder | 16 codebooks of speech tokens (2.2 kb/s) | off the shelf |
 | Motion when only voice arrives | Ditto (audio → face motion diffusion) | the voice | off the shelf |
 | The voice when only words arrive | Chatterbox (zero-shot voice clone, watermarked) | transcript + one 8 s voice sample | off the shelf, our safety locks |
+| The realistic face in a live call | two networks of 5.0 M and 5.5 M parameters (section 6.8) | one key photo + 69 motion numbers per frame | **trained by us** on public data; the drawer learned by copying LivePortrait |
 | A learned vocabulary of facial motion | **face tokens**: residual-VQ tokenizer + causal transformer prior | 8 tokens × 10 bits per 160 ms | **trained by us** on public data (RAVDESS, actors 1–20) |
 | Lost packets (tested) | the same transformer prior predicts the missing tokens | past tokens | **trained by us**; lost to holding the last frame (section 6.3) |
 | Encoder side: what to send | Whisper (words), MediaPipe (hands), Aletheia (analysis by synthesis) | the camera | off the shelf + our control logic |
@@ -493,6 +494,87 @@ Three features in the live app exist only because the file holds meaning instead
   signature still rejects the file.
 - **Break the network.** One button takes the live link through 30 seconds of weak, village and nearly dead conditions
   (down to about 5 kb/s with a third of the packets lost) next to an ordinary VP8 call on the same link.
+
+### 6.8 The realistic face in a live call: our own networks (`kaggle/realtime/`, `live/src/render/faceNet.js`)
+
+LivePortrait's generator is 421 MB and takes 2.7 s per frame on our laptop, so a live call cannot use it. We trained smaller
+networks that run in the browser on ordinary laptop graphics:
+
+- **The drawer** (5.0 M parameters, 15 MB) paints 512 × 512 pictures from the key photo and the motion. It learned by copying
+  LivePortrait on public HDTF video: 142,554 steps, 20.0 hours on two T4 GPUs, in two sessions.
+- **The motion reader** (5.5 M parameters, 22 MB) reads the 69 numbers from the camera. LivePortrait's own reader is 113 MB.
+- **The detail code** (8.0 hours, 52,881 steps) is an experiment: a third network at the sender describes in 2 bytes what the motion
+  numbers cannot, such as teeth and creases. This stage learned from real camera frames, not from LivePortrait.
+
+**On 600 pictures of people never seen in training** (`results/training/live_face_*.json`). The two stages were scored on different sets of
+600 pictures, so compare each only with the LivePortrait column beside it:
+
+| | LPIPS ↓ | LivePortrait, same pictures | Still photo, same pictures |
+|---|---|---|---|
+| **Live drawer** | 0.0919 | 0.0876 | 0.1178 |
+| Detail stage, 2 bytes per picture | **0.0765** | 0.0840 | 0.1126 |
+| Detail stage, mouth only | **0.0742** | 0.0909 | 0.1861 |
+
+More bytes did not help (4 and 6 bytes: 0.0764). The motion reader is within 0.83° in head angle, with a lip correlation of 0.84.
+
+**On our own webcam the detail code lost.** We drew 30 evenly spaced moments of our talking clip, which no network had seen.
+This test ran offline, with LivePortrait's motion reader, so it judges the drawing alone:
+
+| Our webcam clip | LPIPS ↓ | LPIPS, mouth ↓ | PSNR ↑ |
+|---|---|---|---|
+| Still photo | 0.239 | 0.362 | 16.5 dB |
+| **Live drawer (in use)** | **0.193** | **0.182** | 17.9 dB |
+| With the detail code | 0.195 | 0.215 | 18.8 dB |
+
+The detail stage is closer in plain pixel error but softer, and it often loses the teeth; the drawer had the better mouth in 80 % of the
+moments. HDTF is well-lit studio-like video, a webcam is not, and that is the likely reason. So the live call uses the drawer, and the detail code stays an option
+(`call.html?detail`).
+
+![Top: our camera. Bottom: the live drawer, at five evenly spaced moments](../demo/screens/live_face_camera_ours.jpg)
+
+**In a real call**, with both ends on our one laptop: 4 to 6 pictures a second, 0.5 to 0.8 s from camera to screen, about 2 to 3 kb/s.
+Against the earlier bent photo, on 14 pairs with the same crop, LPIPS fell from 0.218 to 0.062 (face only: 0.265 to 0.192).
+
+### 6.9 A call between two devices that checks itself (`live/call.html`)
+
+- **Meeting links.** One person starts a meeting and sends a link. The part after `#` holds a 128-bit secret that a browser never sends to a website.
+  Two public message services pass on the introduction, sealed with AES-256-GCM; after that the call runs straight between the
+  devices over WebRTC. Joining took 3.3 and 3.6 s in our tests. Both people can read out a 30-digit safety code to rule out a listener in between.
+- **The truth meter** brings Aletheia into the call. The sender's device feeds a second receiver with the very bytes that leave. About every 4 s it
+  draws one face from them, and the face tracker compares 478 points with the camera frame. On our clip the match is about 84 to 90 %;
+  a photo that never moves gets 60 to 75 %. With fewer than three checks, or when they disagree by more than 40 points, it says "not sure yet".
+- **Faults on demand.** Three buttons break the call on purpose. In test calls a link cut for 3 s lost 31 messages, and the match was
+  85 % before and after; 6,960 random messages were all refused; and when the checked face was frozen for 24 s, the truth meter fell from 84 % to 64 %, said
+  "not sure yet", and was back at 90 % within 20 s of the end.
+- **Hostile callers.** The automatic tests send about 460,000 random, damaged and crafted messages to every input. All are refused or shown as an
+  ordinary face; none crashes the call.
+
+Tested between two pages on one computer, with a recorded clip as the camera. A call between two separate laptops with real webcams, and across different
+networks, is still to be tested. There is no relay server, so some networks will refuse the direct connection.
+
+### 6.10 Every training run
+
+23 training runs finished and one failed. Seven models are in use.
+
+| Model | Runs | Result | Used? |
+|---|---|---|---|
+| Motion entropy model | 1 | face motion 2.5–3.3 → 0.9–1.2 kb/s on unseen people | yes, in every file |
+| Voice priors (4, 8 and 16 codebooks) | 3 | voice layer 28 % smaller, voice identical | two in the file |
+| Face tokens v3 | 1 | motion in 0.2 to 0.4 kb/s | very thin links |
+| Cartoon network | 1 | 2.6 s instead of 9 s | live app |
+| **Live face drawer** | 1 | LPIPS 0.0919 on unseen people (LivePortrait 0.0876) | live call |
+| **Live motion reader** | 1 | head angle within 0.83°, lip correlation 0.84 | live call |
+| Detail code | 1 | better than LivePortrait on public video, softer mouth on our webcam | option, off |
+| Voice to face (live, offline, smallest) | 3 | lip correlation 0.27, 0.36 and 0.22: too weak | no |
+| FocalCodec priors | 3 | 0.29 kb/s voice, level with P2PSynCodec | research |
+| Face tokens v3 on 49 held-out people | 1 | expression correlation 0.87 | research |
+| Face tokens v1, v2 and a bigger model | 3 | replaced by v3 | no |
+| Voice decoder fine-tuning | 2 | no gain | no |
+| Picture refiners | 2 | slightly worse | no |
+| Lighter face drawer | failed | 16-bit numbers overflowed at step 1,841 and every weight was lost; the training code now uses full precision and returns to the last healthy state | no |
+
+The networks of section 6.8 and the voice-to-face networks took about 39 hours of training: 20.0 and 8.0 hours measured, 6.3 and 4.8 hours as set in the notebooks. All
+runs used free Kaggle T4 GPUs and public data. No recording of the team was used for training.
 
 ## 7. Temporal consistency approach
 
@@ -941,8 +1023,8 @@ at batch 16). For comparison, the LivePortrait paper reports 12.8 ms per frame o
 **Honest reading.** The free T4 is about 21× faster than the laptop's integrated GPU, but it is still about 3× short of
 real-time 25 frames/s. Real time needs a consumer NVIDIA card of the RTX 3060 class or better, or a 12.5 frames/s
 render with frames interpolated in between (a T4 pair reaches about 16 frames/s). We therefore report the photoreal
-decoder as **offline** on our hardware, as the problem statement allows when documented. The live app's lightweight
-avatar decoder is the real-time path (section 6).
+decoder as **offline** on our hardware, as the problem statement allows when documented. The live app has lighter
+decoders: the bent photo and avatars in real time, and our own face network at 4 to 6 pictures a second (section 6.8).
 
 ### 12.4 Encoder vs decoder asymmetry
 
@@ -961,17 +1043,17 @@ sending over a bad link to a stronger receiver, or archives that are rendered on
 | Body | Moves only as the head drags it. | The generator warps around the face. | Live app draws shoulders separately. |
 | Low voice bit rate | Words become wrong (e.g. "turning" heard as "still burning"). | Too few codebooks keep timbre but lose consonants. | Use 16 codebooks (section 10.3). |
 | Whisper on silence | Invents sentences. | Known Whisper behaviour. | Voice-activity gate before Whisper. |
-| Speed | 2.7 s per frame on Iris Xe; 11.5 s on CPU; 0.13 s on a free Kaggle T4. | 421 MB generator; a T4 is compute-bound at ~120 ms per 512×512 frame. | Offline here, allowed if documented (section 12). Real time needs an RTX 3060-class GPU or better (section 12.3). |
+| Speed | 2.7 s per frame on Iris Xe; 11.5 s on CPU; 0.13 s on a free Kaggle T4. | 421 MB generator; a T4 is compute-bound at ~120 ms per 512×512 frame. | Offline here, allowed if documented (section 12). In calls our own network draws 4 to 6 pictures a second (section 6.8), still far from smooth video. |
 | Words rung: misuse | Anyone who has a key photo and an 8 s voice sample could type words the person never said. | The words rung is, by design, a talking-head generator driven by text. | Four locks in `clone_words.py`: (1) it refuses to run without the speaker's consent file for that clip; (2) it refuses any voice sample other than the clip's own; (3) it runs with the network switched off, so the sample, model and output never leave the machine (no cloud voice service); (4) it writes nothing unless the inaudible Perth watermark is detected in the output (1.0 on the clone, 0.0 on the real voice). The player labels the rung "AI-cloned voice". The GPU notebook carries only photo and motion, no voice. Later: sign files with the sender's key. |
 | Words rung: timing | Cloned speech follows its own pace; speech/silence rhythm matches 79 %. | Text-to-speech chooses its own durations. | Each phrase is time-fitted 0.8–1.3× to its word times. Later: per-word duration control. |
 | Cartoon avatar: wrong look | The male/female estimate or hair length can be wrong (a dark hood was first read as long hair). | A 420 kB network and simple colour rules see one frame. | The estimate is shown with its confidence, never stored, and the receiver's menu overrides it; a hood beside the neck now limits the guess to medium hair. |
-| No good GPU on our laptop | Every photoreal video (decoder, cartoon, ladder) had to be rendered offline: at that speed a 41 s clip (1,024 frames) takes about 46 minutes and the 12 s cartoon took about 14 minutes; we could not show the photoreal decoder live, tune it interactively or train larger models locally. | The laptop has an Intel Iris Xe and no NVIDIA GPU: 2.7 s per photoreal frame, 2.8 s per cartoon frame. | GPU work moved to free Kaggle T4s (7.9 frames/s decoding, all training). The live browser prototype was designed to need no GPU. With an RTX 3060-class card the decoder would run in real time (section 12.3). |
+| No good GPU on our laptop | Every photoreal video (decoder, cartoon, ladder) had to be rendered offline: at that speed a 41 s clip (1,024 frames) takes about 46 minutes and the 12 s cartoon took about 14 minutes; we could not show LivePortrait live, tune it interactively or train larger models locally. | The laptop has an Intel Iris Xe and no NVIDIA GPU: 2.7 s per photoreal frame, 2.8 s per cartoon frame. | GPU work moved to free Kaggle T4s (7.9 frames/s decoding, all training). The live browser prototype was designed to need no GPU. With an RTX 3060-class card the decoder would run in real time (section 12.3). |
 | One person, frontal | Other scenes are out of scope. | Constrained domain (section 9 of the problem statement). | n/a |
 
 ## 14. Future improvements
 
-1. **Real-time photoreal decoding** on an NVIDIA GPU (LivePortrait reports about 12.8 ms per frame on an RTX 4090).
-   The live app's transport already carries the same kind of motion stream.
+1. **A faster live face.** Our network draws 4 to 6 pictures a second in the browser (section 6.8); smooth video needs about 25. The next steps are a
+   smaller drawer and training on webcam-quality video, where the detail code failed.
 2. **μ-law companding of expression values.** On calm clips, half the expression channels stay within ±0.007 of a
    ±0.24 range, so the uniform 8-bit step is coarser than their natural movement. A fixed G.711-style curve would give
    fine steps near zero at no extra side information (section 11).
@@ -1007,10 +1089,10 @@ We went through every stage of the pipeline and asked whether training a model o
 | Lost-packet guessing | **trained** prior, lost to "hold the last frame" (6.3) | — | no, the simple method won |
 | Film-style cartoon | **trained by us**: 4.4 M network distilled from SD-Turbo, 2.6 s in the browser (6.5) | — | done; per-frame restyling still left seams |
 | Live cartoon mouth | warped texture, teeth approximate | a small mouth-inpainting network | still open; restyled samples did not solve it (6.5) |
-| Face generator (LivePortrait) | pretrained | fine-tuning on the caller | no on a laptop; too slow and needs consent per person |
+| Face generator | LivePortrait offline; in calls a smaller one **trained by us** (6.8) | webcam-quality video in the training set | yes, the clearest next step |
 | Speech recognition, voice tokens, voice clone | pretrained Whisper, Mimi, Chatterbox | — | no; these are large and already better than we could train |
 
-We trained two of them on Kaggle: the cartoon network (done, in the app) and a bigger face-token model (v2, see 6.3), which fixed head angle but lost on expressions and is not used. The rest are future work.
+Section 6.10 lists every training run, with the ones that did not help.
 
 ## 15. Conclusion
 
@@ -1035,8 +1117,8 @@ down to the words alone, and every rung is measured. The honest limits are compu
 runs offline on our laptop (2.7 s per frame) and at 7.9 frames/s on a free T4, so real time needs an RTX 3060-class
 GPU; the face is modelled, hands are sent as small pixel patches (section 6.2), and large turns still smear. In our
 small blind test viewers picked the real camera in 14 of 15 answers, so side by side the picture does not yet pass for
-the camera; the voice was rated 3.75 of 5 against 4.25 for the original and 2.0 for Opus at 6 kb/s (section 10.2). The live browser app shows the same idea running in real
-time with a lighter decoder.
+the camera; the voice was rated 3.75 of 5 against 4.25 for the original and 2.0 for Opus at 6 kb/s (section 10.2). The live browser app shows the same idea in a call
+between two devices, with a face network we trained ourselves and a meter that checks the drawn face against the camera (sections 6.8 and 6.9).
 
 The ideas were borrowed across fields: analysis by synthesis from speech coding (CELP), discontinuous transmission
 and companding from telephony (DTX, G.711), dead reckoning from multiplayer games, FACS from psychology, optical flow
