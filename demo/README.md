@@ -6,15 +6,14 @@ with consent. The video links on this page download the file at full quality.
 
 ## The live call, step by step
 
-Recorded from the running app (`live/`, test clip 3), at 12 frames per second. The rate under the receiver is what
+Recorded from the running demo page (`live/`, test clip 3). The rate under the receiver is what
 Anamnesis actually sent; the ordinary call (VP8) runs on the same simulated link.
 
 | | |
 |---|---|
-| ![Start call](screens/1_start_call.jpg) **1 · Start call.** One key photo once, then about 70 numbers a frame. On a good link Anamnesis also uses spare bandwidth for extra face detail. | ![4 kb/s](screens/2_link_4kbps.jpg) **2 · Link squeezed to 4 kb/s.** The ordinary call breaks into blocks; Anamnesis keeps moving at about 3.4 kb/s. |
+| ![Start the demo](screens/1_start_call.jpg) **1 · Start the demo.** One key photo once, then about 70 numbers a frame. On a good link Anamnesis also uses spare bandwidth for extra face detail. | ![4 kb/s](screens/2_link_4kbps.jpg) **2 · Link squeezed to 4 kb/s.** The ordinary call breaks into blocks; Anamnesis keeps moving at 2.3 kb/s. |
 | ![Packet loss](screens/3_packet_loss_40.jpg) **3 · 40 % packet loss.** The receiver predicts the motion between packets (dead reckoning). | ![Blur](screens/4_blur_background.jpg) **4 · Blur background.** Blurred before encoding; the key photo gets 20–41 % smaller. |
 | ![Film-style cartoon](screens/5_film_style_cartoon.jpg) **5 · Film-style cartoon.** Our trained network repaints the key photo on the sender in about 2.6 s; about 1–3 kb/s after that. | ![3D cartoon avatar](screens/6_3d_cartoon_avatar.jpg) **6 · 3D cartoon avatar.** 14 bytes about the look, then only expressions (about 2 kb/s). |
-| ![End call](screens/7_end_call.jpg) **7 · End call.** Camera, microphone and both streams stop; nothing more is sent. | |
 
 ## The GenAI decoder (offline, photoreal)
 
