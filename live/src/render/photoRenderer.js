@@ -174,13 +174,15 @@ export class PhotoRenderer {
   resize() {
     const w = this.canvas.clientWidth || 320;
     const h = this.canvas.clientHeight || 240;
-    this.renderer.setSize(w, h, false);
+    // Only when it changed: a new drawing surface makes the page wait for the graphics chip.
+    if (w !== this.w || h !== this.h) this.renderer.setSize((this.w = w), (this.h = h), false);
     if (!this.model) return;
     // "Cover" framing of the camera picture, like the original video.
     const W = this.model.width, H = this.model.height;
     const aspect = w / h;
     let vw = W, vh = W / aspect;
-    if (vh > H) { vh = H; vw = H * aspect; }
+    if (this.whole && H > W && aspect > W / H) { vh = H; vw = H * aspect; } // an upright picture is shown whole
+    else if (vh > H) { vh = H; vw = H * aspect; }
     const cx = W / 2, cy = H / 2;
     Object.assign(this.camera, { left: cx - vw / 2, right: cx + vw / 2, top: cy - vh / 2, bottom: cy + vh / 2 });
     this.camera.updateProjectionMatrix();
