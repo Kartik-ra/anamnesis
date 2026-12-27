@@ -558,8 +558,8 @@ Against the earlier bent photo, on 14 pairs with the same crop, LPIPS fell from 
 - **A way round blocked networks.** Some networks give every connection a new outside port, and then two devices cannot reach each other. After 9 s
   the call goes through the message services that introduced the two people (`relay.js`), encrypted end to end with a key from the meeting link and
   fresh random numbers from both sides. There is no ordinary video there; the drawn face, the voice and the slides fit.
-- **The drawn face does not stand still.** A normal graphics chip draws a few faces a second. Between two of them the last head is moved, turned and
-  resized by the newest motion numbers at every screen refresh (`carry.js`). If fewer than four faces arrive in 4 s, the bent photo takes over and the realistic face is tried
+- **The drawn face does not stand still.** A normal graphics chip draws a few faces a second. Between two of them the last picture is bent, as one piece, to
+  where the newest motion numbers say the head is, at every screen refresh (`carry.js`). If fewer than four faces arrive in 4 s, the bent photo takes over and the realistic face is tried
   again later. Measured with both ends on one laptop: at every lever position, down to 5 kb/s with 35 % loss, the longest standstill of the picture was 0.64 s.
   In these runs a camera frame took 0.7 to 1.4 s to the other screen.
 - **The heavy start is over before the call.** Preparing the networks keeps a graphics chip busy for seconds; during a call the picture stood still for up to 8 s.
@@ -567,6 +567,11 @@ Against the earlier bent photo, on 14 pairs with the same crop, LPIPS fell from 
   1.05 s while ordinary video was shown and 0.34 s on the very weak link.
 - **A dropped connection comes back.** When the direct connection was closed in the middle of a call, the call went on through the relay within 3 s,
   with the photo and the networks still in place.
+- **Hand-held cameras.** The first call with a real phone showed a pale second outline behind the head as soon as the drawn face took over. A shaking hand moved
+  the face far from its place in the key photo. The square that is read now goes along with the face, like video stabilisation (`follow.js`); small head movements stay.
+  The price: leaning in or stepping aside is shown only a little. With a simulated shaking phone the outline is gone, also when the lever drops at once from strong to 5 kb/s.
+- **Big head turns.** One photo does not show the far side of a head. The drawn head follows fully up to about 9 degrees from the photo, then less and less, up to 17.
+  Somebody who stays turned for 2.5 s gets a new key photo from that side, if the link carries 30 kb/s or more.
 - **Phones.** All networks run in threads of their own. On an emulated phone with a processor four times slower than the laptop's, the page used to block for up to
   6.8 s while they loaded; now the longest block is about 1 s, before the face is drawn, and the longest standstill on the weak link was 0.58 s. Upright
   pictures are shown whole. An emulated phone still uses the laptop's graphics chip, so a real phone may draw more slowly.
@@ -575,7 +580,7 @@ Against the earlier bent photo, on 14 pairs with the same crop, LPIPS fell from 
 as the voice. The direct connection failed, as described above, and the relay carried the call: key photo, motion, slide and voice arrived, the truth meter said
 82 to 88 %, and a camera frame took 0.3 to 1.6 s to reach the other screen. The laptop sent about 45 to 55 kb/s in all, most of it packaging around small messages. The other computer
 has no graphics chip, so both sides showed the bent photo. The first try also showed that one of the two services drops everything above 10 messages a second, so small messages
-now travel together. A call between two people with real webcams is still to be tested.
+now travel together. A call between a laptop and a real phone, both with their own cameras, also worked; it led to the changes for hand-held cameras above, which have been tested with a simulated phone only.
 
 **A video as a call to yourself.** `live/shrink.html` feeds a recorded video to the call's sender and stores what it would send, with the voice as Opus at 8 kb/s,
 in one `.story` file; the call's receiver plays it again. Our 41 s clip goes from 9.7 MB to 86.7 kB: photo 37.8 kB, motion 15.6 kB, voice 33.2 kB; 16.9 kb/s in all, 112 times smaller. It works for one person facing the camera, and says so when it finds no
