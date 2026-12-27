@@ -1,7 +1,7 @@
 # Results
 
 Measured numbers behind the report and the slides. Every file here was written by the scripts in `genai/` or by the
-Kaggle notebooks in `kaggle/` and `colab/`. Transcripts of the team's speech are not included; the videos are in [`demo/`](../demo/README.md).
+notebooks in `kaggle/`. Transcripts of the team's speech are not included; the videos are in [`demo/`](../demo/README.md).
 
 ## Public benchmark (RAVDESS, 4 speakers never seen in training, 22,735 frames)
 

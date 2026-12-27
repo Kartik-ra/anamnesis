@@ -1,0 +1,51 @@
+{
+ "what": "GPU time of the project. A session on two T4 GPUs for one hour counts as two GPU hours. Includes training, data preparation, rendering, tests and failed runs.",
+ "until": "2026-12-27, 17:00 IST (one more training run was still going)",
+ "sessions": [
+  {
+   "where": "Kaggle, first account, until 18 Dec",
+   "session_hours": 4.6,
+   "gpus": 2,
+   "source": "run logs"
+  },
+  {
+   "where": "Kaggle, first account, 19 to 25 Dec",
+   "session_hours": 28.9,
+   "gpus": 2,
+   "source": "Kaggle's weekly GPU meter"
+  },
+  {
+   "where": "Kaggle, first account, 26 and 27 Dec",
+   "session_hours": 22.6,
+   "gpus": 2,
+   "source": "Kaggle's weekly GPU meter"
+  },
+  {
+   "where": "Kaggle, second account: live face network",
+   "session_hours": 21.6,
+   "gpus": 2,
+   "source": "log of the first session, training time of the second"
+  },
+  {
+   "where": "Kaggle, third account: motion reader and voice to face",
+   "session_hours": 11.1,
+   "gpus": 2,
+   "source": "time set in the notebooks"
+  },
+  {
+   "where": "Kaggle, other runs: three voice-token priors",
+   "session_hours": 0.9,
+   "gpus": 2,
+   "source": "training time in the result files"
+  },
+  {
+   "where": "Google Colab: motion data, picture refiner",
+   "session_hours": 2.7,
+   "gpus": 1,
+   "source": "result files and their times"
+  }
+ ],
+ "session_hours_total": 92.4,
+ "gpu_hours_total": 182.1,
+ "not_counted": "Colab sessions that left no record of their length"
+}
