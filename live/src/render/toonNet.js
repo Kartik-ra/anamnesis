@@ -1,73 +1,26 @@
 // Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
-// The trained cartoon network (kaggle/toon_student): a 4.4 M-parameter U-Net that learned to copy
-// SD-Turbo's film-style cartoon in one pass. It runs on the SENDER's device (WebGPU, else WASM),
-// on the key photo and on every face sample, so the receiver only ever gets cartoon pictures,
-// and they keep the real face's shape: the live mouth, teeth and expressions come through.
-import { asset } from '../base.js';
-import { ort, inTurn, fileExists } from './ort.js';
+// The page's side of the cartoon network (toonEngine.js). It runs in a thread of its own, so the call goes on while it paints.
+let worker = null, loading = null, backend = '', n = 0;
+const waiting = new Map();
 
-const MODEL_URL = asset('models/toon_student.onnx');
-
-let session = null, loading = null, backend = '';
-
-export function toonNetReady() {
-  return !!session;
+function ask(m, move = []) {
+  worker ||= Object.assign(new Worker(new URL('./toonNetWorker.js', import.meta.url), { type: 'module' }), {
+    onmessage({ data }) { const w = waiting.get(data.id); waiting.delete(data.id); if (data.error) w?.reject(new Error(data.error)); else w?.resolve(data.out); },
+    onerror(e) { for (const w of waiting.values()) w.reject(new Error('cartoon network: ' + (e.message || 'thread stopped'))); waiting.clear(); },
+  });
+  return new Promise((resolve, reject) => { waiting.set(++n, { resolve, reject }); worker.postMessage({ ...m, id: n }, move); });
 }
-export function toonNetBackend() {
-  return backend;
-}
+
+export const toonNetBackend = () => backend;
 
 // Resolves to true when the model is loaded, false when it is missing or cannot run here.
 export function loadToonNet() {
-  if (!loading) {
-    loading = (async () => {
-      if (!(await fileExists(MODEL_URL))) return false;
-      for (const ep of navigator.gpu ? ['webgpu', 'wasm'] : ['wasm']) {
-        try {
-          session = await inTurn(() => ort.InferenceSession.create(MODEL_URL, { executionProviders: [ep] }));
-          backend = ep;
-          return true;
-        } catch (e) {
-          console.warn('toon net:', ep, 'failed', e);
-        }
-      }
-      return false;
-    })();
-  }
+  loading ||= ask({ op: 'load' }).then((b) => { backend = b || ''; return !!b; }, (e) => { console.warn('toon net', e); return false; });
   return loading;
 }
 
-// Cartoon of a picture, same size. The network is fully convolutional; sizes are padded to /16.
+// Cartoon of a picture, same size: something that can be drawn on a canvas.
 export async function stylize(src, W, H) {
-  if (!session) throw new Error('toon net not loaded');
-  const w = Math.ceil(W / 16) * 16, h = Math.ceil(H / 16) * 16;
-  const c = document.createElement('canvas');
-  c.width = w;
-  c.height = h;
-  const g = c.getContext('2d', { willReadFrequently: true });
-  g.drawImage(src, 0, 0, W, H);
-  if (w > W) g.drawImage(c, W - 1, 0, 1, H, W, 0, w - W, H); // repeat the edge into the padding
-  if (h > H) g.drawImage(c, 0, H - 1, w, 1, 0, H, w, h - H);
-  const px = g.getImageData(0, 0, w, h).data;
-  const n = w * h, x = new Float32Array(3 * n);
-  for (let i = 0; i < n; i++) {
-    x[i] = px[i * 4] / 255;
-    x[n + i] = px[i * 4 + 1] / 255;
-    x[2 * n + i] = px[i * 4 + 2] / 255;
-  }
-  const out = await inTurn(() => session.run({ image: new ort.Tensor('float32', x, [1, 3, h, w]) }));
-  const y = out.cartoon.data;
-  const img = g.createImageData(w, h);
-  for (let i = 0; i < n; i++) {
-    img.data[i * 4] = y[i] * 255;
-    img.data[i * 4 + 1] = y[n + i] * 255;
-    img.data[i * 4 + 2] = y[2 * n + i] * 255;
-    img.data[i * 4 + 3] = 255;
-  }
-  g.putImageData(img, 0, 0);
-  const r = document.createElement('canvas');
-  r.width = W;
-  r.height = H;
-  r.getContext('2d').drawImage(c, 0, 0, W, H, 0, 0, W, H);
-  return r;
+  const picture = await createImageBitmap(src);
+  return ask({ op: 'paint', picture, W, H }, [picture]);
 }
