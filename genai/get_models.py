@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Download the public models the codec needs into models/ and check each file's SHA-256.
 usage: python get_models.py
 

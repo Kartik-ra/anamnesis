@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Compute profile of one pipeline stage (problem statement section 15).
 
 Runs a command and samples, for the whole process tree: resident memory (peak and average), CPU use

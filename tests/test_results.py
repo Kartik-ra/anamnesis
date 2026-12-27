@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """The numbers we publish must be the numbers we measured: each table row in the READMEs is checked against results/."""
 import json
 import os

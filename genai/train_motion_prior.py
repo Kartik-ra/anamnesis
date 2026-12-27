@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Build motion_prior.npz: how often each motion channel changes by how much, counted on public talking-head clips.
 usage: python train_motion_prior.py <folder with motion .npz shards> [max_clips=1500]
 Every shard holds clips of (T, 69) LivePortrait motion values (RAVDESS, HDTF, CelebV-HQ). 15 % of the people or

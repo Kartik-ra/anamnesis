@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Integer arithmetic coder shared by the motion and voice layers (Witten, Neal and Cleary, 1987).
 
 Everything is integer arithmetic, so a stream decodes to exactly the same symbols on any machine as long as both

@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Build a self-contained Kaggle / Colab notebook that decodes a .anam file on a free NVIDIA GPU (T4).
 
 The notebook carries the decoder's source code and the .anam file itself (as base64 text: the whole clip is a

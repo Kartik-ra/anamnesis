@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """The .anam file: the whole semantic representation of a clip, and nothing else.
 The decoder reads ONLY this file (the original video is never opened by it).
 

@@ -1,5 +1,5 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
-"""Face tokens: a learned vocabulary of facial motion, trained by us (team Sacred_coders).
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
+"""Face tokens: a learned vocabulary of facial motion, trained by us.
 
 Mimi turns a voice into a few discrete "speech tokens" per second. This does the same for a face: LivePortrait's 69
 motion numbers per frame (25 frames/s) go into a small causal convolutional encoder that sums up every 4 frames

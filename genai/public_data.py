@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Public talking-head data (RAVDESS, CC BY-NC-SA 4.0: 24 professional actors, frontal, 720p, emotional speech).
 
 Turns each clip into what Anamnesis sends: a fixed face crop per clip and LivePortrait's 69 motion numbers per frame

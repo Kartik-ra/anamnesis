@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Stage 3: the honest comparison video.
 Left: the original camera. Middle: Anamnesis (AI-generated from one photo + motion stream).
 Right: AV1, the best standard video codec, given the SAME total bytes Anamnesis used

@@ -1,5 +1,5 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
-"""Evaluation, following the hackathon's framework (section 12 and 14 of the problem statement).
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
+"""Evaluation, following the competition's framework (section 12 and 14 of the problem statement).
 
   representation  bytes per layer, kb/s, compression ratio against the camera file
   identity        SFace face-recognition similarity: generated frame vs the real frame at that moment

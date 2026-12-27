@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """How many Mimi codebooks does a voice need to sound like the same human? (size vs quality for the voice layer)
 
 For each number of codebooks the original voice is coded, decoded, and measured:

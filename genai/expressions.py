@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Facial expression scores on the sender's frames, for the EVNT layer (encoder side only).
 MediaPipe Face Landmarker gives 52 ARKit-style blendshape scores (FACS-like action units) per frame.
 We keep four that people name when they describe a face: smile, eyebrows raised, eyes closed, mouth open.

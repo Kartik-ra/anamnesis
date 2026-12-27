@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """LivePortrait (MIT, KwaiVGI) as Anamnesis's generative decoder, run with ONNX Runtime.
 
 Encoder side: motion_extractor turns a face crop into 69 numbers (head rotation, position,

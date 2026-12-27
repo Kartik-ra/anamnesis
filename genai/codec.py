@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Anamnesis bitstream for LivePortrait motion: the same ideas as the live codec.
 8-bit quantisation per channel, a perceptual dead band (a channel is re-sent only when it moved
 more than a just-noticeable step), changed channels only (pairs or bitmask, whichever is

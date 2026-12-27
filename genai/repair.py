@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Repair layer (PTCH): send real pixels only where the generator cannot draw.
 
 LivePortrait knows faces, not hands: a hand in front of the face simply disappears from the generated video

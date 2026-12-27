@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Key photos as AV1 still pictures.
 
 The generator reads its source photo at 256x256, so a larger photo only spends bytes: 256 px at crf 17 (9.5 kB on the

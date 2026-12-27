@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Voice layer v2: the same Mimi tokens, bit for bit, in fewer bytes.
 
 Small transformers we trained predict the next voice token; an arithmetic coder then spends few bits on tokens they

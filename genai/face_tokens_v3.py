@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Face tokens v3: expressions as learned tokens, for links too thin for the normal motion layer.
 
 A causal-decoder autoencoder with residual finite scalar quantisation (no codebook to collapse), trained on 4.4 h of

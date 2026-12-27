@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Voice A/B for the app: the original sound, Anamnesis's regenerated voice (Mimi tokens; 2.2 kb/s at 16 codebooks),
 and Opus - the codec inside WhatsApp, Zoom and WebRTC calls - at 6 kb/s, its lowest setting (about 2.7x the bits).
 usage: python make_voice.py <run_dir> [start_s] [len_s]   -> live/public/voice/<run>_{orig,anam,opus6}.m4a + manifest"""

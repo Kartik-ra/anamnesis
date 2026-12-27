@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """The semantic ladder: one .anam file, several decoders, depending on which layers the receiver has.
 
   full   key photo + sent motion + voice tokens    (what decode.py does; ~7-8 kb/s)

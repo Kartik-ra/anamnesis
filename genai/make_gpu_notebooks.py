@@ -1,4 +1,4 @@
-# Anamnesis, (c) 2026 Team Sacred_coders. See LICENSE.
+# Anamnesis, (c) 2026 the Anamnesis team. See LICENSE.
 """Build the two free-GPU notebooks for training and the public benchmark (all data public; nothing personal).
 
   kaggle/anamnesis_train_face_tokens.ipynb  (Kaggle, attach dataset orvile/ravdess-dataset, GPU T4, Internet on):
