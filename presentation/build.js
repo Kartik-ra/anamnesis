@@ -520,8 +520,8 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     const s = pres.addSlide({ masterName: 'CONTENT' });
     header(s, 'Honest limits', 'Where we lose, and what viewers said');
     const L = [
-      ['The picture is recognised', '15 side-by-side answers so far: viewers picked the real camera 14 times. The latest 5 answers include the one miss.', 'warn'],
-      ['The voice nearly passes', '4 listening sessions, 1 to 5: original 4.25, ours 3.75, Opus at 6 kb/s 2.0. Too few people to be sure.', 'good'],
+      ['The picture is recognised', 'Logged answers: 14 of 15 picked the real camera. In an informal test 4 of 10 people could not tell; the others noticed the neck.', 'warn'],
+      ['The voice nearly passes', '4 ratings, 1 to 5: original 4.25, ours 3.75, Opus at 6 kb/s 2.0. Informally, 9 of 10 people preferred ours to Opus.', 'good'],
       ['LPIPS 0.149 vs 0.115', 'AV1 at 17 kb/s still scores better on picture error. PSNR too: 18 vs 32 dB, because we redraw instead of copy.', 'crit'],
       ['Speed: no NVIDIA card', 'Live face: 3 to 6 pictures a second, both ends on one laptop. Offline decoder: 2.7 s a picture there, 0.13 s on an NVIDIA T4, 21 times faster.', 'warn'],
       ['Big head turns, hands', 'Offline, large turns smear; in a call they are drawn smaller. Hands are softer than the face, so a repair layer sends them as pixels.', 'warn'],
@@ -555,13 +555,18 @@ function circleNum(s, x, y, d, color, text, fs = 16) {
     });
     card(s, 0.6, 4.6, 12.15, 2.15);
     s.addText('NEXT', { x: 0.85, y: 4.75, w: 2, h: 0.3, fontFace: BODY, fontSize: 11, bold: true, color: C.good, charSpacing: 2, margin: 0, isTextBox: true });
-    const next = ['A blind test with 10+ new viewers, picture and voice', 'A faster live face: from 5 to 25 pictures a second', 'Calls between many laptops, phones and networks', 'Hands sent as motion points instead of pixels'];
-    next.forEach((t, i) => {
-      const x = 0.85 + i * 3.0;
-      circleNum(s, x + 0.25, 5.55, 0.45, STEP[i], String(i + 1), 13);
-      s.addText(t, { x: x + 0.6, y: 5.2, w: 2.3, h: 0.75, fontFace: BODY, fontSize: 12.5, color: C.ink, valign: 'middle', margin: 0, isTextBox: true });
+    const next = [
+      ['Lecture mode', 'Slides sent once, then only the speaker. Works on recorded talks: AV1 needed about 3 times our bytes for slides as sharp, on the two talks compared so far'],
+      ['Flight mode for drones', 'A clear view and motion numbers. First test on a real flood flight: 720p at about 32 kb/s; moving cars and people not yet followed'],
+      ['For calls', 'Shoulders that move with the head, a face at 25 pictures a second instead of 5, and a larger logged blind test'],
+    ];
+    next.forEach(([t, d], i) => {
+      const x = 0.85 + i * 4.0;
+      circleNum(s, x + 0.25, 5.35, 0.45, STEP[i], String(i + 1), 13);
+      s.addText(t, { x: x + 0.6, y: 5.17, w: 3.2, h: 0.36, fontFace: HEAD, fontSize: 15, bold: true, color: STEP_DK[i], valign: 'middle', margin: 0, isTextBox: true });
+      s.addText(d, { x: x + 0.6, y: 5.53, w: 3.2, h: 0.78, fontFace: BODY, fontSize: 12, color: C.ink, valign: 'top', margin: 0, isTextBox: true });
     });
-    s.addText('Built at zero cost: open models, free Kaggle GPUs, a laptop with no NVIDIA GPU.', { x: 0.85, y: 6.2, w: 11.6, h: 0.4, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
+    s.addText('Built at zero cost: open models, free Kaggle GPUs, a laptop with no NVIDIA GPU.', { x: 0.85, y: 6.36, w: 11.6, h: 0.32, fontFace: BODY, fontSize: 12, italic: true, color: C.muted, margin: 0, isTextBox: true });
   }
 
   // ---------------------------------------------------------------- Thank you: the same valley, in the morning

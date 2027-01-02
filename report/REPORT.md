@@ -724,6 +724,13 @@ dozen answers the interval is wide.
 | New listeners (2 ratings) | 3.5 | 3.5 | 2.0 |
 | **Mean of the 4 ratings** | **4.25** | **3.75** | **2.0** |
 
+**An informal test with 10 people** (team members asked them in person and noted the totals; single answers were not recorded, so this stays apart
+from the table above). 9 of 10 found our voice better than the Opus version, the codec family used by common call apps. 4 of 10 could
+not tell our video from the camera. The others could, and named the same place: the neck. The cause is in the method, not in the computer: the
+generator moves the head, while the shoulders stay as they were in the key photo, so the neck stretches. A faster graphics card would draw the same picture sooner.
+We have a fix in a prototype that is not in this repository yet: a net of 6 × 3 points says how the shoulders moved, for about 0.4 kb/s more. On two of our clips
+it cut the pixel error around the shoulders from 31.5 to 15.6 and from 15.6 to 11.5 (of 255). Viewers have not judged it yet.
+
 **What it means.** The two halves of the codec come out differently. **The picture can still be told apart** from the
 camera when both play side by side; we do not claim it passes for the camera. **The voice does much better**: the new
 listeners rated it equal to the original recording, and every rating put it well above Opus at nearly three times the
@@ -732,8 +739,8 @@ with the measurements (speaker similarity 0.99, section 10.3).
 
 **Cautions.** This is a small sample, and the app stores no identities, so we cannot prove that every session was a
 different person. The mean of four ratings is an indication, not a mean opinion score. A side-by-side test is also the
-hardest setting: in a call nobody sees the original next to the reconstruction. What gave the picture away, by our own
-guess, is the softer hair and background and the 512×512 crop. The test used version 1 of the file; the voice tokens in
+hardest setting: in a call nobody sees the original next to the reconstruction. Besides the neck, the softer hair and
+background and the 512×512 crop probably give the picture away. The test used version 1 of the file; the voice tokens in
 version 2 are bit-for-bit the same.
 
 **An outside AI as a blind judge** (27 December 2026, `results/ai_judge/ai_judge.json`). People are few, so we also asked a model
@@ -1161,7 +1168,28 @@ sending over a bad link to a stronger receiver, or archives that are rendered on
 6. **Lip reading as a check on the decoder.** An open lip reader (for example AV-HuBERT, ICLR 2022) could run on the original and on the
    rebuilt video. If it reads about as many words from both, the drawn mouth carries the speech. Today we measure only the timing (section 8).
 
-### 14.1 Which parts could be trained next
+### 14.1 Two new uses, and how far they are
+
+Both are early experiments on recorded clips, made after the work in the rest of this report. Their code is not in the repository yet.
+
+**Lecture mode.** In a recorded talk the slides stand still, so they are sent once, as a very short AV1 video in which each slide is predicted from
+the one before. The speaker and the voice use the codec of this report. A check compares every detailed block of every slide with the original and
+picks the strongest compression that passes it. On the two talks compared so far, AV1 needed about three times our bytes for slides as sharp; at that size its speaker looked better than ours. Words and slides can be searched in the file. Open: a sharper speaker, and no viewer has judged it yet.
+
+**Flight mode.** A drone often has a weak link just when its pictures matter most, for example over a flood. The idea of one photo and a few motion numbers
+carries over: the file holds a clear view every few seconds and a coarse net of 17 × 10 points that says how the view moved, three times a second. The
+receiver bends the last view (and, for a recording, also the next one) into every picture between. On 24 s of a real flood flight at 720p and 30 pictures a
+second, this took 31.8 kb/s with a view every 6 s, and 28.8 kb/s with a view every 3 s when only past views were allowed. AV1, pushed as low as it would go at the same size and speed, used 57 kb/s: against our 34 kb/s version (a view every 3 s, past and next) it looked worse on a perceptual score (LPIPS 0.45 against 0.40) and slightly better on raw pixel error (PSNR 28.6 against 27.8 dB).
+Every pixel was really seen by the camera, only a little earlier or later. Open: things that move by themselves (cars, people) are not followed, forest turns soft,
+encoding takes about four times the clip's length on our laptop, and it has run on one recording and never on a drone. Next we want the sender to recognise
+roads, buildings and water and spend its bytes there. Sending only new ground and moving objects is known from research on aerial video
+(Meuel et al., arXiv 1801.06442), and semantic links for drones are an active field (for example arXiv 2602.10482); what we add is one file format and one way of checking for faces, lectures and flights.
+
+![A flood filmed by a drone: original on the left, rebuilt on the right](flight_mode.jpg)
+
+*Left: the camera. Right: rebuilt from the file (past and next view every 3 s, 34 kb/s). Footage: Larry Epling, CC BY 3.0, scaled down; the right half is our reconstruction.*
+
+### 14.2 Which parts could be trained next
 
 We went through every stage of the pipeline and asked whether training a model of our own would help.
 

@@ -77,7 +77,8 @@ report, section 10.2.
 "Which one is real?", side by side: 15 answers, the real camera was picked 14 times and one viewer was fooled (7 %, 95 %
 interval 1–30 %). Voice naturalness from 1 to 5, four ratings: original 4.25, Anamnesis 3.75, Opus at 6 kb/s 2.0; the two
 new listeners rated our voice equal to the original. A small sample, mostly from the first pilot. File:
-`viewer_test/answers.json`; details in the report, section 10.2.
+`viewer_test/answers.json`; details in the report, section 10.2. A later informal test with 10 people (totals only, no file): 9 preferred our
+voice to Opus, 4 could not tell the video from the camera, the others noticed the neck.
 
 ## Voice against published codecs (LibriTTS test-clean, 1,000 clips)
 

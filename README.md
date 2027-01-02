@@ -17,7 +17,7 @@ uses about 12 kb/s for the sound alone.
 |---|---|
 | **Live demo** (Chrome or Edge) | **[Open the website](https://kartik-ra.github.io/anamnesis/)**: test clips and a live call by link |
 | **Demo video** (2 min 10 s) | **[Watch on YouTube](https://youtu.be/aiRtYhPGnEg)** · [MP4 file](demo/demo_video.mp4?raw=true) · [all demos](demo/README.md) |
-| **Report** (33 pages) | [PDF](report/REPORT.pdf) · [Markdown](report/REPORT.md) |
+| **Report** (34 pages) | [PDF](report/REPORT.pdf) · [Markdown](report/REPORT.md) |
 | **Slides** (21 slides) | [Anamnesis_slides.pptx](presentation/Anamnesis_slides.pptx) |
 | **System architecture** | [architecture.png](report/architecture.png) |
 | **Results** (all measured numbers) | [results/](results/README.md) |
@@ -76,7 +76,7 @@ More, with packet loss and a blurred background: [all demos, clips and voice sam
 | Lowest rung of the same file | the words alone, **0.18 kb/s** once a key photo and an 8 s voice sample have arrived (2.47 kb/s over the 41 s clip with them), spoken in the speaker's own voice (consent, offline, watermarked) |
 | What an outside AI judge said | GPT 6.3 Astra, blind, 212 pictures of 21 unseen people: our picture was the clearer one in **422 of 422** comparisons with AV1, which had 25 % more bytes. Head, eyes, mouth and expression were read as from the camera in 91 % of answers (AV1 88 %, camera shown twice 98 %) |
 | Do the events survive? | Smiles, raised eyebrows, nods and head turns found on the camera frames and again on the rebuilt frames of three clips: **13 of 13 kept**, none missed, starting within 0.06 s (median per clip); 4 extra ones were found |
-| What viewers said | voice rated 3.75 of 5, against 4.25 for the original and 2.0 for Opus at 6 kb/s; the picture is still told apart side by side (14 of 15). A small test: 4 voice ratings, 15 picture answers |
+| What viewers said | voice rated 3.75 of 5, against 4.25 for the original and 2.0 for Opus at 6 kb/s; the picture is still told apart side by side (14 of 15). A small test: 4 voice ratings, 15 picture answers. In a later informal test with 10 people, 9 preferred our voice to Opus, and 4 could not tell our video from the camera; the others noticed the neck |
 | Live browser call | about 2–4 kb/s for the real face, 1–4 kb/s for the cartoon modes, on a laptop without a graphics card |
 
 <details>
@@ -214,6 +214,21 @@ video and our voice codec are made offline.
 
 </details>
 
+## What comes next
+
+Two new uses of the same idea. Both are **early experiments**: they work on test recordings on our laptop, and their code is not in this
+repository yet.
+
+| | The idea | Where we are today | Still to do |
+|---|---|---|---|
+| **Lecture mode** | Send each slide once, then only the speaker's motion and voice | Works from start to finish on recorded talks. On the two talks compared so far, AV1 needed about three times our bytes for slides as sharp; at that size its speaker looked better than ours. | A sharper speaker, the blind test, live use |
+| **Flight mode**, for drones on a weak link | Send a clear view every few seconds and numbers for how the view moves; the receiver rebuilds the pictures between | A first version rebuilt 24 s of a real 720p flood flight (no sound) from about 32 kb/s, or 29 kb/s using only past views, as a live link must. AV1, pushed as low as it would go at the same size and speed, used 57 kb/s: against our 34 kb/s version it looked worse on a perceptual score (LPIPS 0.45 against 0.40) and slightly better on raw pixel error (PSNR 28.6 against 27.8 dB). | Moving cars and people are not followed yet, forest turns soft, and it has run on one recording and never on a drone |
+
+![A flood filmed by a drone: original on the left, rebuilt on the right](report/flight_mode.jpg)
+
+*Left: the camera. Right: rebuilt from our file (past and next view, 34 kb/s). The road, the houses and the water line stay readable. Footage: Larry Epling, [CC BY 3.0](https://creativecommons.org/licenses/by/3.0),
+scaled down; the right half is our reconstruction.*
+
 ## Privacy and limits
 
 - The voice clone runs only on the sender's own machine, needs a consent file, uses only the clip's own voice sample
@@ -221,7 +236,7 @@ video and our voice codec are made offline.
 - The demo videos show a team member, with consent. Raw camera recordings and voice-clone files are not published.
 - The offline photoreal decoder takes 2.7 s per frame on our laptop (7.9 frames/s on a T4). Our own live face network manages 3 to 6
   pictures a second, still far from smooth video, and shows the caller 0.5 to 1.0 s late. Large head turns
-  are drawn smaller than they are (the offline decoder smears them), hands are softer than the face, and side by side viewers still tell the picture from the camera (14 of 15 answers).
+  are drawn smaller than they are (the offline decoder smears them), hands are softer than the face, and most viewers still tell the picture from the camera side by side, often by the neck, because the shoulders stay still while the head moves.
   The report's section 13 lists every known failure.
 
 <details>
